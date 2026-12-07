@@ -206,6 +206,68 @@ class Article::ExtractionTest < ActiveSupport::TestCase
     assert_includes content, '<mtd columnalign="right"><mi>a</mi></mtd>'
   end
 
+  test "a post on X that shares a link becomes the linked page, with the post quoted above it" do
+    article = Article.save_url(users(:marc), url: "https://x.com/thoreau/status/1862?s=12", title: "Henry (@thoreau) on X")
+    stub_page(article.url, body: x_post_page(text: "<span>I'm enjoying this essay. </span>#{x_link("https://example.com/essay")}"))
+    stub_page("https://example.com/essay")
+    stub_image("https://example.com/images/figure.png", content_type: "image/png")
+    stub_image("https://example.com/images/lead.gif")
+
+    extract_by_url(article, article.url => extractor_result(title: "Henry (@thoreau) on X", content_html: "<h2>Log in or sign up for X</h2>"))
+    article.reload
+
+    assert_equal "ready", article.status
+    assert_equal "https://x.com/thoreau/status/1862?s=12", article.url
+    assert_equal "Walking", article.title
+    assert_equal "Henry David Thoreau", article.author
+    assert_equal "Standard Ebooks", article.site_name
+    assert_includes article.original_html, "Log in or sign up for X"
+    assert_not_includes article.content_html, "Log in or sign up"
+    assert article.content_html.start_with?(
+      "<blockquote><p>I'm enjoying this essay. " \
+      '<a href="https://example.com/essay" rel="noopener noreferrer" target="_blank">example.com/essay</a></p>' \
+      '<footer><a href="https://x.com/thoreau/status/1862?s=12" rel="noopener noreferrer" target="_blank">Henry (@thoreau) on X</a>, December 6, 2026</footer></blockquote><hr>' \
+      "<p>For this is the secret of successful sauntering.</p>"
+    ), article.content_html
+    assert_match %r{<img src="/rails/active_storage/blobs/proxy/[^"]+/figure\.png"}, article.content_html
+  end
+
+  test "a post on X without a link is the article itself, not the login panel" do
+    article = Article.save_url(users(:marc), url: "https://x.com/thoreau/status/1862")
+    stub_page(article.url, body: x_post_page(text: "<span>Half the walk is but\nretracing our steps.</span>", images: [ "https://pbs.twimg.com/media/walk?format=jpg&amp;name=large" ]))
+    stub_image("https://pbs.twimg.com/media/walk?format=jpg&name=large", content_type: "image/jpeg")
+
+    extract(article, extractor_result(title: "Henry (@thoreau) on X", lead_image_url: "", content_html: "<h2>Log in or sign up for X</h2>"))
+    article.reload
+
+    assert_equal "Henry (@thoreau) on X", article.title
+    assert_equal "Half the walk is but retracing our steps.", article.excerpt
+    assert_match %r{\A<p>Half the walk is but<br>retracing our steps.</p><figure><img src="/rails/active_storage/[^"]+" alt="" loading="lazy"></figure>\z}, article.content_html
+  end
+
+  test "a post on X saves even when the extractor finds nothing on its page" do
+    article = Article.save_url(users(:marc), url: "https://x.com/thoreau/status/1862")
+    stub_page(article.url, body: x_post_page(text: "<span>Half the walk is but retracing our steps.</span>"))
+
+    Article::Extraction.new(article, extractor: ->(_html, _url) { raise Article::Extractor::Error, "Nothing extractable" }).run
+
+    assert_equal "ready", article.reload.status
+    assert_equal "<p>Half the walk is but retracing our steps.</p>", article.content_html
+  end
+
+  test "a post on X whose link can't be fetched is the article itself" do
+    article = Article.save_url(users(:marc), url: "https://x.com/thoreau/status/1862")
+    stub_page(article.url, body: x_post_page(text: "<span>I'm enjoying this essay. </span>#{x_link("https://example.com/essay")}"))
+    stub_page("https://example.com/essay", status: 403, body: "no")
+
+    extract(article, extractor_result(title: "Henry (@thoreau) on X", lead_image_url: "", content_html: "<h2>Log in or sign up for X</h2>"))
+    article.reload
+
+    assert_equal "ready", article.status
+    assert_equal "Henry (@thoreau) on X", article.title
+    assert_equal %(<p>I'm enjoying this essay. <a href="https://example.com/essay" rel="noopener noreferrer" target="_blank">example.com/essay</a></p>), article.content_html
+  end
+
   test "the job leaves an article alone that another job finished" do
     @article.update!(status: "ready")
     ArticleExtractionJob.perform_now(@article)

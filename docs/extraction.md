@@ -81,6 +81,22 @@ Each rule in `extract.mjs` came from a reader's report:
 - Formulas (`<math>`): Wikipedia's column alignment classes become `columnalign` attributes, and empty elements inside a formula (spacers, the empty cell that lines a continuation up under the "=") hold a placeholder character through Defuddle, which removes empty elements; it comes out again afterwards.
 - gwern.net only (by host): the "years ago" subscripts after every year, prices restated in today's dollars (the original amount goes back) and the Backlinks, Similar Links and Bibliography sections that only load with JavaScript.
 
+### Posts on X
+
+A short post's page reads as X's "Log in or sign up" panel to both
+extractors, so `Article::XPost` reads the post from the page instead (the
+post the page is about, its text, links and pictures). Readers mostly save
+a post for the page it links to: when a post of up to 80 words shares
+exactly one link that leaves X, that page is fetched and extracted, and the
+article is that page (title, author, site, images) with the post quoted
+above it and linked. The article keeps the post's URL, and its stored
+original is the post's page, so the linked page is fetched again on every
+extraction. When it can't be fetched or extracted, or the post has no such
+link, the post itself is the article. Long posts and X's own articles are
+marked up differently and already extract well; they are left to the
+extractor. A page saved from a logged-in browser may be marked up
+differently too, and then also goes through the extractor as before.
+
 ### Formulas
 
 Defuddle turns what MathJax, KaTeX and Wikipedia put on a page into `<math>`

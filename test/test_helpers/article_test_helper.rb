@@ -38,9 +38,51 @@ module ArticleTestHelper
     stub_request(:get, url).to_return(status: 200, body: PIXEL_GIF, headers: { "Content-Type" => content_type })
   end
 
+  # A post's page as X serves it logged out, reduced to what matters: the
+  # login panel the extractors mistake for the article, the post, which
+  # links to itself, and a reply. text is the post's text as HTML.
+  def x_post_page(text:, images: [])
+    <<~HTML
+      <!doctype html>
+      <html lang="en">
+      <head>
+        <title>Henry on X: "Walking" / X</title>
+        <meta property="og:title" content="Henry (@thoreau) on X">
+        <meta property="article:published_time" content="2026-12-06T16:06:33.000Z">
+      </head>
+      <body>
+        <section><h2>Log in or sign up for X</h2><p>See what’s happening and join the conversation</p></section>
+        <div hidden id="S:0">
+          <article>
+            <a href="/thoreau"><img src="https://pbs.twimg.com/profile_images/1/henry_normal.jpg" alt=""></a>
+            <a href="/thoreau">Henry</a> <a href="/thoreau">@thoreau</a>
+            <div class="whitespace-pre-wrap" dir="auto" lang="en">#{text}</div>
+            #{images.map { %(<img alt="Image" src="#{it}">) }.join}
+            <a href="/thoreau/status/1862" aria-current="page">4:06 PM · Dec 6, 2026</a>
+          </article>
+          <article>
+            <a href="/emerson">Waldo</a> <a href="/emerson">@emerson</a>
+            <div dir="auto" lang="en"><span>A reply with <a href="https://t.co/reply" title="https://example.com/reply">example.com/reply</a></span></div>
+            <a href="/emerson/status/1863">3h</a>
+          </article>
+        </div>
+      </body>
+      </html>
+    HTML
+  end
+
+  def x_link(address, short: "https://t.co/abc")
+    %(<span><a href="#{short}" title="#{address}">#{address.delete_prefix("https://").truncate(20, omission: "…")}</a></span>)
+  end
+
   # Runs the pipeline with a canned result instead of the Node extractor.
   def extract(article, result = extractor_result)
     Article::Extraction.new(article, extractor: ->(_html, _url) { result }).run
+  end
+
+  # The same, with a result per page URL (the default for the others).
+  def extract_by_url(article, results)
+    Article::Extraction.new(article, extractor: ->(_html, url) { results.fetch(url) { extractor_result } }).run
   end
 
   def extractor_result(**overrides)

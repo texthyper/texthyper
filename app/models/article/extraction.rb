@@ -1,9 +1,11 @@
 # The whole pipeline for one article: fetch (unless the client sent the
 # page), archive the original, extract, sanitize, archive the images, and
-# store the result. A page that's gone, blocked or unreachable comes from
-# the Wayback Machine instead, with its lead image. wayback_only: skips the
-# live fetch for an article whose live fetch already failed. Failures leave
-# the article listed as failed with its URL and the reason.
+# store the result. A post on X that shares a link becomes the page it
+# links to, with the post quoted above it. A page that's gone, blocked or
+# unreachable comes from the Wayback Machine instead, with its lead image.
+# wayback_only: skips the live fetch for an article whose live fetch already
+# failed. Failures leave the article listed as failed with its URL and the
+# reason.
 class Article::Extraction
   MAX_IMAGES = 20
   # Every Wayback request counts against its tight limits, so a page from it
@@ -20,15 +22,26 @@ class Article::Extraction
 
   def run
     html = article.original_html.presence || fetch
-    result = extractor.call(html, article.url)
+    post = Article::XPost.find(html, article.url)
+    result = extract_page(html, post)
     content = Article::Sanitizer.sanitize(result["content_html"], base_url: article.url)
+    titles = [ article.title, result["title"] ]
+    if post
+      if (shared = extract_shared(post))
+        result, content = shared
+        titles = [ result["title"], article.title ]
+      else
+        content = Article::Sanitizer.sanitize(post.to_html, base_url: article.url)
+        result = result.merge("excerpt" => post.text)
+      end
+    end
     content = archive_images(content)
     archive_lead_image(result["lead_image_url"])
     archive_favicon(result["favicon_url"])
 
     article.set_content(content)
     article.update!(
-      title: article.title.presence || result["title"].to_s.squish.truncate(500).presence || article.domain.to_s,
+      title: titles.map { it.to_s.squish.truncate(500) }.find(&:present?) || article.domain.to_s,
       author: result["author"].to_s.squish.truncate(255).presence,
       site_name: result["site_name"].to_s.squish.truncate(255).presence || article.domain,
       published_at: parse_time(result["published_at"]),
@@ -74,6 +87,28 @@ class Article::Extraction
       raise Article::Fetcher::Error, "#{live_error.message}, and the Wayback Machine has no copy"
     rescue Article::Wayback::Busy => busy
       raise busy.class, live_error.message
+    end
+
+    # A post's page is only read for its title, author and date, so one the
+    # extractor can't read still saves.
+    def extract_page(html, post)
+      extractor.call(html, article.url)
+    rescue Article::Extractor::Error
+      raise unless post
+      {}
+    end
+
+    # The page a post on X shares, as the article: its extraction, with the
+    # post quoted above its content. It is fetched again on every
+    # extraction; when it can't be had, the post is the article.
+    def extract_shared(post)
+      return if from_wayback? || !(url = post.shared_url)
+      result = extractor.call(Article::Fetcher.fetch_page(url).body, url)
+      result["lead_image_url"] = Article::Sanitizer.absolutize(result["lead_image_url"], URI.parse(url)) if result["lead_image_url"].present?
+      quote = Article::Sanitizer.sanitize(post.quote_html, base_url: article.url)
+      [ result, quote + Article::Sanitizer.sanitize(result["content_html"], base_url: url) ]
+    rescue Article::Fetcher::Error, Article::Extractor::Error, URI::Error
+      nil
     end
 
     def from_wayback?
