@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://texthyper.com"><img src="docs/readme-hero.png" alt="Texthyper on the iPhone Duo, opened: the reading list beside an article with highlights" width="840"></a>
+  <a href="https://texthyper.com"><img src="docs/readme-hero.png" alt="Texthyper on the iPhone Duo, opened: two pages of an article with highlights, the right page turning" width="840"></a>
 </p>
 
 # Texthyper

@@ -35,9 +35,14 @@ const specs = [
 ];
 
 // The README's header (docs/readme-hero.png) is the same drawing with the iPhone
-// Duo's inner screen (ios/AppStore/screenshots/duo-inner/02-reader.png) as its
-// image: 1400 x 560 at 2x, yellow, size 104, top 230, left 80, dx 670, dy 48,
-// dw 650, bezel 9, radius 26, logoSize 36, logoTop 140, then scaled to 2100 wide.
+// Duo's inner screen mid page turn (ios/AppStore/screenshots/duo-inner/07-page-turn.png)
+// as its image, headline "A clean page\nto read on.": 1400 x 560 at 2x, yellow,
+// size 104, top 230, left 80, dx 670, dy 48, dw 650, bezel 9, radius 26,
+// logoSize 36, logoTop 140, then scaled to 2100 wide. The shot is taken with a
+// finger held partway through a turn (axe batch: touch --down steps, then a
+// sleep). The hinge's crease, which a simulator doesn't show, is drawn down the
+// middle of it: black at up to 10% opacity, 1 pt wide with a faint 6 pt shadow,
+// fading out over the top and bottom 350 px.
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
