@@ -53,12 +53,15 @@ final class ReadingFlowUITests: XCTestCase {
         // its toolbar.
         // (A fixed point: the highlight splits the paragraph's element. On its
         // first line: the middle of the frame can fall between two lines.)
+        // (Measured from the web view, not the app: an open iPhone Duo is
+        // landscape, but its app element reports a portrait frame.)
         let frame = secondWord.frame
-        let word = app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: frame.minX + frame.width * 0.3, dy: frame.minY + 14))
+        let page = webView.frame
+        let word = webView.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.minX - page.minX + frame.width * 0.3, dy: frame.minY - page.minY + 14))
         word.press(forDuration: 1.2)
         sleep(1)
-        webView.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        margin(of: webView).tap()
         sleep(1)
         word.tap()
         XCTAssertTrue(toolbarNote.waitForExistence(timeout: 5), "tapping a highlight shows its toolbar")
@@ -74,7 +77,7 @@ final class ReadingFlowUITests: XCTestCase {
         // The panel lists both, with the note. (The taps above may have
         // hidden the bottom bar; a tap on the page brings it back.)
         if !app.buttons["Highlights"].firstMatch.waitForExistence(timeout: 2) {
-            webView.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+            margin(of: webView).tap()
         }
         app.buttons["Highlights"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["2 Highlights"].waitForExistence(timeout: 5))
@@ -142,6 +145,13 @@ final class ReadingFlowUITests: XCTestCase {
 
     private var toolbarNote: XCUIElement { app.buttons["Note"].firstMatch }
 
+
+    /// A point in the page's right margin, beside the text. Not the last few
+    /// points: where the page doesn't reach the screen's edge (an open iPhone
+    /// Duo, an iPad) those belong to the scroll indicator, which swallows taps.
+    private func margin(of webView: XCUIElement) -> XCUICoordinate {
+        webView.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -12, dy: 0))
+    }
 
     private func snapshot(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
