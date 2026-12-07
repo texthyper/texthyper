@@ -1,6 +1,7 @@
 <%# The iPhone and iPad app, shown rather than described: simulator screenshots
     of the app's public-domain screenshot account (ios/scripts/screenshots)
-    in drawn device frames, the dark set when the visitor's system is dark. %>
+    in drawn device frames, the dark set when the visitor's system is dark. The
+    iPhone Duo is mid page turn, which has no dark shot. %>
 <section id="iphone-app" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
   <div class="max-w-3xl">
     <h2 class="section-title text-balance">Your reading list, on <%= android_app_url ? "every device" : "iPhone and iPad" %>.</h2>
@@ -19,11 +20,9 @@
         <%= image_tag "iphone-app/ipad-light.webp", alt: "Texthyper on iPad: the sidebar, the list of saved essays and Thoreau's Walking open in the reader with its highlights", width: 1800, height: 1350, loading: "lazy", class: "block w-full h-auto" %>
       </picture>
     </div>
-    <div class="absolute right-0 bottom-0 w-[60%] sm:w-[50%] rounded-[5.4%/7.6%] bg-black p-[0.8%] sm:p-[0.7%] ring-1 ring-line dark:ring-2 dark:ring-white/30 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.45)]">
-      <picture class="block overflow-hidden rounded-[4%/5.6%]">
-        <source srcset="<%= image_path "iphone-app/duo-dark.webp" %>" media="(prefers-color-scheme: dark)">
-        <%= image_tag "iphone-app/duo-light.webp", alt: "Texthyper on iPhone Duo, unfolded: the list of saved essays beside Thoreau's Walking in the reader, two passages highlighted", width: 1400, height: 985, loading: "lazy", class: "block w-full h-auto" %>
-      </picture>
+    <div class="book absolute right-0 bottom-0 w-[62%] sm:w-[52%] aspect-[1400/985]">
+      <div class="book-half"><div class="book-page"><%= image_tag "iphone-app/duo-page-turn.webp", alt: "Texthyper on iPhone Duo, half folded like a book: Thoreau's Walking across both screens, two passages highlighted, the right page curling over mid turn", loading: "lazy" %></div></div>
+      <div class="book-half"><div class="book-page"><%= image_tag "iphone-app/duo-page-turn.webp", alt: "", loading: "lazy" %></div></div>
     </div>
   </div>
 </section>

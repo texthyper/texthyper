@@ -180,7 +180,7 @@ class PagesTest < ActionDispatch::IntegrationTest
       get "/"
       assert_select "#iphone-app img[alt^='Texthyper on iPad']"
       assert_select "#iphone-app img[alt^='Texthyper on iPhone']"
-      assert_select "#iphone-app source[media='(prefers-color-scheme: dark)']", count: 2
+      assert_select "#iphone-app source[media='(prefers-color-scheme: dark)']", count: 1
       assert_select "#iphone-app a.button-primary[href='#{Rails.configuration.texthyper.testflight_url}']", text: /Join the TestFlight beta/
     end
 
