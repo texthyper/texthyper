@@ -216,20 +216,6 @@ html {
   .marker-stroke-draw { @apply motion-safe:animate-[marker-draw_1.6s_cubic-bezier(0.45,0,0.2,1)_0.5s_backwards]; }
   @keyframes marker-draw { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
   .section-text { @apply text-[18px] font-medium leading-normal text-ink-soft; }
-  /* The iPhone Duo on the homepage, half folded like an open book: each half
-     shows its side of one screenshot and turns back on the hinge. */
-  .book { @apply flex perspective-[1800px] drop-shadow-[0_30px_30px_rgb(0_0_0/0.3)]; }
-  .book-half { @apply relative flex-1 overflow-hidden bg-black py-[1.6%] dark:ring-2 dark:ring-white/30; }
-  .book-half:first-child { @apply origin-right rotate-y-[-16deg] pl-[3%]; border-radius: 10.8% 0 0 10.8% / 7.6% 0 0 7.6%; }
-  .book-half:last-child { @apply origin-left rotate-y-[16deg] pr-[3%]; border-radius: 0 10.8% 10.8% 0 / 0 7.6% 7.6% 0; }
-  .book-page { @apply relative h-full overflow-hidden; }
-  .book-half:first-child .book-page { border-radius: 8% 0 0 8% / 5.6% 0 0 5.6%; }
-  .book-half:last-child .book-page { border-radius: 0 8% 8% 0 / 0 5.6% 5.6% 0; }
-  .book-page > img { @apply absolute top-0 h-full w-[200%] max-w-none; }
-  .book-half:last-child .book-page > img { @apply right-0; }
-  .book-page::after { content: ""; @apply absolute inset-0; }
-  .book-half:first-child .book-page::after { background: linear-gradient(to right, transparent 55%, rgb(0 0 0 / 0.16)); }
-  .book-half:last-child .book-page::after { background: linear-gradient(to right, rgb(0 0 0 / 0.12), transparent 40%); }
   .kbd {
     @apply inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-md bg-hover text-[11px] text-muted font-sans;
   }
