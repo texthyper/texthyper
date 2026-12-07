@@ -12,9 +12,14 @@ struct MainSplitView: View {
     @State private var articleToOpen: String?
     @State private var columnVisibility: NavigationSplitViewVisibility = .doubleColumn
     @State private var compactColumn: NavigationSplitViewColumn = .content
+    @State private var pagesFillWindow = false
 
     var body: some View {
         splitView
+            // Set here, not in the reader: a column of the split view has no say over it.
+            .onPreferenceChange(PagesFillWindowKey.self) { pagesFillWindow = $0 }
+            .statusBarHidden(pagesFillWindow)
+            .persistentSystemOverlays(pagesFillWindow ? .hidden : .automatic)
             .onAppear { if let id = model.initialArticleID { articleToOpen = id } }
             .onOpenURL { articleToOpen = ArticleLink.articleID(from: $0) }
             .task(id: articleToOpen) {
@@ -59,7 +64,7 @@ struct MainSplitView: View {
         .onChange(of: section) { _, _ in
             selectedArticleID = nil
         }
-        .onGeometryChange(for: Bool.self) { ReaderSettings.fitsTwoPages($0.size) } action: {
+        .onGeometryChange(for: Bool.self) { ReaderSettings.fitsTwoPages(ReaderSettings.fullSize($0)) } action: {
             readerSettings.twoPagesAvailable = $0
         }
         .onChange(of: selectedArticleID) { _, _ in giveReaderTheWindow() }

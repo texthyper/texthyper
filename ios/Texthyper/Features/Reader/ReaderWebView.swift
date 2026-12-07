@@ -57,7 +57,6 @@ final class ReaderController {
         var top: CGFloat
         var bottom: CGFloat
 
-        var fold: CGFloat { left + width / 2 }
     }
 
     var spread: Spread? {
@@ -69,6 +68,9 @@ final class ReaderController {
     /// The page asks for a turn (a tap on a page's edge, an arrow key, a
     /// trackpad swipe); the web view's coordinator turns it.
     @ObservationIgnored var onTurn: ((Int) -> Void)?
+    /// The pages look different than a moment ago (laid out again, a
+    /// highlight painted or removed) without a page having turned.
+    @ObservationIgnored var onPagesChanged: (() -> Void)?
 
     struct Selection {
         var quote: QuoteSelector
@@ -90,10 +92,16 @@ final class ReaderController {
             pushLayout()
             onReady?()
         case "page":
-            page = body["page"] as? Int ?? 0
+            let shown = body["page"] as? Int ?? 0
+            let moved = shown != page
+            page = shown
             pages = body["pages"] as? Int ?? 1
+            // Not a turn (`turnPage` already has the number): a jump to a highlight.
+            if moved { onPagesChanged?() }
         case "turn":
             if let delta = body["delta"] as? Int { onTurn?(delta) }
+        case "laidOut":
+            onPagesChanged?()
         case "progress":
             pendingProgress = (body["fraction"] as? Double ?? 0, body["position"] as? Int)
             progressTask?.cancel()
@@ -113,7 +121,10 @@ final class ReaderController {
         case "selectionChanged":
             let had = hasSelection
             hasSelection = body["hasSelection"] as? Bool ?? false
-            if had, !hasSelection { onSelectionCleared?() }
+            if had, !hasSelection {
+                onSelectionCleared?()
+                onPagesChanged?()
+            }
         case "tap":
             onTap?()
         case "touchStart":
@@ -175,6 +186,21 @@ final class ReaderController {
         return true
     }
 
+    /// Shows another pair of pages for a picture of it, without going there;
+    /// nil goes back to the pair the reader is on.
+    func peek(_ page: Int?) async {
+        await call("window.texthyper.peek(\(page.map(String.init) ?? "null"))")
+    }
+
+    /// Returns once the page has finished its last turn and noted the
+    /// reading position (or after a second, whichever is first).
+    func settled() async {
+        for _ in 0 ..< 20 {
+            if await call("window.texthyper.settled()") as? Bool != false { return }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
     /// Returns once the page has drawn what it was last told to show, so a
     /// picture of the web view taken next has it.
     func drawn() async {
@@ -197,6 +223,7 @@ final class ReaderController {
         guard let data = try? APIJSON.encoder.encode(highlights) else { return [:] }
         let json = String(decoding: data, as: UTF8.self)
         guard let raw = await call("window.texthyper.paintAll(\(json))") as? [String: Any] else { return [:] }
+        onPagesChanged?()
         return raw.mapValues { value in
             let r = value as? [String: Any] ?? [:]
             return PaintResult(orphaned: r["orphaned"] as? Bool ?? false, method: r["method"] as? String)
@@ -204,7 +231,10 @@ final class ReaderController {
     }
 
     func remove(id: String) {
-        Task { _ = await call("window.texthyper.remove(\(Self.json(id)))") }
+        Task {
+            await call("window.texthyper.remove(\(Self.json(id)))")
+            onPagesChanged?()
+        }
     }
 
     func currentSelection() async -> Selection? {
@@ -268,7 +298,10 @@ final class ReaderController {
     }
 
     func setActive(_ id: String?) {
-        Task { _ = await call("window.texthyper.setActive(\(id.map(Self.json) ?? "null"))") }
+        Task {
+            await call("window.texthyper.setActive(\(id.map(Self.json) ?? "null"))")
+            onPagesChanged?()
+        }
     }
 
     func highlightRect(_ id: String) async -> CGRect? {
@@ -461,7 +494,25 @@ struct ReaderWebView: UIViewRepresentable {
         Coordinator(controller: controller)
     }
 
-    func makeUIView(context: Context) -> HighlightingWebView {
+    /// The web view, with room over it for the paper of a turning page.
+    final class Container: UIView {
+        let webView: HighlightingWebView
+
+        init(webView: HighlightingWebView) {
+            self.webView = webView
+            super.init(frame: .zero)
+            webView.frame = bounds
+            webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(webView)
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+    }
+
+    func makeUIView(context: Context) -> Container {
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(ReaderSchemeHandler(storage: storage), forURLScheme: ReaderSchemeHandler.scheme)
         configuration.userContentController.add(context.coordinator, name: "texthyper")
@@ -484,7 +535,8 @@ struct ReaderWebView: UIViewRepresentable {
         slide.canSlide = { [controller] in controller.slidable }
         slide.addTarget(context.coordinator, action: #selector(Coordinator.slid(_:)))
         webView.addGestureRecognizer(slide)
-        context.coordinator.install(on: webView, slide: slide)
+        let container = Container(webView: webView)
+        context.coordinator.install(on: webView, in: container, slide: slide)
         touches.onAllUp = { [controller] held in controller.onTouchesEnded?(held) }
         webView.addGestureRecognizer(touches)
         controller.attach(webView)
@@ -492,10 +544,11 @@ struct ReaderWebView: UIViewRepresentable {
         applyInsets(to: webView)
         webView.loadHTMLString(html, baseURL: baseURL)
         context.coordinator.loadedHTML = html
-        return webView
+        return container
     }
 
-    func updateUIView(_ webView: HighlightingWebView, context: Context) {
+    func updateUIView(_ container: Container, context: Context) {
+        let webView = container.webView
         applyBackground(to: webView)
         context.coordinator.update(twoPages: twoPages, pageTurns: pageTurns, insets: insets)
         applyInsets(to: webView)
@@ -517,9 +570,10 @@ struct ReaderWebView: UIViewRepresentable {
 
     private func applyInsets(to webView: WKWebView) {
         // Two pages don't scroll: the page keeps clear of the bars itself.
+        // It goes to the top on its own (`setLayout`), once it has noted
+        // which passage the one column was showing.
         guard !twoPages else {
             webView.scrollView.contentInset = .zero
-            webView.scrollView.contentOffset = .zero
             return
         }
         // The bottom inset only grows: when the bottom bar hides, shrinking it
@@ -536,8 +590,8 @@ struct ReaderWebView: UIViewRepresentable {
         controller.setTopInset(insets.top)
     }
 
-    static func dismantleUIView(_ webView: HighlightingWebView, coordinator _: Coordinator) {
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "texthyper")
+    static func dismantleUIView(_ container: Container, coordinator _: Coordinator) {
+        container.webView.configuration.userContentController.removeScriptMessageHandler(forName: "texthyper")
     }
 
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, UIGestureRecognizerDelegate {
@@ -555,10 +609,11 @@ struct ReaderWebView: UIViewRepresentable {
             self.controller = controller
         }
 
-        func install(on webView: HighlightingWebView, slide: SlideRecognizer) {
+        func install(on webView: HighlightingWebView, in container: UIView, slide: SlideRecognizer) {
             self.webView = webView
             self.slide = slide
-            turner = PageTurner(webView: webView, controller: controller)
+            turner = PageTurner(webView: webView, container: container, controller: controller)
+            controller.onPagesChanged = { [weak self] in self?.turner?.picturesWentStale() }
             swipes = [UISwipeGestureRecognizer.Direction.left, .right].map { direction in
                 let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
                 swipe.direction = direction
@@ -579,6 +634,7 @@ struct ReaderWebView: UIViewRepresentable {
             slide?.isEnabled = !twoPages
             swipes.forEach { $0.isEnabled = twoPages }
             webView?.scrollView.isScrollEnabled = !twoPages
+            turner?.curls = twoPages && pageTurns
             placePages()
         }
 
@@ -587,6 +643,7 @@ struct ReaderWebView: UIViewRepresentable {
         /// itself off-centre. Where that leaves too little (a wide panel
         /// beside the reader), they are centred in the web view instead.
         private func placePages() {
+            defer { turner?.place() }
             guard twoPages, let webView, webView.bounds.width > 0 else {
                 controller.spread = nil
                 return
@@ -604,13 +661,15 @@ struct ReaderWebView: UIViewRepresentable {
             controller.spread = .init(left: left, width: pagesWidth, top: insets.top, bottom: insets.bottom)
         }
 
+        /// With the page-turn animation the finger has the paper itself and
+        /// this has nothing to add, unless the paper wasn't ready for it.
         @objc func swiped(_ recognizer: UISwipeGestureRecognizer) {
-            guard !controller.onSidewaysScroller else { return }
+            guard !controller.onSidewaysScroller, turner?.inHand != true else { return }
             turn(recognizer.direction == .left ? 1 : -1)
         }
 
         private func turn(_ delta: Int) {
-            turner?.turn(delta, flip: pageTurns && !UIAccessibility.isReduceMotionEnabled)
+            turner?.turn(delta)
         }
 
         func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool {

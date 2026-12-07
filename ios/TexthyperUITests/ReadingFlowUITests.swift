@@ -9,7 +9,8 @@ final class ReadingFlowUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["--fixtures", "--reset"]
+        // One column, also on an open iPhone Duo: two pages are TwoPagesUITests'.
+        app.launchArguments = ["--fixtures", "--reset", "-reader.twoPages", "NO"]
         app.launch()
     }
 

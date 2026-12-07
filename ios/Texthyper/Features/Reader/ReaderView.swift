@@ -85,6 +85,9 @@ struct ReaderView: View {
     /// Two pages side by side: when asked for and the reader has the width
     /// (not with the list or the highlights column beside it on an iPhone Duo).
     private var twoPages: Bool { settings.twoPages && ReaderSettings.fitsTwoPages(size) }
+    /// The pages are showing and the bars are out of their way. Only then:
+    /// a reader with nothing to read yet keeps its bars, the way out.
+    private var pagesFillWindow: Bool { twoPages && barHidden && pageHTML != nil && article != nil }
 
     /// The flag, but only true in the given width, so the two presentations
     /// of a panel (inspector or popover where there is room, sheet on a
@@ -116,11 +119,18 @@ struct ReaderView: View {
                 ContentUnavailableView("Article removed", systemImage: "trash")
             }
         }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        // Bars and all, so that hiding them can't change whether two pages fit.
+        .onGeometryChange(for: CGSize.self) { ReaderSettings.fullSize($0) } action: { size = $0 }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .toolbar(sizeClass == .compact && !barHidden ? .visible : .hidden, for: .bottomBar)
+        // Two pages have the whole window, as a book has the whole table: the
+        // bars come over them with a tap and go again with the next.
+        .toolbar(pagesFillWindow ? .hidden : .visible, for: .navigationBar)
+        // Not from under Text Settings, whose popover hangs from a button in the bar.
+        .onChange(of: twoPages, initial: true) { _, twoPages in barHidden = twoPages && !showingTextSettings }
+        .preference(key: PagesFillWindowKey.self, value: pagesFillWindow)
         .background(BackSwipeDisabler())
         // Highlights: a side column where there is room (iPad, iPhone Duo
         // open). On a compact screen the inspector would become a sheet with
@@ -218,13 +228,17 @@ struct ReaderView: View {
                     storage: model.storage,
                     controller: controller,
                     backgroundColor: UIColor(theme.background),
-                    insets: geometry.safeAreaInsets,
+                    insets: twoPages ? EdgeInsets() : geometry.safeAreaInsets,
                     twoPages: twoPages,
                     pageTurns: settings.pageTurns && !reduceMotion
                 )
                 // Text scrolls under the top and bottom bars; the sides stay
                 // clear so a vertical rail (iPhone Duo) or a notch never covers it.
-                .ignoresSafeArea(edges: .vertical)
+                // Two pages reach every edge and keep their own margins.
+                .ignoresSafeArea(edges: twoPages ? .all : .vertical)
+                .overlay {
+                    if twoPages, !pagesFillWindow { barBacking(insets: geometry.safeAreaInsets) }
+                }
                 .overlay(alignment: .topLeading) {
                     highlightToolbar(insets: geometry.safeAreaInsets)
                 }
@@ -256,6 +270,27 @@ struct ReaderView: View {
         } else {
             ProgressView()
         }
+    }
+
+    /// The bars come over the two pages rather than move them. Under each bar
+    /// the paper is blank for as long as it shows, so its buttons are not
+    /// read against the text.
+    private func barBacking(insets: EdgeInsets) -> some View {
+        let paper = theme.background
+        let fade = 20.0
+        func edge(_ inset: CGFloat, from start: UnitPoint, to end: UnitPoint, vertical: Bool) -> some View {
+            LinearGradient(stops: [.init(color: paper, location: inset / (inset + fade)), .init(color: paper.opacity(0), location: 1)], startPoint: start, endPoint: end)
+                .frame(width: vertical ? nil : inset + fade, height: vertical ? inset + fade : nil)
+                .opacity(inset > 0 ? 1 : 0)
+        }
+        return ZStack {
+            edge(insets.top, from: .top, to: .bottom, vertical: true).frame(maxHeight: .infinity, alignment: .top)
+            edge(insets.leading, from: .leading, to: .trailing, vertical: false).frame(maxWidth: .infinity, alignment: .leading)
+            edge(insets.trailing, from: .trailing, to: .leading, vertical: false).frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .transition(.opacity)
     }
 
     @ViewBuilder
@@ -536,6 +571,15 @@ struct ReaderView: View {
         focusedHighlight = nil
         toolbarAnchor = nil
         controller.setActive(nil)
+    }
+}
+
+/// Whether a reader's two pages have the whole window, for the split view to
+/// take the status bar out of their way too.
+struct PagesFillWindowKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
     }
 }
 

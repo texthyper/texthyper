@@ -116,6 +116,15 @@ struct ReaderBridgeTests {
         let onLeftPage = "(() => { const r = window.texthyperReader.rangeFor({ start: \(position), end: \(position + 1) }).getClientRects()[0]; return r.left > 0 && r.left < 475 && r.top < 120; })()"
         #expect(try await harness.evaluate(onLeftPage) as? Bool == true)
 
+        // A look at the next pages, for the picture a turning page is made
+        // of, is not a turn: the reader is still where they were.
+        await harness.controller.peek(3)
+        #expect(try await harness.evaluate(onLeftPage) as? Bool == false)
+        #expect(harness.controller.page == 2)
+        await harness.controller.peek(nil)
+        #expect(try await harness.evaluate(onLeftPage) as? Bool == true)
+        #expect(try await harness.evaluate("window.texthyper.metrics().position") as? Int == position)
+
         // A larger text size makes more pages; the same passage is still showing.
         let pages = harness.controller.pages
         harness.controller.applySettings(["theme": "light", "fontSize": 26])

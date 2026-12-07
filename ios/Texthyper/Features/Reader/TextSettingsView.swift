@@ -74,7 +74,7 @@ struct TextSettingsView: View {
                                 .tint(.inkFill)
                         }
                     } footer: {
-                        Text("Shows the article as two pages side by side, like an open book. Swipe, or tap the edge of a page, to turn it.")
+                        Text("Shows the article as two pages side by side, like an open book. Swipe, or tap the edge of a page, to turn it. Tap the middle for the toolbar.")
                     }
                 }
             }

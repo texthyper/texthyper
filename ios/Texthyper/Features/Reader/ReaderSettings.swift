@@ -81,6 +81,13 @@ final class ReaderSettings {
         size.width >= 700 && size.width > size.height && size.height >= 500
     }
 
+    /// A view's size with what the bars take of it, which is the same
+    /// whether they show or not.
+    nonisolated static func fullSize(_ geometry: GeometryProxy) -> CGSize {
+        let insets = geometry.safeAreaInsets
+        return CGSize(width: geometry.size.width + insets.leading + insets.trailing, height: geometry.size.height + insets.top + insets.bottom)
+    }
+
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {

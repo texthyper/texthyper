@@ -197,9 +197,9 @@ enum ReaderPage {
       overflow: clip;
     }
     :root[data-layout="spread"] main {
-      --th-page-margin: 30px;
+      --th-page-margin: 36px;
       box-sizing: border-box; width: 100%; height: 100%; max-width: none; margin: 0;
-      padding: calc(var(--th-inset-top, 0px) + 22px) var(--th-page-margin) calc(var(--th-inset-bottom, 0px) + 26px);
+      padding: calc(var(--th-inset-top, 0px) + 34px) var(--th-page-margin) calc(var(--th-inset-bottom, 0px) + 34px);
       column-count: 2; column-gap: calc(var(--th-page-margin) * 2); column-fill: auto;
       transform: translateX(var(--th-page-offset, 0px));
     }
@@ -313,10 +313,12 @@ enum ReaderPage {
       spread.pages = pageAt(footer.getBoundingClientRect().right - 1) + 1;
       const page = spread.anchor === null ? null : pageOf(spread.anchor);
       showPage(page ?? spread.page, { keepAnchor: true });
+      post("laidOut");
     }
     function show() { document.documentElement.dataset.shown = "true"; }
     // Asks native code to turn the page, which it does with or without the
-    // page-turn animation (turnPage below is the plain slide).
+    // page-turn animation (turnPage below is the plain slide, or the jump
+    // once the paper page has landed).
     function requestTurn(delta) { if (spread) post("turn", { delta }); }
     window.addEventListener("resize", layOutSpread);
     // A font that arrives late sets the text again, into more or fewer pages.
@@ -507,6 +509,15 @@ enum ReaderPage {
         if (page < 0 || page >= spread.pages) return null;
         showPage(page, { animate });
         return page;
+      },
+      // Shows another pair for a picture to be taken of it, without going
+      // there; null is back to the pair the reader is on.
+      // Whether the last turn is over and the reading position noted.
+      settled() { return !scrolling; },
+      peek(page) {
+        if (!spread) return;
+        main.style.transition = "none";
+        rootStyle.setProperty("--th-page-offset", -((page ?? spread.page) * step()) + "px");
       },
       show,
       paintAll(highlights) {

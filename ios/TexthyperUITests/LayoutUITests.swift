@@ -7,7 +7,8 @@ final class LayoutUITests: XCTestCase {
     func testScreensInBothOrientations() {
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["--fixtures", "--reset"]
+        // One column, also on an open iPhone Duo: two pages are TwoPagesUITests'.
+        app.launchArguments = ["--fixtures", "--reset", "-reader.twoPages", "NO"]
         app.launch()
 
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {

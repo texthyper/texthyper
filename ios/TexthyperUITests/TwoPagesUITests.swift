@@ -3,7 +3,8 @@ import XCTest
 /// The two-page layout, where the window is wide enough for it: an iPad in
 /// landscape, or an iPhone Duo that is open (unfold the simulator first, see
 /// the README). Opens an article, turns pages with a swipe and with taps on
-/// the page edges, then goes back to one column from Text Settings.
+/// the page edges, brings the bars back with a tap on the middle, then goes
+/// back to one column from Text Settings.
 final class TwoPagesUITests: XCTestCase {
     func testTurningPages() throws {
         let app = XCUIApplication()
@@ -26,6 +27,8 @@ final class TwoPagesUITests: XCTestCase {
         snapshot(app, "first-pages")
         // The list has stepped aside: the pages have the window.
         XCTAssertGreaterThan(webView.frame.width, window.width * 0.85)
+        // So have the bars, until a tap on the middle of the pages.
+        XCTAssertFalse(app.buttons["Text Settings"].firstMatch.exists)
         // Two columns: the article's opening is on the left page only.
         XCTAssertLessThan(opening.frame.maxX, webView.frame.midX)
         XCTAssertTrue(opening.isHittable)
@@ -43,6 +46,10 @@ final class TwoPagesUITests: XCTestCase {
         pause()
         XCTAssertTrue(opening.isHittable, "back on the first pages")
 
+        webView.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["Text Settings"].firstMatch.waitForExistence(timeout: 5))
+        pause()
+        snapshot(app, "bars")
         app.buttons["Text Settings"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Text Settings"].waitForExistence(timeout: 5))
         app.collectionViews.firstMatch.swipeUp()
