@@ -1,0 +1,9 @@
+<%# The logo: the app icon's mark beside the word mark. Wrap it in the link
+    yourself; pass `mark:` for the mark's size classes and `text:` for the
+    word mark's, or `text: false` for the mark alone. %>
+<span class="inline-flex items-center gap-2">
+  <%= render "shared/logo_mark", class: local_assigns.fetch(:mark, "h-5 w-auto") %>
+  <% unless local_assigns[:text] == false %>
+    <span class="<%= local_assigns.fetch(:text, "text-[17px]") %> font-semibold tracking-[-0.02em]">Texthyper</span>
+  <% end %>
+</span>

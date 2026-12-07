@@ -1,0 +1,45 @@
+<dialog id="command_palette" class="dialog w-[36rem] mt-[12vh] mb-auto" data-controller="modal palette" data-action="click->modal#backdrop close->palette#closed"
+        data-palette-search-url-value="<%= search_path(format: :json) %>" data-palette-create-url-value="<%= articles_path %>">
+  <div class="flex items-center gap-3 px-4 h-14">
+    <%= icon "search", class: "w-4 h-4 text-muted shrink-0" %>
+    <input type="text" class="flex-1 min-w-0 bg-transparent text-[16px] placeholder:text-muted focus:outline-none" placeholder="Search, paste a link, or type a command…"
+           autocomplete="off" spellcheck="false" aria-label="Search or command" data-palette-target="input" data-action="input->palette#changed keydown->palette#keydown">
+    <kbd class="kbd hidden sm:inline-flex" data-action="click->modal#close">esc</kbd>
+  </div>
+  <div class="border-t border-line max-h-[60vh] overflow-y-auto p-2" data-palette-target="results" role="listbox">
+    <%# Static commands; the controller filters them and prepends search results. %>
+    <div data-palette-group="Go to">
+      <%= link_to root_path, class: "palette-item", data: { palette_target: "item", keywords: "home unread inbox" } do %><%= icon "home" %> <span>Home</span><% end %>
+      <%= link_to liked_path, class: "palette-item", data: { palette_target: "item", keywords: "liked favorites hearts" } do %><%= icon "heart" %> <span>Liked</span><% end %>
+      <%= link_to archive_path, class: "palette-item", data: { palette_target: "item", keywords: "archive done read" } do %><%= icon "archive" %> <span>Archive</span><% end %>
+      <%= link_to notes_path, class: "palette-item", data: { palette_target: "item", keywords: "notes highlights comments" } do %><%= icon "notes" %> <span>Notes</span><% end %>
+      <%= link_to settings_account_path, class: "palette-item", data: { palette_target: "item", keywords: "settings account api tokens bookmarklet extension" } do %><%= icon "settings" %> <span>Settings</span><% end %>
+    </div>
+    <div data-palette-group="Folders">
+      <% @sidebar_folders.to_a.each do |folder| %>
+        <%= link_to folder_path(folder), class: "palette-item", data: { palette_target: "item", keywords: "folder #{folder.name}" } do %><%= icon "folder" %> <span><%= folder.name %></span><% end %>
+      <% end %>
+    </div>
+    <div data-palette-group="Tags">
+      <% @sidebar_tags.to_a.each do |tag| %>
+        <%= link_to tag_path(tag.name), class: "palette-item", data: { palette_target: "item", keywords: "tag ##{tag.name}" } do %><%= icon "tag" %> <span>#<%= tag.name %></span><% end %>
+      <% end %>
+    </div>
+    <div data-palette-group="Actions">
+      <% User::Preferences::THEMES.each do |theme| %>
+        <button type="button" class="palette-item" data-palette-target="item" data-keywords="theme appearance <%= theme %> <%= theme == "dark" || theme == "black" ? "night" : "day" %>" data-action="appearance#setTheme palette#close" data-appearance-theme-param="<%= theme %>"><span class="swatch-<%= theme %> w-4 h-4 rounded-[4px] border border-line"></span> <span><%= theme.titleize %> theme</span></button>
+      <% end %>
+      <button type="button" class="palette-item" data-palette-target="item" data-keywords="keyboard shortcuts help" data-action="shortcuts#open"><%= icon "key" %> <span>Keyboard shortcuts</span></button>
+    </div>
+    <p class="empty-state py-8 text-[15px] hidden" data-palette-target="empty">Nothing matches.</p>
+  </div>
+  <div class="hidden border-t border-line px-4 py-3 text-sm text-red-600 empty:hidden" id="add_link_errors"></div>
+  <div class="border-t border-line px-4 py-2 flex items-center gap-4 text-[11.5px] text-muted">
+    <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> navigate</span>
+    <span><kbd class="kbd">↵</kbd> open</span>
+    <span class="ml-auto">Paste a URL to save it</span>
+  </div>
+  <%= form_with url: articles_path, class: "hidden", data: { palette_target: "form", action: "turbo:submit-end->palette#submitted" } do |form| %>
+    <%= form.hidden_field "article[url]", data: { palette_target: "url" } %>
+  <% end %>
+</dialog>

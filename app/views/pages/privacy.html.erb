@@ -1,0 +1,130 @@
+<%= render layout: "pages/legal", locals: { title: "Privacy Policy", updated: "November 24, 2026", description: "What Texthyper stores, why, who helps us run it, what the browser extension can and cannot see, and how to export or delete everything." } do %>
+  <p>Texthyper is a read-it-later service run by Killbridge&nbsp;Ventures&nbsp;Pte.&nbsp;Ltd., a company registered in Singapore ("we", "us"). This policy covers texthyper.com, app.texthyper.com, the Texthyper browser extension, the iPhone, iPad and Android apps, the API, and the connection to AI assistants such as ChatGPT and Claude. It says what we store, why, and what you can do about it.</p>
+
+  <h2>The short version</h2>
+  <ul>
+    <li>We store the pages you save, your highlights and notes, and the email address you log in with. That is what the service is.</li>
+    <li>We don't sell your data, show ads, or use analytics or advertising trackers.</li>
+    <li>The browser extension only sends a page when you ask it to save that page. It cannot read other tabs or your browsing history.</li>
+    <li>You can export your library at any time and delete your account yourself in Settings.</li>
+  </ul>
+
+  <h2>What we store</h2>
+  <h3>Your account</h3>
+  <ul>
+    <li>Your email address, which is how you log in. There are no passwords.</li>
+    <li>Your reading preferences, such as theme, font and text size, so they follow you between devices.</li>
+  </ul>
+
+  <h3>Your library</h3>
+  <ul>
+    <li>For every page you save: its address, title, author, site name and excerpt; the article text and a cleaned-up copy of it; the original page as it was sent or fetched; and copies of its images and the site's icon. Keeping that copy is what lets you read the article after the source changes or disappears.</li>
+    <li>How you saved it: for example on the website, in an app, with the browser extension, through an assistant such as ChatGPT or Claude, or by import.</li>
+    <li>What you do with it: folders, tags, likes, archive state and how far you've read.</li>
+    <li>Your highlights: the text you highlighted, where it sits in the article, its color and any note you added.</li>
+    <li>Imports and exports. A file you import (from Pocket, Instapaper, Kindle and others) is deleted once it has been processed; the articles and highlights in it are kept like anything else you save. An export we build for you is kept until you delete it.</li>
+  </ul>
+
+  <h3>Logging in</h3>
+  <ul>
+    <li>Login codes we email you. We keep only a scrambled form of each code (a cryptographic digest), and a code stops working after 10 minutes.</li>
+    <li>For each browser you log in from, the IP address and browser name and version (the user agent) at the time you logged in, so you can stay logged in and we can spot misuse.</li>
+    <li>API tokens, which the browser extension, the iPhone, iPad and Android apps and your own scripts use to reach your account. We keep only a digest of each token, with the device name it was created for. You can revoke any token in Settings.</li>
+  </ul>
+
+  <h3>Running the service</h3>
+  <ul>
+    <li>Server logs: IP address, the address requested, user agent and time. We use them to fix problems and stop abuse, and keep them for a limited period.</li>
+    <li>If an email to you bounces or is marked as spam, we record the address and the reason so we stop sending to it.</li>
+    <li>If you report a problem with an article, we keep the report: what you said was wrong, any details you added, the article's address and title, and which app and version you sent it from. We use it to fix how Texthyper reads that site.</li>
+  </ul>
+
+  <h2>How pages reach us</h2>
+  <p>When you save a link by its address (on the web, with the bookmarklet, by sharing it to the Android app, or through an import), our server fetches the page from the site. The site sees our server, not you.</p>
+  <p>When you save with the browser extension or the iPhone and iPad share sheet, your device sends us the page as it appears on your screen. That is how pages behind a login or a paywall come through whole. It also means that anything visible on that page, such as your name in a site's menu, is part of what we store. You decide what gets saved; nothing is sent in the background.</p>
+
+  <h2>The browser extension</h2>
+  <p>The extension acts only when you click its toolbar button, press its keyboard shortcut or choose "Save page to Texthyper" or "Save link to Texthyper" from the right-click menu. It talks only to app.texthyper.com. It asks for these permissions, and no others:</p>
+  <ul>
+    <li><strong>activeTab</strong>: access to the tab you're looking at, only at the moment you save it, to read that one page.</li>
+    <li><strong>scripting</strong>: to run the small script that collects the page you're saving and shows the "Saved" confirmation in that tab.</li>
+    <li><strong>contextMenus</strong>: to add the two save items to the right-click menu.</li>
+    <li><strong>storage</strong>: to keep your API token and email address on your device so you stay logged in.</li>
+  </ul>
+  <p>It has no host permissions, so it cannot read any site you haven't asked it to save, and it never sees your browsing history. Texthyper's use of information received from the extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+
+  <h2>The iPhone, iPad and Android apps</h2>
+  <p>The apps use the same account and the same data as the website. They keep a copy of your library on your device so you can read offline. They contain no analytics or advertising code and do not track you across other apps or websites.</p>
+
+  <h2>AI assistants</h2>
+  <p>You can connect an AI assistant, such as ChatGPT or Claude, to your Texthyper account. Nothing is shared with an assistant unless you connect it: you log in to Texthyper and confirm on a page that says which assistant is asking.</p>
+  <ul>
+    <li><strong>What a connected assistant can do</strong>: list, search and read the articles you saved, read your highlights and notes, save links and add highlights. It cannot delete or archive anything, and it reaches only your own library.</li>
+    <li><strong>What leaves Texthyper</strong>: the articles, highlights and notes the assistant asks for are sent to the company that runs it, such as OpenAI or Anthropic, to answer you. What that company does with them is covered by its own terms and privacy policy, not this one.</li>
+    <li><strong>What we receive</strong>: only the requests the assistant makes, such as a search query or the address of a link to save. We don't receive your conversation with it.</li>
+    <li><strong>What we store</strong>: the name of each assistant you connected and when, and a digest of the tokens it uses to reach your account. You can see and disconnect them in Settings, which stops their access at once.</li>
+    <li><strong>Feedback from assistants</strong>: an assistant can report a problem with the connection to us, such as something it couldn't do. We keep what it wrote, which assistant sent it and when, and whether you agreed to be contacted about it, and use it to improve the connection. Assistants are told to leave your personal data and the content of your articles out of it.</li>
+  </ul>
+
+  <h2>How we use it</h2>
+  <ul>
+    <li>To run Texthyper: save and clean up pages, keep their archive, search them, sync them to your devices and send your login emails.</li>
+    <li>To keep the service secure and stop spam and abuse.</li>
+    <li>To answer you when you write to us.</li>
+    <li>To tell you about important changes, such as changes to these policies, a paid plan, or the service shutting down. We don't send newsletters or marketing email unless you ask for them.</li>
+  </ul>
+  <p>We don't read your library. We look at the data of a specific account only when you ask us to help with a problem, when we need to investigate abuse or keep the service running, or when the law requires it.</p>
+
+  <h2>Who helps us run it</h2>
+  <p>We share data only with the companies that run parts of Texthyper for us, and only what each one needs:</p>
+  <ul>
+    <li><strong>Hetzner</strong> hosts our servers and database, in Hillsboro, Oregon, in the United States.</li>
+    <li><strong>Cloudflare</strong> carries all traffic to texthyper.com and app.texthyper.com, provides Turnstile (below), and stores our encrypted backups.</li>
+    <li><strong>Amazon Web Services</strong> sends our emails through Amazon SES, from its Ireland region. It handles your email address and the content of the emails we send you.</li>
+    <li><strong>Linear</strong> is where we track our work. When you report a problem with an article, the report goes there, with the article's address and title but not your email address. Feedback that an AI assistant sends about its connection goes there too, without your email address.</li>
+    <li><strong>Google Fonts</strong> serves some of the typefaces on our pages, so Google receives your IP address and browser details when they load.</li>
+  </ul>
+  <p>To stop bots from creating accounts and sending login emails, the login form uses <strong>Cloudflare Turnstile</strong>, which checks signals from your browser and device. Cloudflare describes what it collects in its <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Turnstile Privacy Addendum</a>.</p>
+  <p>We may also disclose data when the law requires it, or to protect the rights and safety of our users or of us. If Texthyper is ever sold or merged, your data would move with it under this policy, and we would tell you first.</p>
+
+  <h2>Where your data is</h2>
+  <p>Your data is stored in the United States, and we are based in Singapore. If you use Texthyper from elsewhere, including the European Union or the United Kingdom, your data is transferred to and processed in those countries.</p>
+
+  <h2>Legal basis</h2>
+  <p>If you are in the European Union or the United Kingdom: we process your account and library to provide the service you signed up for (performance of a contract), and we keep logs and run Turnstile to keep the service secure (our legitimate interest in preventing abuse). Where the law requires us to keep or disclose something, we do so to meet that legal obligation.</p>
+
+  <h2>Cookies</h2>
+  <p>We use one cookie to keep you logged in. It is set for texthyper.com and app.texthyper.com, so the homepage can show "Open app" when you're logged in. The site also uses a session cookie for the login form and to protect forms against forgery, and Turnstile may set its own cookie while it checks your browser. We don't use analytics or advertising cookies.</p>
+
+  <h2>How long we keep it</h2>
+  <ul>
+    <li>Your account and library stay until you delete them.</li>
+    <li>When you delete an article, it is removed along with its images. We keep a small record that it was deleted (its ID and when), so your other devices can remove it too.</li>
+    <li>When you delete your account, we delete your library, highlights, folders, tags, sessions, tokens, connected assistants, imports and exports straight away, and the stored files soon after.</li>
+    <li>Deleted data can remain in our encrypted backups until those backups expire.</li>
+    <li>Records of addresses that bounced or complained are kept so we never email them again.</li>
+  </ul>
+
+  <h2>Your choices and rights</h2>
+  <ul>
+    <li><strong>Get a copy</strong>: export your library from Settings, or read all of it through the API.</li>
+    <li><strong>Correct it</strong>: change your email address in Settings and edit your articles' titles in the app.</li>
+    <li><strong>Delete it</strong>: delete articles one by one or in bulk, or delete your whole account in Settings.</li>
+    <li><strong>Log out devices</strong>: revoke API tokens and disconnect AI assistants in Settings.</li>
+  </ul>
+  <p>Depending on where you live, you may also have the right to ask what we hold about you, to object to or restrict how we use it, and to complain to your data protection authority. Email <%= mail_to "legal@killbridge.com" %> and we'll answer within 30 days.</p>
+
+  <h2>Security</h2>
+  <p>All traffic is encrypted with HTTPS. Login codes and API tokens are stored only as digests, backups are encrypted, and access to production systems is limited. No service can promise perfect security, and if a breach affects your data we will tell you.</p>
+
+  <h2>Children</h2>
+  <p>Texthyper is not meant for children under 13, and we don't knowingly collect their data. If you believe a child has an account, write to us and we'll delete it.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>If we change this policy, we'll post the new version here and update the date at the top. If a change affects how we use the data you've already given us, we'll email you before it takes effect.</p>
+
+  <h2>Contact</h2>
+  <p>Killbridge Ventures Pte. Ltd., Singapore. Email <%= mail_to "legal@killbridge.com" %>.</p>
+
+  <p>See also the <%= link_to "Terms of Service", terms_path %>.</p>
+<% end %>

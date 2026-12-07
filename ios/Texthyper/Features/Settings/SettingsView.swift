@@ -1,0 +1,104 @@
+import SwiftUI
+import TexthyperKit
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("showSectionCounts") private var showCounts = true
+    @AppStorage(ShareSettings.delayKey, store: AppGroup.defaults) private var shareDelay: ShareSettings.Delay = .normal
+    @State private var confirmingSignOut = false
+    @State private var storageSize: Int64 = 0
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Account") {
+                    LabeledContent("Email", value: model.settings.accountEmail ?? "—")
+                    LabeledContent("Server") {
+                        Text(model.serverMode == .fixtures ? "Bundled fixtures" : model.settings.serverURL.absoluteString)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    Button("Sign Out", role: .destructive) {
+                        confirmingSignOut = true
+                    }
+                    if let email = model.settings.accountEmail {
+                        NavigationLink {
+                            DeleteAccountView(email: email) { dismiss() }
+                        } label: {
+                            Text("Delete Account").foregroundStyle(.red)
+                        }
+                    }
+                }
+
+                Section {
+                    if model.isSyncing {
+                        HStack {
+                            Text("Syncing…")
+                            Spacer()
+                            ProgressView()
+                        }
+                    } else if let date = model.lastSyncedAt {
+                        LabeledContent("Last synced", value: date, format: .relative(presentation: .named))
+                    } else {
+                        Text("Not synced yet")
+                    }
+                    if let error = model.lastSyncError {
+                        Text(error).foregroundStyle(.red).font(.footnote)
+                    }
+                    Button("Sync Now") {
+                        Task { await model.sync() }
+                    }
+                    .disabled(model.isSyncing)
+                } header: {
+                    Text("Sync")
+                }
+
+                Section("Appearance") {
+                    Toggle("Section Counts", isOn: $showCounts)
+                        .tint(.inkFill)
+                }
+
+                Section {
+                    Picker("Save Delay", selection: $shareDelay) {
+                        ForEach(ShareSettings.Delay.allCases) { delay in
+                            Text(delay.title).tag(delay)
+                        }
+                    }
+                } header: {
+                    Text("Share Sheet")
+                } footer: {
+                    Text("How long the Saved screen stays up after you share a link, so you can tag, move or archive it.")
+                }
+
+                SafariExtensionSection()
+
+                Section("Storage") {
+                    LabeledContent("Offline articles", value: ByteCountFormatter.string(fromByteCount: storageSize, countStyle: .file))
+                }
+
+                Section {
+                    LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .confirmationDialog("Sign out and remove the offline copies from this device?", isPresented: $confirmingSignOut, titleVisibility: .visible) {
+                Button("Sign Out", role: .destructive) {
+                    Task {
+                        await model.signOut()
+                        dismiss()
+                    }
+                }
+            }
+            .task {
+                let storage = model.storage
+                storageSize = await Task.detached { storage.totalSize() }.value
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+marc:
+  email_address: marc@example.com
+  preferences: { "theme": "sepia", "font": "georgia" }
+
+other:
+  email_address: other@example.com

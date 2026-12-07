@@ -1,0 +1,46 @@
+<%= tag.article id: dom_id(article), class: "row group", draggable: true, data: { list_target: "row", article_id: article.id, url: article_path(article), action: "contextmenu->list#contextMenu dragstart->list#dragStart dragend->list#dragEnd" } do %>
+  <label class="absolute left-1.5 top-1/2 -translate-y-1/2 p-1 cursor-pointer opacity-0 group-hover:opacity-100 has-[:checked]:opacity-100 group-data-[selecting=true]:opacity-100 transition-opacity" aria-label="Select <%= article.display_title %>">
+    <input type="checkbox" name="ids[]" value="<%= article.id %>" form="bulk_form" class="accent-ink w-3.5 h-3.5 block" data-action="list#selectionChanged">
+  </label>
+
+  <div class="flex-1 min-w-0">
+    <p class="row-meta mb-1.5">
+      <%= favicon_for(article) %>
+      <% source = article.site_name.presence || article.domain %>
+      <span><%= source %></span>
+      <% if article.author.present? && article.author.casecmp?(source) == false %><span class="sep">·</span><span><%= article.author %></span><% end %>
+      <% if article.pending? %>
+        <span class="sep">·</span><span class="italic">Extracting…</span>
+      <% elsif article.failed? %>
+        <span class="sep">·</span><span class="text-red-600" title="<%= article.error_message %>"><%= article.failure_reason %></span>
+      <% end %>
+    </p>
+    <%= link_to article.display_title, article_path(article), class: "row-title block text-pretty", data: { turbo_frame: "_top" } %>
+    <% if local_assigns[:snippet].present? %>
+      <p class="row-excerpt mt-2"><%= sanitize(snippet, tags: %w[mark]) %></p>
+    <% elsif article.excerpt.present? %>
+      <p class="row-excerpt mt-2"><%= article.excerpt %></p>
+    <% end %>
+    <p class="row-meta mt-2.5">
+      <% if article.ready? %><span><%= article.reading_time %> min</span><span class="sep">·</span><% end %>
+      <span><%= time_ago(article.saved_at) %></span>
+      <% if article.liked? %><span class="sep">·</span><%= icon "heart", class: "w-3.5 h-3.5 shrink-0 text-red-500", filled: true %><% end %>
+      <% if article.highlights_count.positive? %><span class="sep">·</span><span><%= pluralize(article.highlights_count, "note") %></span><% end %>
+      <% if article.folder && (@list.nil? || @list.folder.nil?) %><span class="sep">·</span><%= link_to article.folder.name, folder_path(article.folder), class: "hover:text-ink" %><% end %>
+      <% article.tags.each do |tag| %><span class="sep">·</span><%= link_to "##{tag.name}", tag_path(tag.name), class: "hover:text-ink" %><% end %>
+      <% if article.started? && !article.archived? %>
+        <span class="sep">·</span>
+        <span class="read-progress" title="<%= (article.progress_fraction * 100).round %>% read"><span style="width: <%= (article.progress_fraction * 100).round %>%"></span></span>
+      <% end %>
+    </p>
+  </div>
+
+  <% if (thumb = article.thumbnail) %>
+    <%= image_tag thumb, class: "row-thumb mt-1", alt: "", loading: "lazy" %>
+  <% end %>
+
+  <button type="button" class="icon-button absolute right-2 top-3 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity" popovertarget="<%= dom_id(article, :menu) %>" aria-label="Article menu" data-list-target="menuButton">
+    <%= icon "dots" %>
+  </button>
+  <%= render "articles/menu", article: article, id: dom_id(article, :menu) %>
+<% end %>

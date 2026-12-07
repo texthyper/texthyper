@@ -1,0 +1,5 @@
+<ul class="<%= local_assigns[:class] %> flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Works with">
+  <% AssistantsHelper::ASSISTANT_MARKS.each_key do |name| %>
+    <li class="inline-flex items-center gap-2"><%= assistant_mark name %><%= name %></li>
+  <% end %>
+</ul>

@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Builds the public copy of this repository and checks it before anything is
+# pushed. The public repository is one commit per release: the tracked files of
+# a commit here, minus the private paths below. Fails closed: a finding from
+# any check stops the run before the push.
+#
+#   bin/publish-source <dir>                 export HEAD into <dir> and check it
+#   bin/publish-source <dir> --push <url>    also commit it onto <url>'s main and push
+#
+# REF=<commit> exports another commit than HEAD. Needs gitleaks on the PATH.
+set -euo pipefail
+
+PRIVATE_PATHS=(
+  research
+  docs/plans
+  docs/handoff
+  config/credentials.yml.enc
+  config/credentials
+  config/deploy.yml
+  .kamal
+  .github
+  android/store/listing.md
+  extensions/store/listing.md
+  docs/landing
+  CLAUDE.md
+)
+
+# Every top-level path is either listed here or private above. A new one stops
+# the export until someone decides which it is.
+PUBLIC_TOP=(
+  .dockerignore .gitignore .gitleaks.toml .rubocop.yml .ruby-version
+  Dockerfile Gemfile Gemfile.lock LICENSE Procfile.dev README.md Rakefile
+  SECURITY.md config.ru package.json package-lock.json
+  android app bin config db docs extensions ios lib log plugins public reader
+  script storage test tmp vendor
+)
+
+# The same for docs/, where private notes and public reference sit side by side.
+PUBLIC_DOCS=(docs/directories.md docs/extraction.md docs/mcp.md docs/openapi.yml docs/readme-hero.png)
+
+FORBIDDEN_NAMES='\.(enc|key|pem|p8|p12|jks|keystore|mobileprovision)$|(^|/)\.env'
+
+out="${1:?usage: bin/publish-source <dir> [--push <url>]}"
+push_url=""
+if [ "${2:-}" = "--push" ]; then push_url="${3:?--push needs the public repository URL}"; fi
+ref="${REF:-HEAD}"
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+if [ -e "$out" ] && [ -n "$(ls -A "$out" 2>/dev/null)" ]; then
+  echo "error: $out exists and is not empty" >&2
+  exit 1
+fi
+mkdir -p "$out"
+
+known=" ${PUBLIC_TOP[*]} ${PUBLIC_DOCS[*]} ${PRIVATE_PATHS[*]} "
+for entry in $(git ls-tree --name-only "$ref") $(git ls-tree --name-only "$ref" docs/); do
+  case "$known" in
+    *" $entry "*) ;;
+    *) echo "error: $entry is new; add it to the public or the private list in bin/publish-source" >&2; exit 1 ;;
+  esac
+done
+
+excludes=()
+for path in "${PRIVATE_PATHS[@]}"; do excludes+=(":(exclude)$path"); done
+git archive --format=tar "$ref" -- . "${excludes[@]}" | tar -x -C "$out"
+
+fail() { echo "error: $*" >&2; exit 1; }
+
+for path in "${PRIVATE_PATHS[@]}"; do
+  [ ! -e "$out/$path" ] || fail "$path is in the export"
+done
+
+[ -f "$out/LICENSE" ] || fail "no LICENSE in the export"
+
+if names=$(cd "$out" && find . -type f | sed 's|^\./||' | grep -E "$FORBIDDEN_NAMES"); then
+  fail "files that look like keys or credentials: $names"
+fi
+
+# The addresses of our own servers stay private. They are read from the deploy
+# config, which is itself not exported.
+hosts=$(git show "$ref:config/deploy.yml" | grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}' | sort -u || true)
+for host in $hosts; do
+  if grep -rIlF -- "$host" "$out" >/dev/null; then
+    fail "server address $host appears in: $(grep -rIlF -- "$host" "$out" | tr '\n' ' ')"
+  fi
+done
+
+# Nothing public should point at the private paths.
+if dangling=$(grep -rIn -E 'docs/(handoff|plans)|research/instapaper|\.github/workflows|config/deploy\.yml|\.kamal/|store/listing\.md' "$out" --exclude=publish-source); then
+  fail "references to private paths: $dangling"
+fi
+
+gitleaks dir "$out" --no-banner --redact --config "$root/.gitleaks.toml"
+
+echo "ok: $(cd "$out" && find . -type f | wc -l | tr -d ' ') files in $out from $(git rev-parse --short "$ref")"
+
+[ -n "$push_url" ] || exit 0
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+git clone --quiet --depth 1 "$push_url" "$work/public" 2>/dev/null || {
+  # An empty repository has nothing to clone yet.
+  git init --quiet --initial-branch=main "$work/public"
+  git -C "$work/public" remote add origin "$push_url"
+}
+find "$work/public" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+cp -R "$out"/. "$work/public"/
+cd "$work/public"
+git add -A
+if git diff --cached --quiet; then
+  echo "ok: the public repository is already up to date"
+  exit 0
+fi
+git -c user.name="Texthyper" -c user.email="hello@texthyper.com" \
+  commit --quiet -m "Texthyper as of $(git -C "$root" show -s --format=%cs "$ref")"
+git push --quiet origin HEAD:main
+echo "ok: pushed $(git rev-parse --short HEAD) to $push_url"

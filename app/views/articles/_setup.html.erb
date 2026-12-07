@@ -1,0 +1,12 @@
+<%# The first run on Home: the way to save from this device, a first article
+    to save while the library is empty, and the other steps under them. %>
+<% steps = setup_steps(current_user) %>
+<% lead = steps.delete(lead_setup_step) %>
+<% empty = current_user.articles.none? %>
+<section id="setup" class="<%= class_names("grid md:grid-cols-2 gap-3 mt-4 mb-4", hidden: lead.nil? && steps.none? && !empty) %>" aria-label="Get set up">
+  <%= render "articles/setup/#{lead}", lead: true, wide: true if lead %>
+  <%= render "articles/setup/first_article", title: lead ? "Or save your first article now" : "Save your first article" if empty %>
+  <% steps.each do |step| %>
+    <%= render "articles/setup/#{step}", lead: false, wide: steps.one? %>
+  <% end %>
+</section>

@@ -1,0 +1,9 @@
+<%# locals: (title:) %>
+<%# Saving without the extension, while there is nothing to read. %>
+<div id="first_article" class="md:col-span-2 rounded-3xl ring-1 ring-inset ring-line p-5 sm:px-8 sm:py-6">
+  <h2 class="text-[17px] font-semibold tracking-[-0.015em]"><%= title %></h2>
+  <%= form_with url: articles_path, class: "mt-3 flex flex-col gap-2 sm:flex-row", data: { turbo: false } do |form| %>
+    <%= form.url_field "article[url]", required: true, placeholder: "Paste a link", autocomplete: "off", aria: { label: "Link to save" }, class: "field px-4 py-3" %>
+    <%= form.submit "Save", class: "button-outline shrink-0 px-6" %>
+  <% end %>
+</div>

@@ -1,0 +1,22 @@
+<% login = login_url(subdomain: "app") %>
+<%# On the homepage the header starts out on the yellow band, and leaves it
+    when the band scrolls away (band_controller). %>
+<header class="sticky top-0 z-20 bg-canvas/85 backdrop-blur-xl backdrop-saturate-150 transition-colors duration-150 not-dark:[&.band]:bg-canvas not-dark:[&.band]:backdrop-filter-none <%= "band" if content_for?(:band) %>" <%= tag.attributes(data: { controller: "band", band_selector_value: yield(:band) }) if content_for?(:band) %>>
+  <div class="mx-auto max-w-6xl px-6 h-18 flex items-center justify-between">
+    <%= link_to landing_path, class: "flex" do %><%= render "shared/logo_word", text: "text-[21px]" %><% end %>
+    <nav class="flex items-center gap-1">
+      <%= link_to "How it works", landing_path(anchor: "how"), class: "button-quiet hidden sm:inline-flex text-[16px] font-medium text-ink" %>
+      <%= link_to "Save from anywhere", landing_path(anchor: "everywhere"), class: "button-quiet hidden sm:inline-flex text-[16px] font-medium text-ink" %>
+      <% if authenticated? %>
+        <%= link_to "Open app", root_url(subdomain: "app"), class: "button-primary ml-2 px-5 text-[16px]" %>
+      <% else %>
+        <%= link_to "Log in", login, class: "button-quiet text-[16px] font-medium text-ink" %>
+        <% if User.signups_allowed? %>
+          <%= link_to "Sign up", signup_url(subdomain: "app"), class: "button-signup ml-2 px-5 text-[16px]" %>
+        <% else %>
+          <%= link_to "Log in", login, class: "button-primary ml-2 px-5 text-[16px]" %>
+        <% end %>
+      <% end %>
+    </nav>
+  </div>
+</header>

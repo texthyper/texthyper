@@ -1,0 +1,9 @@
+<%# locals: (form:, auto_submitting:, noscript_message: "JavaScript is required to continue. Please enable it and reload this page.") %>
+<%# While auto-submit is armed the button stays hidden; the form's
+    timed-toggle controller reveals it if the widget stalls. %>
+<div class="mt-4 <%= "hidden" if auto_submitting %>" <%= tag.attributes("data-timed-toggle-target": "content") if auto_submitting %>>
+  <%= form.submit "Continue", class: "button-primary button-large w-full" %>
+</div>
+<noscript>
+  <p class="mt-4 text-sm text-muted"><%= noscript_message %></p>
+</noscript>

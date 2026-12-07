@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Builds the Play upload bundle, signed with the upload key from 1Password.
+# Bump versionCode in app/build.gradle.kts first: Play refuses a code it has seen.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+keystore="$HOME/.config/texthyper-android/upload.jks"
+
+if [ ! -f "$keystore" ]; then
+  mkdir -p "$(dirname "$keystore")"
+  op document get "Texthyper Android upload key (keystore)" --vault Code --out-file "$keystore"
+  chmod 600 "$keystore"
+fi
+
+TEXTHYPER_UPLOAD_KEYSTORE="$keystore" \
+TEXTHYPER_UPLOAD_PASSWORD="$(op read "op://Code/Texthyper Android upload key password/password")" \
+  ./gradlew --quiet bundleRelease
+
+echo "app/build/outputs/bundle/release/app-release.aab"

@@ -1,0 +1,72 @@
+<%# The one sidebar. Under /settings its body is the settings pages instead
+    (settings/_nav), as in ChatGPT; the header and the account menu stay. %>
+<% settings = controller_path.start_with?("settings/") %>
+<aside id="sidebar" class="hidden md:flex w-64 shrink-0 bg-canvas border-r border-line flex-col h-screen sticky top-0 overflow-y-auto" data-sidebar-target="panel">
+  <div class="px-5 pt-5 pb-4 flex items-center justify-between">
+    <%= link_to landing_url(subdomain: false), class: "flex" do %><%= render "shared/logo_word", text: "text-[19px]" %><% end %>
+    <button type="button" class="icon-button md:hidden" data-action="sidebar#toggle" aria-label="Close menu"><%= icon "x" %></button>
+  </div>
+
+  <% if settings %>
+    <%= render "settings/nav" %>
+  <% else %>
+  <nav class="px-3 space-y-px">
+    <%= render "shared/sidebar_link", path: root_path, icon: "home", label: "Home", count: @sidebar_counts[:unread], active: current_page?(root_path) %>
+    <%= render "shared/sidebar_link", path: liked_path, icon: "heart", label: "Liked", count: @sidebar_counts[:liked], active: current_page?(liked_path) %>
+    <%= render "shared/sidebar_link", path: archive_path, icon: "archive", label: "Archive", count: @sidebar_counts[:archived], active: current_page?(archive_path), drop: { bulk_action: "archive" } %>
+    <% if @sidebar_counts[:failed].positive? %>
+      <%= render "shared/sidebar_link", path: failed_path, icon: "warning", label: "Couldn't save", count: @sidebar_counts[:failed], active: current_page?(failed_path) %>
+    <% end %>
+    <%= render "shared/sidebar_link", path: notes_path, icon: "notes", label: "Notes", count: @sidebar_counts[:notes], active: controller_name == "notes" %>
+  </nav>
+
+  <div class="mt-6 px-3 space-y-px group/section">
+    <div class="nav-label flex items-center justify-between pr-1">
+      <span>Folders</span>
+      <button type="button" class="icon-button w-6 h-6 opacity-0 group-hover/section:opacity-100 focus:opacity-100 transition-opacity" aria-label="Add folder" data-tooltip="Add folder" data-controller="dialog" data-dialog-id-value="new_folder_dialog" data-action="dialog#open">
+        <%= icon "plus", class: "w-3.5 h-3.5" %>
+      </button>
+    </div>
+    <% @sidebar_folders.each do |folder| %>
+      <%= render "shared/sidebar_link", path: folder_path(folder), icon: "folder", label: folder.name, count: folder.articles_count, active: controller_name == "folders" && @folder == folder, drop: { bulk_action: "move", folder_id: folder.id } %>
+    <% end %>
+    <%# Always there with no folders; otherwise it appears while articles are dragged, as a place to drop them. %>
+    <button type="button" class="nav-item w-full text-muted <%= "drop-only" if @sidebar_folders.any? %>" data-controller="dialog drop" data-dialog-id-value="new_folder_dialog" data-drop-url-value="<%= bulk_path %>" data-drop-fields-value="<%= { bulk_action: "move" }.to_json %>" data-drop-prompt-value="Name the new folder:" data-action="dialog#open dragover->drop#over dragleave->drop#leave drop->drop#drop"><%= icon "plus" %> <%= @sidebar_folders.any? ? "New folder" : "Add a folder" %></button>
+  </div>
+
+  <% if @sidebar_tags.any? %>
+    <div class="mt-6 px-3 space-y-px">
+      <div class="nav-label">Tags</div>
+      <% @sidebar_tags.each do |tag| %>
+        <%= render "shared/sidebar_link", path: tag_path(tag.name), icon: "tag", label: tag.name, count: tag.articles_count, active: controller_name == "tags" && @tag == tag %>
+      <% end %>
+    </div>
+  <% end %>
+  <% end %>
+
+  <div class="mt-auto px-3 py-3 sticky bottom-0 bg-canvas">
+    <%= render "shared/app_promo" if current_user.app_promo? && !content_for?(:setup_app_card) %>
+    <button type="button" class="group/account flex items-center gap-3 w-full px-2 py-2 rounded-xl text-left hover:bg-hover transition-colors duration-150 cursor-pointer" popovertarget="user_menu" aria-label="Account menu">
+      <%= render "shared/avatar", user: current_user, size: "w-8 h-8 text-[13px]" %>
+      <span class="flex-1 min-w-0">
+        <span class="block truncate text-[15px] font-medium text-ink"><%= current_user.email_address.split("@").first %></span>
+        <span class="block truncate text-[13px] text-muted"><%= current_user.email_address.split("@").last %></span>
+      </span>
+      <%= icon "dots", class: "w-[18px] h-[18px] shrink-0 text-muted opacity-0 group-hover/account:opacity-100 transition-opacity" %>
+    </button>
+    <%= render "shared/user_menu" %>
+  </div>
+</aside>
+
+<% unless settings %>
+<dialog id="new_folder_dialog" class="dialog w-[22rem]" data-controller="modal" data-action="click->modal#backdrop">
+  <%= form_with url: folders_path, class: "p-5", data: { turbo: false } do |form| %>
+    <h2 class="text-[18px] font-semibold tracking-[-0.02em] mb-3">Add folder</h2>
+    <%= form.text_field "folder[name]", placeholder: "Folder name", required: true, autofocus: true, class: "field", maxlength: 100 %>
+    <div class="mt-4 flex justify-end gap-2">
+      <button type="button" class="button-secondary" data-action="modal#close">Cancel</button>
+      <%= form.submit "Add", class: "button-primary" %>
+    </div>
+  <% end %>
+</dialog>
+<% end %>

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Zips extensions/web for the Chrome Web Store and Firefox AMO (one package for both).
+set -euo pipefail
+
+cd "$(dirname "$0")/../extensions/web"
+version=$(node -p 'require("./manifest.json").version')
+out="../../tmp/texthyper-extension-$version.zip"
+
+rm -f "$out"
+zip -r -X -q "$out" . -x '*.DS_Store' -x README.md
+echo "tmp/texthyper-extension-$version.zip"

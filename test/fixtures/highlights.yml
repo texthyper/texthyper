@@ -1,0 +1,28 @@
+sentiment:
+  user: marc
+  article: emerson
+  quote: { "exact": "The sentiment they instil is of more value than any thought they may contain.", "prefix": "let the subject be what it may. ", "suffix": "" }
+  position: { "start": 186, "end": 263 }
+  content_version: <%= Digest::SHA256.hexdigest('<p>I read the other day some verses written by an eminent painter which were original and not conventional.</p><p>The soul always hears an admonition in such lines, let the subject be what it may.</p><p>The sentiment they instil is of more value than any thought they may contain.</p>') %>
+  color: yellow
+  comment: The whole chapter in one line.
+  created_at: <%= 1.day.ago.iso8601 %>
+  revision: 20
+
+original:
+  user: marc
+  article: emerson
+  quote: { "exact": "original and not conventional", "prefix": "an eminent painter which were ", "suffix": ". The soul always hears an admon" }
+  position: { "start": 74, "end": 103 }
+  content_version: stale-version
+  color: green
+  created_at: <%= 2.days.ago.iso8601 %>
+  revision: 21
+
+others_highlight:
+  user: other
+  article: others_article
+  quote: { "exact": "Secret content", "prefix": "", "suffix": "" }
+  position: { "start": 0, "end": 14 }
+  content_version: v-secret
+  revision: 22

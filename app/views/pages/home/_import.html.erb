@@ -1,0 +1,22 @@
+<%# Bring your library: the apps an export can come from (Import::Detector
+    tells them apart), and the way in. %>
+<section id="import" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
+  <div class="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16 items-center">
+    <div>
+      <h2 class="section-title text-balance">Bring your library.</h2>
+      <p class="mt-7 section-text text-pretty">Coming from Instapaper, Pocket or Readwise? Bring your export and we'll bring in your articles.</p>
+      <p class="mt-4 section-text text-pretty">You can export everything from Texthyper too, whenever you like.<% if source_url = Rails.configuration.texthyper.source_url %> And it's <%= link_to "open source", source_url, class: "text-ink underline underline-offset-4" %>.<% end %></p>
+      <%= link_to import_url(subdomain: "app"), class: "button-outline mt-8 button-large" do %>Import your library <span aria-hidden="true">→</span><% end %>
+    </div>
+    <div class="panel p-6 sm:p-8">
+      <ul class="flex flex-wrap gap-2" aria-label="Apps you can import from">
+        <% [ "Pocket", "Instapaper", "Readwise Reader", "Matter", "Omnivore", "GoodLinks", "wallabag", "Raindrop.io", "Safari Reading List", "Chrome", "Firefox", "Kindle" ].each do |app| %>
+          <li class="inline-flex items-center gap-2.5 rounded-full ring-1 ring-inset ring-line pl-2.5 pr-4 py-2 text-[16px] font-medium text-ink">
+            <%= image_tag "import-apps/#{app.parameterize}.webp", alt: "", width: 24, height: 24, loading: "lazy", class: "favicon size-6 rounded-[7px]" %><%= app %>
+          </li>
+        <% end %>
+      </ul>
+      <p class="mt-6 text-[16px] font-medium leading-normal text-ink-soft">Or any CSV with a URL column, or a plain list of links. Highlights come along where the export has them, and pages you already saved are skipped.</p>
+    </div>
+  </div>
+</section>

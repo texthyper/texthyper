@@ -1,0 +1,101 @@
+<% content_for :title, "Help" %>
+<% content_for :description, "Save from any browser with the Texthyper bookmarklet, learn the keyboard shortcuts, bring your library over from Pocket, Instapaper or Readwise, and build on the API." %>
+<main class="mx-auto max-w-4xl px-6 pt-16 pb-16 sm:pt-24">
+  <h1 class="section-title">Help</h1>
+  <p class="mt-6 max-w-2xl text-[18px] font-medium leading-normal text-ink-soft text-pretty">Saving from any browser, the keyboard shortcuts, moving your library over from another app, and the API.</p>
+  <nav class="mt-8 flex flex-wrap gap-2" aria-label="On this page">
+    <a href="#bookmarklet" class="button-outline text-[15px]">Bookmarklet</a>
+    <a href="#shortcuts" class="button-outline text-[15px]">Keyboard shortcuts</a>
+    <a href="#import" class="button-outline text-[15px]">Import</a>
+    <a href="#api" class="button-outline text-[15px]">API and MCP</a>
+    <a href="#delete-account" class="button-outline text-[15px]">Delete your account</a>
+  </nav>
+
+  <section id="bookmarklet" class="pt-20 scroll-mt-16">
+    <h2 class="text-[2rem] sm:text-[2.25rem] font-semibold tracking-[-0.035em] leading-[1.1]">Save from any browser</h2>
+    <p class="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink text-pretty">The bookmarklet is a bookmark that saves the page you're on. It works in any desktop browser, including the ones we don't have an extension for yet.</p>
+    <div class="mt-8 panel p-6 sm:p-8">
+      <ol class="space-y-3 text-[17px] text-ink list-decimal pl-5">
+        <li>Show your bookmarks bar: <kbd class="kbd">⌘</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">B</kbd> on a Mac, <kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">B</kbd> on Windows and Linux.</li>
+        <li>Drag this button onto the bar:</li>
+      </ol>
+      <div class="mt-5 pl-5">
+        <a href="<%= bookmarklet_source %>" class="button-primary px-5 py-3 text-[16px]" data-controller="bookmarklet" data-action="bookmarklet#explain" title="Drag me to your bookmarks bar"><%= icon "plus" %> Save to Texthyper</a>
+      </div>
+      <ol start="3" class="mt-5 space-y-3 text-[17px] text-ink list-decimal pl-5">
+        <li>On a page you want to keep, click it. Texthyper saves the page and shows your list. If you're not logged in, you log in first and the page is saved after.</li>
+      </ol>
+      <div class="mt-8 border-t border-line pt-6" data-controller="copy">
+        <p class="text-[16px] text-ink-soft">Can't drag? Make a new bookmark and paste this as its address:</p>
+        <div class="mt-3 flex gap-2">
+          <input type="text" readonly value="<%= bookmarklet_source %>" aria-label="Bookmarklet code" class="field min-w-0 font-mono text-xs" data-copy-target="source" data-action="focus->copy#select">
+          <button type="button" class="button-outline shrink-0" data-action="copy#copy"><%= icon "copy" %> Copy</button>
+        </div>
+      </div>
+    </div>
+    <p class="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-soft text-pretty">The bookmarklet sends the page's address and Texthyper fetches it, so pages behind a login or a paywall save better with the browser extension, which sends the page as you see it. On iPhone and iPad, share to the Texthyper app. On a Mac, the <%= link_to "Raycast extension", Rails.configuration.texthyper.raycast_store_url, class: "underline hover:text-ink" %> saves the page in your browser, searches your library and reads your highlights.</p>
+  </section>
+
+  <section id="shortcuts" class="pt-20 scroll-mt-16">
+    <h2 class="text-[2rem] sm:text-[2.25rem] font-semibold tracking-[-0.035em] leading-[1.1]">Keyboard shortcuts</h2>
+    <p class="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink text-pretty">Everything in the web app has a key. Press <kbd class="kbd">?</kbd> anywhere in the app to see this map. On Windows and Linux, use <kbd class="kbd">Ctrl</kbd> where it shows <kbd class="kbd">⌘</kbd>.</p>
+    <div class="mt-8 grid gap-4 md:grid-cols-3">
+      <% keyboard_shortcuts.each do |title, rows| %>
+        <div class="rounded-3xl ring-1 ring-inset ring-line p-6">
+          <h3 class="text-[18px] font-semibold tracking-[-0.02em]"><%= title %></h3>
+          <dl class="mt-3">
+            <% rows.each do |label, keys| %>
+              <div class="flex items-baseline justify-between gap-4 py-1.5 text-[15px]">
+                <dt class="text-ink-soft"><%= label %></dt>
+                <dd class="flex gap-1 shrink-0"><% keys.each do |key| %><kbd class="kbd"><%= key %></kbd><% end %></dd>
+              </div>
+            <% end %>
+          </dl>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="import" class="pt-20 scroll-mt-16">
+    <h2 class="text-[2rem] sm:text-[2.25rem] font-semibold tracking-[-0.035em] leading-[1.1]">Moving from another app</h2>
+    <p class="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink text-pretty">Export your library from the app you use now, then upload the file in Settings → Library. Texthyper works out the format. Pages you already saved are skipped and their highlights merged in; everything new is extracted and archived in the background.</p>
+    <div class="mt-8 panel p-6 sm:p-8">
+      <h3 class="text-[18px] font-semibold tracking-[-0.02em]">Where to find your export</h3>
+      <%= render "shared/import_guide", class: "mt-4 space-y-4 text-[16px]" %>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <%= link_to "Import your library", settings_library_url(subdomain: "app", anchor: "import"), class: "button-primary px-5 py-3 text-[16px]" %>
+      <p class="text-[16px] text-ink-soft">Leaving works the same way: Settings → Library → Export gives you everything in formats other apps read.</p>
+    </div>
+  </section>
+
+  <section id="api" class="pt-20 scroll-mt-16">
+    <h2 class="text-[2rem] sm:text-[2.25rem] font-semibold tracking-[-0.035em] leading-[1.1]">API and MCP</h2>
+    <p class="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink text-pretty">Everything the apps do goes through a documented JSON API. Create a token in Settings → Account → API tokens and build your own thing on top.</p>
+    <div class="mt-8 grid gap-4 sm:grid-cols-2">
+      <%= link_to api_docs_path, class: "group rounded-3xl ring-1 ring-inset ring-line p-6 hover:bg-hover transition-colors duration-150" do %>
+        <%= icon "key", class: "size-7 text-ink", "stroke-width": 2.25 %>
+        <h3 class="mt-5 text-[20px] font-semibold tracking-[-0.025em]">API reference <span aria-hidden="true" class="inline-block transition-transform duration-150 group-hover:translate-x-0.5">→</span></h3>
+        <p class="mt-2 text-[16px] font-medium leading-normal text-ink-soft">Articles, highlights, folders, tags, search and sync, with tokens you control.</p>
+      <% end %>
+      <%= link_to mcp_docs_path, class: "group rounded-3xl ring-1 ring-inset ring-line p-6 hover:bg-hover transition-colors duration-150" do %>
+        <%= icon "comment", class: "size-7 text-ink", "stroke-width": 2.25 %>
+        <h3 class="mt-5 text-[20px] font-semibold tracking-[-0.025em]">MCP server <span aria-hidden="true" class="inline-block transition-transform duration-150 group-hover:translate-x-0.5">→</span></h3>
+        <p class="mt-2 text-[16px] font-medium leading-normal text-ink-soft">Let an AI assistant save, search and read your library with the same tokens.</p>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="delete-account" class="pt-20 scroll-mt-16">
+    <h2 class="text-[2rem] sm:text-[2.25rem] font-semibold tracking-[-0.035em] leading-[1.1]">Delete your account</h2>
+    <p class="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink text-pretty">You can delete your Texthyper account yourself, whether you use the web app or the apps for iPhone, iPad and Android.</p>
+    <div class="mt-8 panel p-6 sm:p-8">
+      <ol class="space-y-3 text-[17px] text-ink list-decimal pl-5">
+        <li>In the iPhone, iPad or Android app, open Settings and choose Delete account. On the web, log in at <%= link_to "app.texthyper.com", settings_root_url(subdomain: "app", anchor: "delete_account"), class: "underline" %> with your email address and the code we send you, and go to Delete account at the bottom of Settings.</li>
+        <li>Confirm: in the apps, with a code we email you; on the web, by typing your email address.</li>
+      </ol>
+    </div>
+    <p class="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-soft text-pretty">Deletion is immediate and can't be undone, so export your library first in Settings → Library if you want to keep it. We delete your articles, highlights, notes, folders, tags, sessions, API tokens, imports and exports straight away, and the stored files soon after. Deleted data can remain in our encrypted backups until those backups expire. See the <%= link_to "privacy policy", privacy_path, class: "underline" %> for details.</p>
+    <p class="mt-3 max-w-2xl text-[16px] leading-relaxed text-ink-soft text-pretty">To delete only some of your data, delete articles (with their highlights and notes) or single highlights in any of the apps. They are removed from our servers and from your other devices.</p>
+  </section>
+</main>

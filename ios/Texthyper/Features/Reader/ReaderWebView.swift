@@ -1,0 +1,653 @@
+import Observation
+import SwiftUI
+import TexthyperKit
+import WebKit
+
+/// Native side of the bridge in `ReaderPage.bridgeJS`.
+@MainActor
+@Observable
+final class ReaderController {
+    struct PaintResult: Equatable {
+        var orphaned: Bool
+        var method: String?
+    }
+
+    private(set) weak var webView: WKWebView?
+    private(set) var isReady = false
+    private(set) var hasSelection = false
+    @ObservationIgnored private var selectionTint: UIColor?
+    /// The colour a slide paints in.
+    @ObservationIgnored private var highlightColor = "yellow"
+
+    var onReady: (() -> Void)?
+    /// The reading position, once scrolling pauses (or `flushProgress`).
+    /// Saving it is a store write that refreshes every list showing the
+    /// article, so it doesn't follow every scroll event.
+    var onProgress: ((Double, Int?) -> Void)?
+    @ObservationIgnored private var pendingProgress: (fraction: Double, position: Int?)?
+    @ObservationIgnored private var progressTask: Task<Void, Never>?
+    var onOpenLink: ((URL) -> Void)?
+    var onHighlightTapped: ((String, CGRect) -> Void)?
+    /// A tap on the text that hit neither a link nor a highlight.
+    var onTap: (() -> Void)?
+    /// A finger came down on the page, or the last one lifted. Selecting text
+    /// (the long press, dragging a handle) ends with a lift, which is when
+    /// the selection is what the reader meant.
+    var onTouchDown: (() -> Void)?
+    var onTouchesEnded: ((_ held: TimeInterval) -> Void)?
+    /// The selection in the article went away (a tap elsewhere, a reload).
+    var onSelectionCleared: (() -> Void)?
+    /// A slide along the text ended; `endSlide()` has the passage.
+    var onSlideEnded: (() -> Void)?
+    /// Whether a slide may start under the finger that just came down; nil
+    /// until the page has answered.
+    private(set) var slidable: Bool?
+    /// The finger came down on a block that scrolls sideways itself (code, a
+    /// table): a swipe there is not a page turn.
+    private(set) var onSidewaysScroller = false
+    var onScrollStart: (() -> Void)?
+    var onScrollEnd: (() -> Void)?
+    var onScrollDirection: ((_ down: Bool) -> Void)?
+
+    /// Where the two pages sit in the web view, and how far the bars reach
+    /// in over it; nil for the one scrolling column.
+    struct Spread: Equatable {
+        var left: CGFloat
+        var width: CGFloat
+        var top: CGFloat
+        var bottom: CGFloat
+
+        var fold: CGFloat { left + width / 2 }
+    }
+
+    var spread: Spread? {
+        didSet { if spread != oldValue { pushLayout() } }
+    }
+    /// The pair of pages showing and how many there are, as the page last said.
+    private(set) var page = 0
+    private(set) var pages = 1
+    /// The page asks for a turn (a tap on a page's edge, an arrow key, a
+    /// trackpad swipe); the web view's coordinator turns it.
+    @ObservationIgnored var onTurn: ((Int) -> Void)?
+
+    struct Selection {
+        var quote: QuoteSelector
+        var position: PositionSelector
+        var rect: CGRect
+    }
+
+    func attach(_ webView: WKWebView) {
+        self.webView = webView
+        webView.tintColor = selectionTint
+    }
+
+    // MARK: Messages from the page
+
+    func receive(_ body: [String: Any]) {
+        switch body["type"] as? String {
+        case "ready":
+            isReady = true
+            pushLayout()
+            onReady?()
+        case "page":
+            page = body["page"] as? Int ?? 0
+            pages = body["pages"] as? Int ?? 1
+        case "turn":
+            if let delta = body["delta"] as? Int { onTurn?(delta) }
+        case "progress":
+            pendingProgress = (body["fraction"] as? Double ?? 0, body["position"] as? Int)
+            progressTask?.cancel()
+            progressTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1.5))
+                guard !Task.isCancelled else { return }
+                self?.flushProgress()
+            }
+        case "openLink":
+            if let s = body["url"] as? String, let url = URL(string: s) {
+                onOpenLink?(url)
+            }
+        case "highlightTapped":
+            if let id = body["id"] as? String {
+                onHighlightTapped?(id, Self.rect(from: body["rect"]))
+            }
+        case "selectionChanged":
+            let had = hasSelection
+            hasSelection = body["hasSelection"] as? Bool ?? false
+            if had, !hasSelection { onSelectionCleared?() }
+        case "tap":
+            onTap?()
+        case "touchStart":
+            slidable = body["slidable"] as? Bool ?? false
+            onSidewaysScroller = body["sideways"] as? Bool ?? false
+        case "scrollStart":
+            onScrollStart?()
+        case "scrollEnd":
+            onScrollEnd?()
+        case "scrollDirection":
+            onScrollDirection?(body["direction"] as? String == "down")
+        default:
+            break
+        }
+    }
+
+    func flushProgress() {
+        progressTask?.cancel()
+        progressTask = nil
+        guard let progress = pendingProgress else { return }
+        pendingProgress = nil
+        onProgress?(progress.fraction, progress.position)
+    }
+
+    private static func rect(from value: Any?) -> CGRect {
+        guard let r = value as? [String: Any] else { return .zero }
+        return CGRect(
+            x: r["left"] as? Double ?? 0, y: r["top"] as? Double ?? 0,
+            width: r["width"] as? Double ?? 0, height: r["height"] as? Double ?? 0
+        )
+    }
+
+    // MARK: Calls into the page
+
+    @discardableResult
+    private func call(_ script: String) async -> Any? {
+        guard let webView, isReady else { return nil }
+        return try? await webView.evaluateJavaScript("(() => { try { return \(script); } catch (e) { return { error: String(e) }; } })()")
+    }
+
+    func applySettings(_ settings: [String: Any]) {
+        Task { _ = await call("window.texthyper.applySettings(\(Self.json(settings)))") }
+    }
+
+    private func pushLayout() {
+        let layout: Any = spread.map { ["left": $0.left, "width": $0.width, "top": $0.top, "bottom": $0.bottom] } ?? NSNull()
+        Task { _ = await call("window.texthyper.setLayout(\(Self.json(layout)))") }
+    }
+
+    func canTurn(_ delta: Int) -> Bool {
+        spread != nil && (0 ..< pages).contains(page + delta)
+    }
+
+    /// Shows the next or previous pair of pages; false at either end.
+    @discardableResult
+    func turnPage(_ delta: Int, animated: Bool) async -> Bool {
+        guard let shown = await call("window.texthyper.turnPage(\(delta), \(animated))") as? Int else { return false }
+        page = shown
+        return true
+    }
+
+    /// Returns once the page has drawn what it was last told to show, so a
+    /// picture of the web view taken next has it.
+    func drawn() async {
+        _ = try? await webView?.callAsyncJavaScript(
+            "await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))", contentWorld: .page
+        )
+    }
+
+    /// Two pages stay hidden until they are the right ones (the reading
+    /// position is back).
+    func showPages() {
+        Task { _ = await call("window.texthyper.show()") }
+    }
+
+    func setTopInset(_ inset: CGFloat) {
+        Task { _ = await call("window.texthyper.setTopInset(\(inset))") }
+    }
+
+    func paintAll(_ highlights: [HighlightDTO]) async -> [String: PaintResult] {
+        guard let data = try? APIJSON.encoder.encode(highlights) else { return [:] }
+        let json = String(decoding: data, as: UTF8.self)
+        guard let raw = await call("window.texthyper.paintAll(\(json))") as? [String: Any] else { return [:] }
+        return raw.mapValues { value in
+            let r = value as? [String: Any] ?? [:]
+            return PaintResult(orphaned: r["orphaned"] as? Bool ?? false, method: r["method"] as? String)
+        }
+    }
+
+    func remove(id: String) {
+        Task { _ = await call("window.texthyper.remove(\(Self.json(id)))") }
+    }
+
+    func currentSelection() async -> Selection? {
+        Self.selection(from: await call("window.texthyper.currentSelection()"))
+    }
+
+    // MARK: Sliding
+
+    func touchBegan() {
+        slidable = nil
+    }
+
+    func slide(from start: CGPoint, to point: CGPoint) {
+        Task { _ = await call("window.texthyper.slideTo(\(start.x), \(start.y), \(point.x), \(point.y), \(Self.json(highlightColor)))") }
+    }
+
+    func endSlide() async -> Selection? {
+        Self.selection(from: await call("window.texthyper.endSlide()"))
+    }
+
+    func cancelSlide() {
+        Task { _ = await call("window.texthyper.cancelSlide()") }
+    }
+
+    static let slideID = "th-slide"
+
+    private static func selection(from value: Any?) -> Selection? {
+        guard let raw = value as? [String: Any],
+              let quote = raw["quote"] as? [String: Any],
+              let position = raw["position"] as? [String: Any],
+              let exact = quote["exact"] as? String,
+              let start = position["start"] as? Int,
+              let end = position["end"] as? Int
+        else {
+            return nil
+        }
+        return Selection(
+            quote: QuoteSelector(exact: exact, prefix: quote["prefix"] as? String ?? "", suffix: quote["suffix"] as? String ?? ""),
+            position: PositionSelector(start: start, end: end),
+            rect: Self.rect(from: raw["rect"])
+        )
+    }
+
+    func clearSelection() {
+        Task { await endSelection() }
+    }
+
+    /// Clears the selection and returns once the page has let go of it, so a
+    /// text field shown next can take the keyboard.
+    func endSelection() async {
+        await call("window.texthyper.clearSelection()")
+        webView?.endEditing(true)
+    }
+
+    /// The selection is drawn in the web view's tint, so a passage being
+    /// selected already looks like the highlight it becomes.
+    func setHighlightColor(_ name: String, tint: UIColor) {
+        highlightColor = name
+        selectionTint = tint
+        webView?.tintColor = tint
+    }
+
+    func setActive(_ id: String?) {
+        Task { _ = await call("window.texthyper.setActive(\(id.map(Self.json) ?? "null"))") }
+    }
+
+    func highlightRect(_ id: String) async -> CGRect? {
+        let value = await call("window.texthyper.highlightRect(\(Self.json(id)))")
+        return value == nil || value is NSNull ? nil : Self.rect(from: value)
+    }
+
+    func scrollToHighlight(_ id: String) {
+        Task { _ = await call("window.texthyper.scrollToHighlight(\(Self.json(id)))") }
+    }
+
+    func scrollToPosition(_ position: Int) async -> Bool {
+        await call("window.texthyper.scrollToPosition(\(position))") as? Bool ?? false
+    }
+
+    func scrollToFraction(_ fraction: Double) {
+        Task { _ = await call("window.texthyper.scrollToFraction(\(fraction))") }
+    }
+
+    private static func json(_ value: Any) -> String {
+        if let string = value as? String {
+            return ReaderPage.jsonString(string)
+        }
+        guard JSONSerialization.isValidJSONObject(value) else { return "null" }
+        return (try? JSONSerialization.data(withJSONObject: value)).map { String(decoding: $0, as: UTF8.self) } ?? "null"
+    }
+}
+
+/// A selection in the article becomes a highlight with our own toolbar, so
+/// the system edit menu stays away there. Elsewhere (the title) it is the
+/// usual Copy and Look Up.
+final class HighlightingWebView: WKWebView {
+    /// Whether the selection is inside the article body.
+    var canHighlight: () -> Bool = { true }
+    /// The view was laid out or moved to a window: where the two pages go may have changed.
+    var onLayout: () -> Void = {}
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onLayout()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        onLayout()
+    }
+
+    override func buildMenu(with builder: any UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        guard canHighlight() else { return }
+        builder.replaceChildren(ofMenu: .root) { _ in [] }
+    }
+}
+
+/// Watches fingers come down on and lift off the page without ever
+/// recognizing, so WebKit's own gestures (scrolling, selecting, dragging a
+/// selection handle) are untouched.
+final class TouchTracker: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    var onDown: (() -> Void)?
+    /// With how long the touch lasted, from the first finger down.
+    var onAllUp: ((TimeInterval) -> Void)?
+    private var active = 0
+    private var began = Date.now
+
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        delegate = self
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with _: UIEvent) {
+        if active == 0 {
+            began = .now
+            onDown?()
+        }
+        active += touches.count
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with _: UIEvent) {
+        lifted(touches.count)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with _: UIEvent) {
+        lifted(touches.count)
+    }
+
+    override func reset() {
+        active = 0
+    }
+
+    private func lifted(_ count: Int) {
+        active = max(0, active - count)
+        guard active == 0 else { return }
+        state = .failed
+        onAllUp?(Date.now.timeIntervalSince(began))
+    }
+
+    func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool {
+        true
+    }
+}
+
+/// A finger put on the text and moved sideways: the passage it passes over
+/// becomes a highlight, with no long press first. A drag that goes mostly up
+/// or down fails at once and is the scroll it always was; one that starts at
+/// the screen's edge is left to the back swipe.
+final class SlideRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    /// Whether the page says a slide may start here; nil while it hasn't answered.
+    var canSlide: () -> Bool? = { nil }
+    private(set) var start = CGPoint.zero
+    private var began = Date.now
+
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = true
+        delaysTouchesBegan = false
+        delegate = self
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let touch = touches.first, let view, event.allTouches?.count == 1 else {
+            state = state == .possible ? .failed : .cancelled
+            return
+        }
+        start = touch.location(in: view)
+        began = .now
+        if start.x < 16 || start.x > view.bounds.width - 16 { state = .failed }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with _: UIEvent) {
+        guard let touch = touches.first, let view else { return }
+        guard state == .possible else {
+            state = .changed
+            return
+        }
+        let point = touch.location(in: view)
+        let dx = abs(point.x - start.x), dy = abs(point.y - start.y)
+        guard max(dx, dy) > 10 else { return }
+        // Sideways, and soon after touching down: a finger that held still
+        // first is starting a long press selection.
+        guard dx > dy * 1.5, Date.now.timeIntervalSince(began) < 0.45 else {
+            state = .failed
+            return
+        }
+        switch canSlide() {
+        case true: state = .began
+        case false: state = .failed
+        default: break
+        }
+    }
+
+    override func touchesEnded(_: Set<UITouch>, with _: UIEvent) {
+        state = state == .possible ? .failed : .ended
+    }
+
+    /// WebKit's touch-highlight recognizer fires on any finger that rests a
+    /// moment before moving; it must not end the slide. A real long press
+    /// (the selection with handles) is left alone by the time limit above.
+    override func canBePrevented(by _: UIGestureRecognizer) -> Bool {
+        false
+    }
+
+    override func touchesCancelled(_: Set<UITouch>, with _: UIEvent) {
+        state = state == .possible ? .failed : .cancelled
+    }
+
+    /// Scrolling and the back swipe wait until this has made up its mind,
+    /// which takes the first 10 points of movement.
+    func gestureRecognizer(_: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        other is UIPanGestureRecognizer
+    }
+}
+
+struct ReaderWebView: UIViewRepresentable {
+    let html: String
+    let baseURL: URL
+    let storage: ArticleStorage
+    let controller: ReaderController
+    let backgroundColor: UIColor
+    /// The bars' safe area, applied as content insets so text scrolls under them.
+    let insets: EdgeInsets
+    /// Two pages side by side instead of one scrolling column.
+    var twoPages = false
+    /// Whether a page turns over like paper.
+    var pageTurns = true
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(controller: controller)
+    }
+
+    func makeUIView(context: Context) -> HighlightingWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(ReaderSchemeHandler(storage: storage), forURLScheme: ReaderSchemeHandler.scheme)
+        configuration.userContentController.add(context.coordinator, name: "texthyper")
+        configuration.dataDetectorTypes = []
+        configuration.allowsInlineMediaPlayback = true
+
+        let webView = HighlightingWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = context.coordinator
+        webView.isOpaque = false
+        applyBackground(to: webView)
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.allowsLinkPreview = false
+        webView.canHighlight = { [controller] in controller.hasSelection }
+        let touches = TouchTracker()
+        touches.onDown = { [controller] in
+            controller.touchBegan()
+            controller.onTouchDown?()
+        }
+        let slide = SlideRecognizer()
+        slide.canSlide = { [controller] in controller.slidable }
+        slide.addTarget(context.coordinator, action: #selector(Coordinator.slid(_:)))
+        webView.addGestureRecognizer(slide)
+        context.coordinator.install(on: webView, slide: slide)
+        touches.onAllUp = { [controller] held in controller.onTouchesEnded?(held) }
+        webView.addGestureRecognizer(touches)
+        controller.attach(webView)
+        context.coordinator.update(twoPages: twoPages, pageTurns: pageTurns, insets: insets)
+        applyInsets(to: webView)
+        webView.loadHTMLString(html, baseURL: baseURL)
+        context.coordinator.loadedHTML = html
+        return webView
+    }
+
+    func updateUIView(_ webView: HighlightingWebView, context: Context) {
+        applyBackground(to: webView)
+        context.coordinator.update(twoPages: twoPages, pageTurns: pageTurns, insets: insets)
+        applyInsets(to: webView)
+        if context.coordinator.loadedHTML != html {
+            context.coordinator.loadedHTML = html
+            webView.loadHTMLString(html, baseURL: baseURL)
+        }
+    }
+
+    /// Everything that can show around or behind the page (the view, its
+    /// scroll view, and WebKit's own over-scroll colour) takes the theme's
+    /// colour; otherwise the system background shows through while scrolling.
+    private func applyBackground(to webView: WKWebView) {
+        guard webView.backgroundColor != backgroundColor else { return }
+        webView.backgroundColor = backgroundColor
+        webView.scrollView.backgroundColor = backgroundColor
+        webView.underPageBackgroundColor = backgroundColor
+    }
+
+    private func applyInsets(to webView: WKWebView) {
+        // Two pages don't scroll: the page keeps clear of the bars itself.
+        guard !twoPages else {
+            webView.scrollView.contentInset = .zero
+            webView.scrollView.contentOffset = .zero
+            return
+        }
+        // The bottom inset only grows: when the bottom bar hides, shrinking it
+        // would shift the text at the end of the article.
+        let bottom = max(insets.bottom, webView.scrollView.contentInset.bottom)
+        let uiInsets = UIEdgeInsets(top: insets.top, left: 0, bottom: bottom, right: 0)
+        guard webView.scrollView.contentInset != uiInsets else { return }
+        let atTop = webView.scrollView.contentOffset.y <= -webView.scrollView.contentInset.top + 1
+        webView.scrollView.contentInset = uiInsets
+        webView.scrollView.verticalScrollIndicatorInsets = uiInsets
+        if atTop {
+            webView.scrollView.contentOffset.y = -uiInsets.top
+        }
+        controller.setTopInset(insets.top)
+    }
+
+    static func dismantleUIView(_ webView: HighlightingWebView, coordinator _: Coordinator) {
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "texthyper")
+    }
+
+    final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, UIGestureRecognizerDelegate {
+        let controller: ReaderController
+        var loadedHTML: String?
+        private weak var webView: HighlightingWebView?
+        private weak var slide: SlideRecognizer?
+        private var swipes: [UISwipeGestureRecognizer] = []
+        private var turner: PageTurner?
+        private var twoPages = false
+        private var pageTurns = true
+        private var insets = EdgeInsets()
+
+        init(controller: ReaderController) {
+            self.controller = controller
+        }
+
+        func install(on webView: HighlightingWebView, slide: SlideRecognizer) {
+            self.webView = webView
+            self.slide = slide
+            turner = PageTurner(webView: webView, controller: controller)
+            swipes = [UISwipeGestureRecognizer.Direction.left, .right].map { direction in
+                let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
+                swipe.direction = direction
+                swipe.delegate = self
+                webView.addGestureRecognizer(swipe)
+                return swipe
+            }
+            webView.onLayout = { [weak self] in self?.placePages() }
+            controller.onTurn = { [weak self] delta in self?.turn(delta) }
+        }
+
+        func update(twoPages: Bool, pageTurns: Bool, insets: EdgeInsets) {
+            self.twoPages = twoPages
+            self.pageTurns = pageTurns
+            self.insets = insets
+            // In two pages a sideways swipe turns the page, so it can't also
+            // highlight; a long press still selects.
+            slide?.isEnabled = !twoPages
+            swipes.forEach { $0.isEnabled = twoPages }
+            webView?.scrollView.isScrollEnabled = !twoPages
+            placePages()
+        }
+
+        /// The two pages meet at the middle of the window, which on an iPhone
+        /// Duo is its fold, even when a bar down one side makes the web view
+        /// itself off-centre. Where that leaves too little (a wide panel
+        /// beside the reader), they are centred in the web view instead.
+        private func placePages() {
+            guard twoPages, let webView, webView.bounds.width > 0 else {
+                controller.spread = nil
+                return
+            }
+            let width = webView.bounds.width
+            var left: CGFloat = 0, pagesWidth = width
+            if let window = webView.window {
+                let fold = webView.convert(CGPoint(x: window.bounds.midX, y: 0), from: window).x
+                let half = min(fold, width - fold)
+                if half * 2 >= width * 0.75 {
+                    left = fold - half
+                    pagesWidth = half * 2
+                }
+            }
+            controller.spread = .init(left: left, width: pagesWidth, top: insets.top, bottom: insets.bottom)
+        }
+
+        @objc func swiped(_ recognizer: UISwipeGestureRecognizer) {
+            guard !controller.onSidewaysScroller else { return }
+            turn(recognizer.direction == .left ? 1 : -1)
+        }
+
+        private func turn(_ delta: Int) {
+            turner?.turn(delta, flip: pageTurns && !UIAccessibility.isReduceMotionEnabled)
+        }
+
+        func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool {
+            true
+        }
+
+        @objc func slid(_ recognizer: SlideRecognizer) {
+            switch recognizer.state {
+            case .began:
+                UISelectionFeedbackGenerator().selectionChanged()
+                controller.slide(from: recognizer.start, to: recognizer.location(in: recognizer.view))
+            case .changed:
+                controller.slide(from: recognizer.start, to: recognizer.location(in: recognizer.view))
+            case .ended:
+                controller.onSlideEnded?()
+            case .cancelled, .failed:
+                controller.cancelSlide()
+            default:
+                break
+            }
+        }
+
+        func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let body = message.body as? [String: Any] else { return }
+            controller.receive(body)
+        }
+
+        func webView(_: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+            if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url {
+                controller.onOpenLink?(url)
+                return .cancel
+            }
+            return .allow
+        }
+
+        func webView(_ webView: WKWebView, didFinish _: WKNavigation!) {
+            controller.setTopInset(webView.scrollView.contentInset.top)
+        }
+    }
+}

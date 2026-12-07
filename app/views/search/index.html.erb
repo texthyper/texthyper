@@ -1,0 +1,27 @@
+<% content_for :title, @query.present? ? "Search: #{@query}" : "Search" %>
+<div class="max-w-3xl mx-auto px-4 sm:px-8 pb-24" data-controller="list">
+  <%= render "shared/header", title: "Search", count: (@pagy.count if @query.present?), query: @query %>
+
+  <%= form_with url: search_path, method: :get, class: "mb-4 sm:hidden" do |form| %>
+    <%= form.search_field :q, value: @query, placeholder: "Search your articles", class: "field", autofocus: true, autocomplete: "off" %>
+  <% end %>
+
+  <%= render "articles/bulk_bar" %>
+
+  <div id="articles" class="mt-2">
+    <% if @query.blank? %>
+      <p class="empty-state">Search titles, authors and the full text of everything you've saved.</p>
+    <% elsif @articles.empty? %>
+      <p class="empty-state">Nothing matches “<%= @query %>”.</p>
+    <% end %>
+    <% @articles.each do |article| %>
+      <%= render "articles/article", article: article, snippet: article.try(:search_snippet) %>
+    <% end %>
+  </div>
+
+  <div id="pagination" class="py-6 text-center">
+    <% if @pagy.next %>
+      <%= link_to "More results", search_path(q: @query, page: @pagy.next), class: "button-quiet" %>
+    <% end %>
+  </div>
+</div>

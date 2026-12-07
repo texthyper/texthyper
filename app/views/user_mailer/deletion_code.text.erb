@@ -1,0 +1,7 @@
+Delete your Texthyper account
+
+Enter this code in the app to delete your account and everything in it: <%= LoginCode.format_display(@code) %>
+
+The code expires in <%= LoginCode::EXPIRATION.inspect %>. If you didn't ask for it, don't share it with anyone. Someone may have access to one of your devices: revoke any you don't recognize in Settings → API tokens.
+
+@texthyper.com #<%= @code %>

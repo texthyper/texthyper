@@ -1,0 +1,9 @@
+<%# locals: (id:, name:, intro:, code:) %>
+<div id="<%= id %>" data-controller="copy">
+  <div class="flex items-baseline justify-between gap-4">
+    <h3 class="text-[20px] font-semibold tracking-[-0.025em]"><%= name %></h3>
+    <button type="button" class="button-quiet shrink-0 text-[13px] text-ink-soft" data-action="copy#copy" data-copy-text-param="<%= code %>">Copy</button>
+  </div>
+  <p class="mt-1.5 text-[17px] leading-relaxed text-ink-soft [&_code]:text-[15px]"><%= sanitize intro, tags: %w[ code ] %></p>
+  <pre class="mt-3 rounded-2xl bg-surface px-5 py-4 font-mono text-[14px] leading-relaxed text-ink overflow-x-auto"><%= code %></pre>
+</div>

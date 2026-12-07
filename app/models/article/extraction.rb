@@ -1,0 +1,174 @@
+# The whole pipeline for one article: fetch (unless the client sent the
+# page), archive the original, extract, sanitize, archive the images, and
+# store the result. A page that's gone, blocked or unreachable comes from
+# the Wayback Machine instead, with its lead image. wayback_only: skips the
+# live fetch for an article whose live fetch already failed. Failures leave
+# the article listed as failed with its URL and the reason.
+class Article::Extraction
+  MAX_IMAGES = 20
+  # Every Wayback request counts against its tight limits, so a page from it
+  # brings its lead image and nothing more.
+  MAX_WAYBACK_IMAGES = 0
+
+  attr_reader :article, :extractor
+
+  def initialize(article, extractor: Article::Extractor, wayback_only: false)
+    @article = article
+    @extractor = extractor
+    @wayback_only = wayback_only
+  end
+
+  def run
+    html = article.original_html.presence || fetch
+    result = extractor.call(html, article.url)
+    content = Article::Sanitizer.sanitize(result["content_html"], base_url: article.url)
+    content = archive_images(content)
+    archive_lead_image(result["lead_image_url"])
+    archive_favicon(result["favicon_url"])
+
+    article.set_content(content)
+    article.update!(
+      title: article.title.presence || result["title"].to_s.squish.truncate(500).presence || article.domain.to_s,
+      author: result["author"].to_s.squish.truncate(255).presence,
+      site_name: result["site_name"].to_s.squish.truncate(255).presence || article.domain,
+      published_at: parse_time(result["published_at"]),
+      excerpt: result["excerpt"].to_s.squish.truncate(600).presence || article.content_text.to_s.truncate(400),
+      lead_image_url: result["lead_image_url"].to_s.truncate(2048).presence,
+      status: "ready",
+      error_message: nil
+    )
+    article
+  rescue Article::Fetcher::Error, Article::Extractor::Error => e
+    fail_with(e.message)
+  rescue Article::Wayback::Busy
+    raise
+  rescue => e
+    Rails.error.report(e, context: { article_id: article.id, url: article.url })
+    fail_with("Something went wrong while extracting: #{e.message}")
+  end
+
+  private
+    def fetch
+      page, source = fetch_live_or_archived
+      article.original_html = page.body
+      article.original_source = source
+      article.save!
+      page.body
+    end
+
+    def fetch_live_or_archived
+      @wayback_only ? fetch_from_wayback(Article::Fetcher::Error.new(article.error_message)) : fetch_live
+    end
+
+    def fetch_live
+      [ Article::Fetcher.fetch_page(article.url), "fetched" ]
+    rescue Article::Fetcher::Error => error
+      raise unless Article.failure_kind_for(error.message)
+      fetch_from_wayback(error)
+    end
+
+    def fetch_from_wayback(live_error)
+      [ Article::Wayback.fetch_page(article.url, at: article.saved_at), "wayback" ]
+    rescue Article::Fetcher::Error => wayback_error
+      raise live_error unless Article.failure_kind_for(wayback_error.message) == :gone
+      raise Article::Fetcher::Error, "#{live_error.message}, and the Wayback Machine has no copy"
+    rescue Article::Wayback::Busy => busy
+      raise busy.class, live_error.message
+    end
+
+    def from_wayback?
+      article.original_source == "wayback"
+    end
+
+    def fetch_image(url)
+      if from_wayback?
+        Article::Wayback.fetch_image(url, at: article.saved_at)
+      else
+        Article::Fetcher.fetch_image(url)
+      end
+    rescue Article::Wayback::Busy => e
+      raise Article::Fetcher::Error, e.message
+    end
+
+    def archive_images(content)
+      fragment = Nokogiri::HTML5.fragment(content)
+      blobs = {}
+      fragment.css("img[src]").first(from_wayback? ? MAX_WAYBACK_IMAGES : MAX_IMAGES).each do |img|
+        blob = blobs[img["src"]] ||= archive_image(img["src"])
+        next unless blob
+        if icon_sized?(blob) && img.ancestors("figure").empty?
+          img.remove
+        else
+          img["src"] = proxy_path(blob)
+        end
+      end
+      fragment.css("p, div").each { |node| node.remove if node.children.empty? }
+      fragment.to_html
+    end
+
+    def archive_image(url)
+      return nil unless url.to_s.match?(%r{\Ahttps?://})
+      tempfile, content_type = fetch_image(url)
+      blob = ActiveStorage::Blob.create_and_upload!(io: tempfile, filename: filename_for(url, "image"), content_type: content_type)
+      blob.analyze unless blob.analyzed?
+      article.images.attach(blob)
+      blob
+    rescue Article::Fetcher::Error, URI::Error
+      nil
+    ensure
+      tempfile&.close!
+    end
+
+    def archive_lead_image(url)
+      return if url.blank? || article.lead_image.attached?
+      url = Article::Sanitizer.absolutize(url, URI.parse(article.url))
+      tempfile, content_type = fetch_image(url)
+      article.lead_image.attach(io: tempfile, filename: filename_for(url, "lead"), content_type: content_type)
+    rescue Article::Fetcher::Error, URI::Error
+      nil
+    ensure
+      tempfile&.close!
+    end
+
+    ICON_MAX_PIXELS = 100
+
+    def icon_sized?(blob)
+      width, height = blob.metadata.values_at("width", "height")
+      return false if width.nil? || height.nil? || blob.content_type == "image/svg+xml"
+      [ width, height ].max <= ICON_MAX_PIXELS
+    end
+
+    def archive_favicon(url)
+      return if url.blank? || article.favicon.attached? || from_wayback?
+      tempfile, content_type = fetch_image(url)
+      article.favicon.attach(io: tempfile, filename: filename_for(url, "favicon"), content_type: content_type)
+    rescue Article::Fetcher::Error, URI::Error
+      nil
+    ensure
+      tempfile&.close!
+    end
+
+    def filename_for(url, fallback)
+      name = File.basename(URI.parse(url).path.to_s).truncate(100, omission: "")
+      name.blank? || name == "/" ? fallback : name
+    rescue URI::Error
+      fallback
+    end
+
+    def proxy_path(blob)
+      Rails.application.routes.url_helpers.rails_service_blob_proxy_path(blob.signed_id, blob.filename)
+    end
+
+    def parse_time(value)
+      return nil if value.blank?
+      Time.zone.parse(value.to_s) || DateTime.parse(value.to_s).to_time
+    rescue ArgumentError, TypeError
+      nil
+    end
+
+    def fail_with(message)
+      article.restore_attributes
+      article.update!(status: "failed", error_message: message.to_s.truncate(255))
+      article
+    end
+end

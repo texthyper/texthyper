@@ -1,0 +1,13 @@
+<%# Where each app keeps its export, for the import on Settings → Library and the help page. %>
+<dl class="<%= local_assigns.fetch(:class, "space-y-2") %> text-ink-soft [&_dt]:font-medium [&_dt]:text-ink [&_dd]:text-muted">
+  <div><dt>Pocket</dt><dd>Pocket closed in 2025; upload the zip or CSV it emailed you, or an older <code>ril_export.html</code>.</dd></div>
+  <div><dt>Instapaper</dt><dd>Settings → Export → Download .CSV file to get started. The CSV has no highlights and no article text, so also ask Instapaper for your GDPR data export; when its zip arrives, upload it as is. It adds your highlights, and the text Instapaper kept for pages that are gone.</dd></div>
+  <div><dt>Readwise Reader</dt><dd>Preferences → Export → Export documents (CSV). For highlights, readwise.io → Export → CSV.</dd></div>
+  <div><dt>Matter</dt><dd>Matter has no bulk export; connect its Obsidian integration, then zip the folder of Markdown files it writes.</dd></div>
+  <div><dt>Omnivore</dt><dd>Upload the zip from your Omnivore export email (metadata, content and highlights folders).</dd></div>
+  <div><dt>GoodLinks</dt><dd>Settings → Export → JSON.</dd></div>
+  <div><dt>wallabag</dt><dd>Config → Export → JSON (all entries).</dd></div>
+  <div><dt>Raindrop.io</dt><dd>Settings → Backups → Export CSV.</dd></div>
+  <div><dt>Safari Reading List, Chrome, Firefox</dt><dd>Export bookmarks as HTML; the Reading List is one of the folders.</dd></div>
+  <div><dt>Kindle</dt><dd>Download an article as EPUB (⋯ menu in the reader, or select several and press Download) and send it to your Kindle. Highlights you make there come back from <code>documents/My Clippings.txt</code> on the device, or from the notebook export the Kindle app emails. They are matched to the article by title and anchored in its text.</dd></div>
+</dl>

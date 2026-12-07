@@ -1,0 +1,25 @@
+<div id="user_menu" popover class="menu w-72" data-controller="popover" data-popover-placement-value="top-start">
+  <%= link_to settings_account_path, class: "menu-item text-muted hover:text-ink" do %>
+    <%= render "shared/avatar", user: current_user, size: "w-6 h-6 text-[11px]" %>
+    <span class="truncate text-[13.5px]"><%= current_user.email_address %></span>
+  <% end %>
+  <div class="menu-divider"></div>
+  <div class="menu-item justify-between cursor-default hover:bg-transparent">
+    <span>Theme</span>
+    <span class="flex items-center gap-2">
+      <% User::Preferences::THEMES.each do |theme| %>
+        <button type="button" title="<%= theme.titleize %>" data-action="appearance#setTheme" data-appearance-theme-param="<%= theme %>" data-appearance-target="theme"
+          class="<%= class_names("w-5 h-5 rounded-full border border-ink/15 cursor-pointer ring-offset-2 ring-offset-pop transition-shadow", "swatch-#{theme}", "ring-2 ring-ink" => current_user.theme == theme) %>"></button>
+      <% end %>
+    </span>
+  </div>
+  <label class="menu-item justify-between">Auto dark mode <input type="checkbox" class="switch" data-appearance-key-param="auto_dark" <%= "checked" if current_user.auto_dark %> data-action="appearance#toggle"></label>
+  <label class="menu-item justify-between">Condensed list <input type="checkbox" class="switch" data-appearance-key-param="condensed" <%= "checked" if current_user.condensed %> data-action="appearance#toggle"></label>
+  <label class="menu-item justify-between">Thumbnails <input type="checkbox" class="switch" data-appearance-key-param="thumbnails" <%= "checked" if current_user.thumbnails %> data-action="appearance#toggle"></label>
+  <div class="menu-divider"></div>
+  <%= link_to settings_account_path, class: "menu-item" do %><%= icon "settings" %> Settings<% end %>
+  <%= link_to settings_library_path, class: "menu-item" do %><%= icon "inbox" %> Import and export<% end %>
+  <button type="button" class="menu-item justify-between" data-action="shortcuts#open"><span class="flex items-center"><%= icon "keyboard" %> Keyboard shortcuts</span><kbd class="kbd">?</kbd></button>
+  <div class="menu-divider"></div>
+  <%= button_to logout_path, method: :delete, class: "menu-item", form_class: "contents" do %><%= icon "logout" %> Log out<% end %>
+</div>

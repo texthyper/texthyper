@@ -1,0 +1,11 @@
+# The tokens themselves are "marc-iphone-token" and "other-token".
+marc_iphone:
+  user: marc
+  device_name: Marc's iPhone
+  platform: ios
+  token_digest: <%= Digest::SHA256.hexdigest("marc-iphone-token") %>
+
+other_device:
+  user: other
+  device_name: Other's Mac
+  token_digest: <%= Digest::SHA256.hexdigest("other-token") %>

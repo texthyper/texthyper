@@ -1,0 +1,12 @@
+{
+  "ignored_warnings": [
+    {
+      "fingerprint": "1177d9fc28d3c472f620b555af846667a2b64146f920c408de85a6753f03dbcd",
+      "note": "tsquery_for builds the fragment with sanitize_sql_array; the query string is bound, not interpolated."
+    },
+    {
+      "fingerprint": "4a12e2aaf535267885822973939d7a3f082e9e67191738a7bf52c93c2bf9bc87",
+      "note": "content_html is only ever written by Article::Extraction after Article::Sanitizer (allowlisted tags and attributes, scripts removed with their contents)."
+    }
+  ]
+}

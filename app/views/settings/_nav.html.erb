@@ -1,0 +1,49 @@
+<%# The sidebar's body inside settings (shared/sidebar), as in ChatGPT: back
+    to the app, a search, and the pages. The search finds pages by what's on
+    them (SettingsHelper); while it has a query, the results replace the
+    pages. %>
+<nav class="px-3 flex flex-col grow min-h-0" data-controller="settings-search">
+  <%= link_to app_location, class: "nav-item" do %>
+    <%= icon "arrow-left" %>
+    <span class="truncate flex-1">Back to app</span>
+  <% end %>
+
+  <label class="mt-3 mb-3 flex items-center gap-2.5 rounded-full bg-hover px-3 py-1.5 text-[14px]">
+    <%= icon "search", class: "w-4 h-4 shrink-0 text-muted" %>
+    <input type="search" placeholder="Search settings" autocomplete="off" aria-label="Search settings"
+      data-settings-search-target="input" data-action="input->settings-search#filter keydown.esc->settings-search#clear"
+      class="w-full min-w-0 bg-transparent text-ink focus:outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden">
+  </label>
+
+  <div class="space-y-px" data-settings-search-target="pages">
+    <div class="nav-label">Settings</div>
+    <% settings_pages.each do |page| %>
+      <%= render "shared/sidebar_link", path: page.path, icon: page.icon, label: page.label, count: nil, active: page.active?(request) %>
+    <% end %>
+    <button type="button" class="nav-item w-full" data-action="shortcuts#open">
+      <%= icon "keyboard" %>
+      <span class="truncate flex-1 text-left">Keyboard shortcuts</span>
+      <kbd class="kbd">?</kbd>
+    </button>
+    <%= link_to help_url(subdomain: false), class: "nav-item" do %>
+      <%= icon "help" %>
+      <span class="truncate flex-1">Help</span>
+    <% end %>
+  </div>
+
+  <div class="space-y-px" data-settings-search-target="results" hidden>
+    <% settings_search_index.each do |entry, page| %>
+      <%= link_to entry.path, class: "nav-item", hidden: true,
+            data: { settings_search_target: "result", terms: [ entry.label, (page.label unless entry.label == page.label) ].compact.join(" ").downcase } do %>
+        <%= icon page.icon %>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate"><%= entry.label %></span>
+          <% unless entry.label == page.label %>
+            <span class="block text-[12px] text-muted"><%= page.label %></span>
+          <% end %>
+        </span>
+      <% end %>
+    <% end %>
+    <p class="px-2.5 py-2 text-[14px] text-muted" data-settings-search-target="empty" hidden>No settings match.</p>
+  </div>
+</nav>

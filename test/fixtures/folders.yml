@@ -1,0 +1,17 @@
+startups:
+  user: marc
+  name: Startups
+  position: 1
+  revision: 1
+
+video:
+  user: marc
+  name: Video
+  position: 2
+  revision: 2
+
+others_folder:
+  user: other
+  name: Private
+  position: 1
+  revision: 3

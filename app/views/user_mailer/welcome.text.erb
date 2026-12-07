@@ -1,0 +1,21 @@
+Welcome to Texthyper
+
+Your account is ready. Log in, then save your first article with the + button.
+
+Enter this code on the login page: <%= LoginCode.format_display(@code) %>
+
+Or log in with one click:
+<%= @url %>
+
+Three things worth setting up:
+
+- The browser extension saves the page you're on with one click:
+  <%= landing_url(subdomain: false, anchor: "everywhere") %>
+- Import from Pocket, Instapaper and others: drop the export file and Texthyper works out the rest:
+  <%= settings_library_url(anchor: "import") %>
+- The iPhone app saves from the share sheet and reads offline:
+  <%= iphone_app_url %>
+
+The code expires in <%= LoginCode::EXPIRATION.inspect %>. If you didn't ask for it, you can ignore this email.
+
+@texthyper.com #<%= @code %>

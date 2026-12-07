@@ -1,0 +1,11 @@
+<div id="app_promo" class="relative mb-2 rounded-2xl bg-canvas ring-1 ring-line p-4">
+  <%= button_to app_promo_dismissal_path, class: "icon-button absolute top-2 right-2 size-7", form_class: "contents", aria: { label: "Dismiss" } do %><%= icon "x", class: "size-3.5" %><% end %>
+  <%= icon "phone", class: "size-5 text-ink" %>
+  <p class="mt-3 text-[15px] font-semibold text-ink">Get the <%= android? && android_app_url ? "Android" : "iPhone" %> app</p>
+  <p class="mt-1 text-[14px] leading-snug text-ink-soft">Save from the share sheet and read offline. It stays in sync with the web.</p>
+  <% if android? && android_app_url %>
+    <%= link_to "Get it on Google Play →", android_app_url, class: "mt-3 inline-block text-[14px] font-semibold text-ink hover:underline", target: "_blank", rel: "noopener" %>
+  <% else %>
+    <%= link_to iphone_app_in_store? ? "Download on the App Store →" : "Join the TestFlight beta →", iphone_app_url, class: "mt-3 inline-block text-[14px] font-semibold text-ink hover:underline", target: "_blank", rel: "noopener" %>
+  <% end %>
+</div>

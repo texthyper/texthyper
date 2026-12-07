@@ -1,0 +1,39 @@
+<div id="text_menu" popover class="menu w-80" data-controller="popover">
+  <div class="menu-item justify-between cursor-default hover:bg-transparent">
+    <span>Theme</span>
+    <span class="flex items-center gap-2">
+      <% User::Preferences::THEMES.each do |theme| %>
+        <button type="button" title="<%= theme.titleize %>" data-action="appearance#setTheme" data-appearance-theme-param="<%= theme %>" data-appearance-target="theme"
+          class="<%= class_names("w-5 h-5 rounded-full border border-ink/15 cursor-pointer ring-offset-2 ring-offset-pop transition-shadow", "swatch-#{theme}", "ring-2 ring-ink" => prefs["theme"] == theme) %>"></button>
+      <% end %>
+    </span>
+  </div>
+  <label class="menu-item justify-between">Auto dark mode <input type="checkbox" class="switch" data-appearance-key-param="auto_dark" <%= "checked" if prefs["auto_dark"] %> data-action="appearance#toggle"></label>
+
+  <div class="menu-divider"></div>
+  <div class="menu-label">Font</div>
+  <div class="grid grid-cols-2 gap-1 px-1.5 pb-1">
+    <% User::Preferences::FONTS.each do |key, label| %>
+      <button type="button" class="option-card" aria-pressed="<%= prefs["font"] == key %>" style="font-family: <%= { "literata" => "Literata, Georgia, serif", "georgia" => "Georgia, serif", "charter" => "Charter, Georgia, serif", "system" => "system-ui, sans-serif", "helvetica" => "'Helvetica Neue', Helvetica, Arial, sans-serif", "atkinson" => "'Atkinson Hyperlegible', sans-serif" }[key] %>"
+        data-action="reader#setFont" data-reader-font-param="<%= key %>" data-reader-target="fontOption"><%= label %></button>
+    <% end %>
+  </div>
+
+  <div class="menu-divider"></div>
+  <div class="menu-item justify-between cursor-default hover:bg-transparent">
+    <span>Size</span>
+    <span class="flex items-center gap-1 -mr-2">
+      <button type="button" class="icon-button text-sm" data-action="reader#smaller" aria-label="Smaller text">A−</button>
+      <button type="button" class="icon-button text-lg" data-action="reader#larger" aria-label="Larger text">A+</button>
+    </span>
+  </div>
+  <div class="menu-item justify-between cursor-default hover:bg-transparent">
+    <span>Width</span>
+    <span class="flex items-center gap-0.5 -mr-1.5 rounded-full bg-hover p-0.5">
+      <% { 1 => "Narrow", 2 => "Medium", 3 => "Wide" }.each do |width, label| %>
+        <button type="button" class="segment py-0.5 text-[12.5px]" aria-pressed="<%= prefs["width"] == width %>" data-action="reader#setWidth" data-reader-width-param="<%= width %>" data-reader-target="widthOption"><%= label %></button>
+      <% end %>
+    </span>
+  </div>
+  <label class="menu-item justify-between">Justify text <input type="checkbox" class="switch" <%= "checked" if prefs["justify"] %> data-action="reader#toggleJustify"></label>
+</div>

@@ -1,0 +1,96 @@
+<% content_for :title, "Connect ChatGPT, Claude, Cursor and other AI assistants" %>
+<% content_for :description, "Texthyper has an MCP server: let ChatGPT, Claude, Gemini, Grok, Mistral, Cursor or any MCP client search your library, read what you saved and highlight passages. Sign in once, disconnect any time." %>
+<% content_for :og_image, "og-image-mcp.png" %>
+<% content_for :og_image_alt, "Texthyper: Share your ideas with your AI. Below it, an assistant answers a question with a passage the reader highlighted." %>
+<% endpoint = mcp_url(subdomain: "app") %>
+<% token = "th_YOUR_TOKEN" %>
+<% clients = [
+  [ "cursor", "Cursor", "Add this to <code>~/.cursor/mcp.json</code>, or <code>.cursor/mcp.json</code> in a project.",
+    JSON.pretty_generate(mcpServers: { texthyper: { url: endpoint, headers: { Authorization: "Bearer #{token}" } } }) ],
+  [ "claude-code", "Claude Code", "Run this once in a terminal.",
+    "claude mcp add --transport http texthyper #{endpoint} \\\n  --header \"Authorization: Bearer #{token}\"" ],
+  [ "codex", "Codex", "Add this to <code>~/.codex/config.toml</code> and set <code>TEXTHYPER_TOKEN</code> to your token in the environment Codex runs in.",
+    "[mcp_servers.texthyper]\nurl = \"#{endpoint}\"\nbearer_token_env_var = \"TEXTHYPER_TOKEN\"" ],
+  [ "other", "Any other MCP client", "Clients that support Streamable HTTP and custom headers need two things: the address and the header.",
+    "#{endpoint}\nAuthorization: Bearer #{token}" ]
+] %>
+
+<main class="mx-auto max-w-3xl px-6 pt-16 pb-24 sm:pt-24">
+  <h1 class="section-title text-balance">Connect ChatGPT, Claude, Cursor and other AI assistants</h1>
+  <p class="mt-7 section-text text-pretty">Texthyper has an MCP server, so an assistant that speaks the Model Context Protocol can work with your library. It can find articles you saved, read them as clean text, look through your highlights, save a link for later and highlight a passage for you. It can't delete or archive anything.</p>
+
+  <div class="mt-8 flex flex-wrap gap-3">
+    <%= link_to Rails.configuration.texthyper.claude_directory_url, class: "button-outline button-large gap-2 px-3.5 text-[15px] sm:gap-2.5 sm:px-6 sm:text-[18px]" do %><%= assistant_mark "Claude" %>Add to Claude<% end %>
+    <%= link_to Rails.configuration.texthyper.chatgpt_plugin_url, class: "button-outline button-large gap-2 px-3.5 text-[15px] sm:gap-2.5 sm:px-6 sm:text-[18px]" do %><%= assistant_mark "ChatGPT" %>Add to ChatGPT<% end %>
+  </div>
+
+  <ul class="mt-10 space-y-3 text-[17px] font-medium text-ink">
+    <% [ "What did I save about pricing last month? Summarize the three best.",
+         "Read the Paul Graham essay in my unread list and pull out the advice.",
+         "Which of my highlights mention habits?",
+         "Save this link for the weekend and tag it essays." ].each do |prompt| %>
+      <li class="flex gap-3"><%= icon "check", class: "size-5 mt-[3px] shrink-0 text-accent", "stroke-width": 2.75 %> <span>"<%= prompt %>"</span></li>
+    <% end %>
+  </ul>
+
+  <section class="mt-20">
+    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">ChatGPT, Claude, Gemini, Grok and Mistral: connect and log in</h2>
+    <p class="mt-4 text-[17px] leading-relaxed text-ink">All five connect with a Texthyper login, no token needed. ChatGPT and Claude list Texthyper in their directory. For Gemini, Grok and Mistral, or to add it by hand, use the server's address:</p>
+    <div class="mt-4 rounded-2xl bg-surface px-5 py-4 font-mono text-[13px] text-ink overflow-x-auto" data-controller="copy">
+      <div class="flex items-center justify-between gap-4">
+        <span id="endpoint"><%= endpoint %></span>
+        <button type="button" class="button-quiet shrink-0 font-sans text-[13px] text-ink-soft" data-action="copy#copy" data-copy-text-param="<%= endpoint %>">Copy</button>
+      </div>
+    </div>
+    <div class="mt-8 space-y-10">
+      <div id="chatgpt">
+        <h3 class="text-[20px] font-semibold tracking-[-0.025em]">ChatGPT</h3>
+        <p class="mt-1.5 text-[17px] leading-relaxed text-ink-soft">Texthyper is in ChatGPT's plugin directory: open <%= link_to "Texthyper in the ChatGPT directory", Rails.configuration.texthyper.chatgpt_plugin_url, class: "text-ink underline decoration-muted/50 underline-offset-2 hover:decoration-current" %>, choose Install plugin and log in to Texthyper. In a chat, type <code class="text-[13px]">@Texthyper</code> to use it.</p>
+        <p class="mt-3 text-[17px] leading-relaxed text-ink-soft">You can also add it by hand: on chatgpt.com, open Plugins, choose Add, then Add custom MCP server. Name it Texthyper, paste the address as the server URL and leave authentication on OAuth. Accept the warning, create it, and log in to Texthyper when ChatGPT asks you to connect.</p>
+      </div>
+      <div id="claude">
+        <h3 class="text-[20px] font-semibold tracking-[-0.025em]">Claude</h3>
+        <p class="mt-1.5 text-[17px] leading-relaxed text-ink-soft">Texthyper is in Claude's directory: open <%= link_to "Texthyper in the Claude directory", Rails.configuration.texthyper.claude_directory_url, class: "text-ink underline decoration-muted/50 underline-offset-2 hover:decoration-current" %>, choose Connect and log in to Texthyper. It then works on claude.ai, in the desktop app and in the Claude apps on your phone.</p>
+        <p class="mt-3 text-[17px] leading-relaxed text-ink-soft">You can also add it by hand: open Settings → Connectors → Add custom connector, name it Texthyper, paste the address, add it, then choose Connect and log in.</p>
+      </div>
+      <div id="gemini">
+        <h3 class="text-[20px] font-semibold tracking-[-0.025em]">Gemini</h3>
+        <p class="mt-1.5 text-[17px] leading-relaxed text-ink-soft">On gemini.google.com, open Settings → Connected Apps and find Custom apps. Add a custom app, paste the address, choose Next and follow the steps to log in to Texthyper. It then works in the Gemini mobile app too. In a chat, type <code class="text-[13px]">@</code> and pick Texthyper.</p>
+        <p class="mt-3 text-[17px] leading-relaxed text-ink-soft">For now <%= link_to "Google limits custom apps", "https://support.google.com/gemini/answer/17209137", class: "text-ink underline decoration-muted/50 underline-offset-2 hover:decoration-current" %> to people in the US who are 18 or over, in English, on a personal Google Account with History on.</p>
+      </div>
+      <div id="grok">
+        <h3 class="text-[20px] font-semibold tracking-[-0.025em]">Grok</h3>
+        <p class="mt-1.5 text-[17px] leading-relaxed text-ink-soft">On grok.com, open <%= link_to "Connectors", "https://grok.com/connectors", class: "text-ink underline decoration-muted/50 underline-offset-2 hover:decoration-current" %> and choose Add a custom connector. Name it Texthyper, paste the address as the server URL, choose Add MCP and log in to Texthyper in the window that opens. In a chat, pick Texthyper under + → Connectors. Without that, Grok may search the web instead of your library.</p>
+      </div>
+      <div id="mistral">
+        <h3 class="text-[20px] font-semibold tracking-[-0.025em]">Mistral</h3>
+        <p class="mt-1.5 text-[17px] leading-relaxed text-ink-soft">In Mistral's Vibe (formerly Le Chat), open <%= link_to "Connectors", "https://chat.mistral.ai/connections", class: "text-ink underline decoration-muted/50 underline-offset-2 hover:decoration-current" %>, choose New connector, then Add custom connector. Paste the address as the server, title it Texthyper, add it and log in to Texthyper. In a chat, ask for Texthyper by name. In a shared workspace, only an administrator can add connectors.</p>
+      </div>
+    </div>
+    <p class="mt-8 text-[17px] leading-relaxed text-ink-soft">Texthyper asks you to confirm before an assistant gets access. Connected assistants are listed in <%= link_to "Settings → API tokens", settings_root_url(subdomain: "app", anchor: "api_tokens"), class: "text-ink underline decoration-muted/50 underline-offset-2 hover:decoration-current" %>, where you can disconnect one at any time.</p>
+  </section>
+
+  <section class="mt-20">
+    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">Cursor, Claude Code and others: use a token</h2>
+    <p class="mt-4 text-[17px] leading-relaxed text-ink">Clients configured with a file or a command take a token instead. In <%= link_to "Settings → API tokens", settings_root_url(subdomain: "app", anchor: "api_tokens"), class: "text-ink underline decoration-muted/50 underline-offset-2 hover:decoration-current" %>, create a token named after the assistant ("Cursor", "Claude Code"). It's shown once, and Settings then gives you the Cursor config with the token filled in. Revoking the token disconnects that assistant immediately. Replace <code class="text-[14px]"><%= token %></code> below with your token.</p>
+    <div class="mt-8 space-y-10">
+      <% clients.each do |id, name, intro, code| %>
+        <%= render "pages/mcp/client", id:, name:, intro:, code: %>
+      <% end %>
+    </div>
+    <p class="mt-8 text-[17px] leading-relaxed text-ink-soft">Clients that support OAuth sign-in, as Cursor and Claude Code do, can also connect with just the address: leave out the token and they open the Texthyper login page.</p>
+  </section>
+
+  <section class="mt-20">
+    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">What the assistant gets</h2>
+    <dl class="mt-6 divide-y divide-line border-y border-line">
+      <% McpServer.tools.each do |tool| %>
+        <div class="py-4 sm:grid sm:grid-cols-[11rem_1fr] sm:gap-6">
+          <dt class="font-mono text-[13px] text-ink pt-0.5"><%= tool.name_value %></dt>
+          <dd class="mt-1 sm:mt-0 text-[17px] leading-relaxed text-ink-soft"><%= tool.description_value %></dd>
+        </div>
+      <% end %>
+    </dl>
+    <p class="mt-6 text-[17px] leading-relaxed text-ink-soft">The assistant sees only your library, up to <%= McpController::REQUESTS_PER_MINUTE %> requests a minute. What it reads goes to the assistant's provider, like anything else you share with it.</p>
+  </section>
+</main>

@@ -1,0 +1,37 @@
+<% stores = Rails.configuration.texthyper %>
+<% ios_url = stores.app_store_url || stores.testflight_url %>
+<% browsers = [
+  [ "chrome", "Chrome", stores.chrome_web_store_url ],
+  [ "safari", "Safari", stores.safari_extension_url ],
+  [ "firefox", "Firefox", stores.firefox_addon_url ],
+  [ "edge", "Edge", stores.edge_addon_url || stores.chrome_web_store_url ],
+  [ "brave", "Brave", stores.chrome_web_store_url ]
+] %>
+
+<div id="browsers" class="mt-12" data-controller="browsers">
+  <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+    <% browsers.each do |key, name, url| %>
+      <li class="group relative isolate flex min-h-48 flex-col items-start overflow-hidden rounded-2xl bg-canvas p-4 whitespace-nowrap ring-1 ring-inset ring-line sm:min-h-52 sm:p-5 data-detected:ring-2 data-detected:ring-ink" data-browsers-target="browser" data-browser="<%= key %>">
+        <h3 class="text-[24px] font-semibold leading-tight tracking-[-0.03em]"><%= name %></h3>
+        <p class="mt-0.5 text-[15px] font-medium text-muted"><span class="group-data-detected:hidden">&nbsp;</span><span class="hidden group-data-detected:inline">Your browser</span></p>
+        <div class="mt-4" data-browsers-target="desktop">
+          <% if url %>
+            <%= link_to "Add to #{name}", url, class: "button-secondary text-[15px] [&.button-secondary]:bg-transparent [&.button-secondary]:ring-1 ring-inset ring-line", data: { browsers_target: "install" } %>
+          <% else %>
+            <span class="inline-flex py-2 text-[15px] font-medium text-muted">Coming soon</span>
+          <% end %>
+        </div>
+        <% if key == "safari" && ios_url %>
+          <div class="mt-4" data-browsers-target="ios" hidden>
+            <%= link_to "Get the app", ios_url, class: "button-secondary text-[15px] [&.button-secondary]:bg-transparent [&.button-secondary]:ring-1 ring-inset ring-line", data: { browsers_target: "install" } %>
+          </div>
+        <% end %>
+        <%= image_tag "browsers/#{key}.webp", alt: "", width: 128, height: 128, loading: "lazy", class: "pointer-events-none absolute -right-6 -bottom-6 -z-10 size-24 sm:-right-8 sm:-bottom-8 sm:size-32 #{"rotate-[-14deg]" if key == "safari"}" %>
+      </li>
+    <% end %>
+  </ul>
+  <div class="flex flex-col items-start gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-[16px] font-medium leading-normal text-ink-soft text-pretty">Arc, Vivaldi and Opera install from the Chrome Web Store. Any other browser: drag the bookmarklet to your bookmarks bar (<%= link_to "how it works", help_path(anchor: "bookmarklet"), class: "underline hover:text-ink" %>).<% if stores.raycast_store_url %> On a Mac, save and search from <%= link_to "Raycast", stores.raycast_store_url, class: "underline hover:text-ink" %>.<% end %></p>
+    <a href="<%= bookmarklet_source %>" class="button-primary shrink-0 text-[15px] [&.button-secondary]:bg-transparent [&.button-secondary]:ring-1 ring-inset ring-line" title="Drag me to your bookmarks bar" data-controller="bookmarklet" data-action="bookmarklet#explain" data-browsers-target="bookmarklet"><%= icon "plus" %> Save to Texthyper</a>
+  </div>
+</div>

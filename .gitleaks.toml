@@ -1,0 +1,9 @@
+# Used by bin/publish-source on the public copy of the repository.
+[extend]
+useDefault = true
+
+# The domain challenge for OpenAI's plugin directory. Not a secret: the app
+# serves it to anyone at /.well-known/openai-apps-challenge.
+[[allowlists]]
+targetRules = ["generic-api-key"]
+paths = ['''app/controllers/oauth/openai_challenges_controller\.rb$''']

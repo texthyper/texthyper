@@ -1,0 +1,46 @@
+#!/bin/bash
+# Runs ScreenshotUITests on each simulator named, in light and dark, and
+# writes build/screenshots/<simulator>/<appearance>/NN-name.png. iPads are
+# shot in landscape. Needs jq and ImageMagick (brew install jq imagemagick).
+#
+#   scripts/screenshots                     # iPhone 18 Pro Max and iPad Pro 13-inch (M5)
+#   scripts/screenshots "iPhone 18 Pro"
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ $# -gt 0 ] || set -- "iPhone 18 Pro Max" "iPad Pro 13-inch (M5)"
+
+xcodegen generate >/dev/null
+for name in "$@"; do
+  udid=$(xcrun simctl list devices available -j | jq -r --arg name "$name" '[.devices[][] | select(.name == $name)][0].udid // empty')
+  [ -n "$udid" ] || { echo "No simulator named \"$name\"" >&2; exit 1; }
+  xcrun simctl boot "$udid" 2>/dev/null || true
+  xcrun simctl bootstatus "$udid" -b >/dev/null
+  # US English, for the 12-hour 9:41 and US dates; SpringBoard reads it at boot.
+  if [ "$(xcrun simctl spawn "$udid" defaults read -g AppleLocale 2>/dev/null)" != "en_US" ]; then
+    xcrun simctl spawn "$udid" defaults write -g AppleLocale -string en_US
+    xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array en-US
+    xcrun simctl shutdown "$udid"
+    xcrun simctl boot "$udid"
+    xcrun simctl bootstatus "$udid" -b >/dev/null
+  fi
+  xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
+    --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
+
+  for appearance in light dark; do
+    xcrun simctl ui "$udid" appearance "$appearance"
+    out="build/screenshots/$name/$appearance"
+    rm -rf "$out" build/screenshots.xcresult
+    mkdir -p "$out"
+    xcodebuild -project Texthyper.xcodeproj -scheme TexthyperUITests -destination "id=$udid" \
+      -resultBundlePath build/screenshots.xcresult -only-testing:TexthyperUITests/ScreenshotUITests test -quiet
+    xcrun xcresulttool export attachments --path build/screenshots.xcresult --output-path "$out/raw" >/dev/null
+    jq -r '.[].attachments[] | "\(.exportedFileName) \(.suggestedHumanReadableName | split("_")[0])"' "$out/raw/manifest.json" |
+      while read -r file shot; do mv "$out/raw/$file" "$out/$shot.png"; done
+    rm -rf "$out/raw"
+    # XCTest saves landscape screens as portrait pixels with an EXIF rotation,
+    # which App Store Connect and browsers don't all honor.
+    for shot in "$out"/*.png; do magick "$shot" -auto-orient -strip "$shot"; done
+    echo "$out: $(ls "$out" | tr '\n' ' ')"
+  done
+  xcrun simctl ui "$udid" appearance light
+done

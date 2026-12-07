@@ -1,0 +1,6 @@
+<%= turbo_stream.append "articles" do %>
+  <%= render partial: "articles/article", collection: @articles %>
+<% end %>
+<%= turbo_stream.replace "pagination" do %>
+  <%= render "articles/pagination", pagy: @pagy, list: @list %>
+<% end %>

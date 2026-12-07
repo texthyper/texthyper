@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- The 1200×630 share image of the MCP page (public/og-image-mcp.png, drawn
+     at 2x): the yellow band of the homepage card, with the headline and the
+     conversation from the homepage's AI section. Built from the app's own CSS. X puts the title over the bottom
+     70px. To redraw it after a copy or design
+     change:
+
+       bin/rails tailwindcss:build
+       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+         --hide-scrollbars --force-device-scale-factor=2 --window-size=1200,630 \
+         --blink-settings=preferredColorScheme=1 --virtual-time-budget=5000 \
+         --screenshot=public/og-image-mcp.png script/og_image_mcp.html
+
+     The band is yellow in light mode only, hence preferredColorScheme.
+     Platforms cache the image for weeks; rename the file when it changes. -->
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8">
+    <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Geist:wght@400..700&family=Instrument+Serif&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../app/assets/builds/tailwind.css">
+  </head>
+
+  <body class="band bg-canvas text-ink font-sans antialiased" style="width: 1200px; height: 630px; overflow: hidden; margin: 0">
+    <div class="relative text-center" style="width: 1200px; height: 630px">
+      <div class="absolute" style="left: 0; right: 0; top: 44px"><span class="logo-word" style="font-size: 34px">
+          <svg viewBox="12 278 1000 312" preserveAspectRatio="none" aria-hidden="true">
+            <g transform="translate(0,1024) scale(1,-1)"><path d="M829 745 c-22 -1 -703 -58 -708 -59 -32 -5 -61 -23 -75 -44 -2 -3 -5 -6 -6 -7 -4 -2 -19 -12 -23 -16 l-5 -4 0 -55 0 -56 10 -7 c5 -4 12 -8 15 -10 4 -2 6 -5 8 -7 3 -6 16 -19 26 -26 23 -16 46 -22 74 -18 38 6 44 7 64 8 14 0 25 0 42 -1 25 -3 58 -2 83 0 10 1 33 2 64 3 47 1 171 7 191 9 5 1 19 2 30 4 11 2 29 4 42 6 12 1 29 3 39 4 25 4 32 5 58 7 30 3 42 4 65 9 35 8 40 8 72 8 27 1 29 1 36 3 19 6 38 21 48 37 2 3 4 5 4 5 1 0 19 12 24 16 l5 4 0 55 0 56 -3 2 c-4 4 -17 13 -23 17 -3 1 -6 4 -7 7 -5 7 -19 20 -28 26 -30 20 -68 28 -122 24z"/></g>
+          </svg>
+          <span>Texthyper</span>
+        </span></div>
+      <h1 class="display-title absolute" style="left: 0; right: 0; top: 104px; font-size: 104px">Share your ideas with your AI.</h1>
+      <div class="absolute text-left font-medium" style="left: 150px; top: 262px; width: 900px; font-size: 30px; line-height: 1.3">
+        <p style="margin-left: auto; width: fit-content; background: var(--ink); color: #ffffff; padding: 18px 30px; border-radius: 30px 30px 8px 30px">What should I work on?</p>
+        <div style="display: flex; align-items: flex-start; gap: 16px; margin-top: 22px; margin-right: 90px">
+          <span style="display: inline-flex; flex: none; width: 56px; height: 56px; align-items: center; justify-content: center; border-radius: 9999px; background: #d97757; color: #ffffff"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width: 28px; height: 28px"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></span>
+          <div style="background: #ffffff; height: 420px; padding: 26px 34px; border-radius: 30px; box-shadow: 0 0 0 2px var(--ink)">
+            <p>You highlighted this in How to Do Great Work, by Paul Graham:</p>
+            <p class="font-serif" style="font-weight: 400; font-size: 32px; line-height: 1.55; margin-top: 14px"><mark class="box-decoration-clone" style="background: #ffde4a; color: inherit; border-radius: 2px; padding: 0.08em 0.1em">The way to figure out what to work on is by working. If you're not sure what to work on, guess.</mark></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

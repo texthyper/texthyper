@@ -1,0 +1,14 @@
+<div id="<%= dom_id(article, :toolbar) %>" class="flex items-center gap-0.5">
+  <% if article.liked? %>
+    <%= button_to article_like_path(article), method: :delete, class: "icon-button text-red-500", form_class: "contents", aria: { label: "Unlike" }, data: { key: "l", tooltip: "Unlike (l)" } do %><%= icon "heart", filled: true %><% end %>
+  <% else %>
+    <%= button_to article_like_path(article), method: :post, class: "icon-button", form_class: "contents", aria: { label: "Like" }, data: { key: "l", tooltip: "Like (l)" } do %><%= icon "heart" %><% end %>
+  <% end %>
+  <button type="button" class="icon-button" aria-label="Tags" data-tooltip="Tags (t)" data-key="t" data-action="article-actions#tag" data-article-actions-url-param="<%= article_tags_path(article) %>" data-article-actions-tags-param="<%= article.tags.map { |t| { id: t.id, name: t.name, url: article_tag_path(article, t) } }.to_json %>"><%= icon "tag" %></button>
+  <button type="button" class="icon-button" aria-label="Move to folder" data-tooltip="Move to folder (m)" data-key="m" data-action="article-actions#move" data-article-actions-url-param="<%= article_move_path(article) %>" data-article-actions-folder-param="<%= article.folder_id %>"><%= icon "folder" %></button>
+  <% if article.archived? %>
+    <%= button_to article_archival_path(article), method: :delete, params: { return_to: root_path }, class: "icon-button", form_class: "contents", form: { data: { turbo: false } }, aria: { label: "Move to Home" }, data: { key: "a", tooltip: "Move to Home (a)" } do %><%= icon "inbox" %><% end %>
+  <% else %>
+    <%= button_to article_archival_path(article), method: :post, params: { return_to: root_path }, class: "icon-button", form_class: "contents", form: { data: { turbo: false } }, aria: { label: "Archive" }, data: { key: "a", tooltip: "Archive (a)" } do %><%= icon "archive" %><% end %>
+  <% end %>
+</div>

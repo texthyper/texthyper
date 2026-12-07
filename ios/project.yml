@@ -1,0 +1,245 @@
+# Source of truth for Texthyper.xcodeproj. The project file is generated and
+# gitignored; after changing this file run:
+#
+#   xcodegen generate
+#
+# Shared code (API client, store, sync, reader page) lives in the local Swift
+# package TexthyperKit so the app and the share extension link the same code.
+#
+# The Safari extension is the browser extension in extensions/web, copied in
+# at build time (TexthyperSafari/copy-web-extension.sh). It ships inside the
+# iOS app and inside TexthyperMac, a one-window Mac app that only carries it.
+name: Texthyper
+options:
+  bundleIdPrefix: com.texthyper
+  developmentLanguage: en
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "14.0"
+  xcodeVersion: "27.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: Y9VMFY8SNZ
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+    SUPPORTS_MACCATALYST: "NO"
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: "NO"
+    SDKROOT: iphoneos
+packages:
+  TexthyperKit:
+    path: TexthyperKit
+targets:
+  Texthyper:
+    type: application
+    platform: iOS
+    sources:
+      - path: Texthyper
+        excludes:
+          - "Info.plist"
+          - "Generated"
+      - path: Texthyper/Generated/reader
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: TexthyperKit
+      - target: TexthyperShare
+        embed: true
+      - target: TexthyperSafari
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.texthyper.app
+        PRODUCT_NAME: Texthyper
+        INFOPLIST_FILE: Texthyper/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        CODE_SIGN_ENTITLEMENTS: Texthyper/Texthyper.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+      configs:
+        # Release (archives for TestFlight) signs manually with the persistent
+        # App Store profiles, so no build mints certificates or profiles.
+        # Debug stays automatic for simulators and devices.
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Texthyper App Store"
+    preBuildScripts:
+      # The highlight anchoring code is shared with the web reader and lives
+      # at the repo root (reader/). It is copied into the app bundle at build
+      # time so both run the same JavaScript on the same HTML.
+      - name: Copy shared reader JavaScript
+        script: |
+          set -e
+          SRC="$SRCROOT/../reader"
+          DST="$SRCROOT/Texthyper/Generated/reader"
+          mkdir -p "$DST"
+          find "$DST" \( -name "*.js" -o -name "*.css" \) -delete
+          cp "$SRC"/*.js "$SRC"/*.css "$DST"/
+          echo "Copied reader/ into the app bundle"
+        basedOnDependencyAnalysis: false
+  TexthyperShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TexthyperShare
+        excludes:
+          - "Info.plist"
+    dependencies:
+      - package: TexthyperKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.texthyper.app.share
+        PRODUCT_NAME: TexthyperShare
+        INFOPLIST_FILE: TexthyperShare/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        CODE_SIGN_ENTITLEMENTS: TexthyperShare/TexthyperShare.entitlements
+        SKIP_INSTALL: "YES"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Texthyper Share App Store"
+  TexthyperSafari:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TexthyperSafari/SafariWebExtensionHandler.swift
+    dependencies:
+      - package: TexthyperKit
+      - sdk: SafariServices.framework
+    postCompileScripts:
+      - name: Copy shared web extension
+        script: exec "$SRCROOT/TexthyperSafari/copy-web-extension.sh"
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.texthyper.app.safari
+        PRODUCT_NAME: TexthyperSafari
+        INFOPLIST_FILE: TexthyperSafari/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        CODE_SIGN_ENTITLEMENTS: TexthyperSafari/TexthyperSafari.entitlements
+        SKIP_INSTALL: "YES"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Texthyper Safari App Store"
+  TexthyperMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: TexthyperMac
+    dependencies:
+      - target: TexthyperSafariMac
+        embed: true
+      - sdk: SafariServices.framework
+    settings:
+      base:
+        # Same bundle id as the iOS app: one App Store record, universal purchase.
+        PRODUCT_BUNDLE_IDENTIFIER: com.texthyper.app
+        PRODUCT_NAME: Texthyper
+        SDKROOT: macosx
+        SUPPORTED_PLATFORMS: macosx
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_CFBundleDisplayName: Texthyper
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Killbridge Ventures Pte. Ltd."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: "NO"
+        CODE_SIGN_ENTITLEMENTS: TexthyperMac/TexthyperMac.entitlements
+        ENABLE_HARDENED_RUNTIME: "YES"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Texthyper Mac App Store"
+  TexthyperSafariMac:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: TexthyperSafari/SafariWebExtensionHandler.swift
+    dependencies:
+      - sdk: SafariServices.framework
+    postCompileScripts:
+      - name: Copy shared web extension
+        script: exec "$SRCROOT/TexthyperSafari/copy-web-extension.sh"
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.texthyper.app.safari
+        PRODUCT_NAME: TexthyperSafari
+        SDKROOT: macosx
+        SUPPORTED_PLATFORMS: macosx
+        INFOPLIST_FILE: TexthyperSafari/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        CODE_SIGN_ENTITLEMENTS: TexthyperSafari/TexthyperSafariMac.entitlements
+        ENABLE_HARDENED_RUNTIME: "YES"
+        SKIP_INSTALL: "YES"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Texthyper Safari Mac App Store"
+  TexthyperTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TexthyperTests
+    dependencies:
+      - target: Texthyper
+      - package: TexthyperKit
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+  TexthyperUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TexthyperUITests
+    dependencies:
+      - target: Texthyper
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: Texthyper
+schemes:
+  Texthyper:
+    build:
+      targets:
+        Texthyper: all
+        TexthyperShare: all
+        TexthyperSafari: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - TexthyperTests
+        - package: TexthyperKit/TexthyperKitTests
+  TexthyperUITests:
+    build:
+      targets:
+        Texthyper: all
+        TexthyperUITests: all
+    test:
+      config: Debug
+      targets:
+        - TexthyperUITests
+    archive:
+      config: Release
+  TexthyperMac:
+    build:
+      targets:
+        TexthyperMac: all
+        TexthyperSafariMac: all
+    run:
+      config: Debug
+    archive:
+      config: Release

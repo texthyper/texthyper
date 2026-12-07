@@ -1,0 +1,51 @@
+<% content_for :title, "API reference" %>
+<% content_for :description, "The Texthyper JSON API: save articles, read them, highlight, organize, search and sync, with tokens you control." %>
+<% content_for :head do %>
+  <meta name="turbo-visit-control" content="reload">
+<% end %>
+
+<%# Scalar draws docs/openapi.yml. Its colors follow the page's, so it
+    turns dark when the page does. %>
+<main class="api-reference min-h-screen">
+  <div id="reference" data-spec="<%= api_v1_openapi_spec_path %>"></div>
+</main>
+
+<style>
+  body.light-mode,
+  body.dark-mode {
+    --scalar-custom-header-height: 4rem;
+    --scalar-background-1: var(--canvas);
+    --scalar-background-2: var(--surface);
+    --scalar-background-3: var(--raised);
+    --scalar-color-1: var(--ink);
+    --scalar-color-2: var(--ink-soft);
+    --scalar-color-3: var(--muted);
+    --scalar-color-accent: var(--accent);
+    --scalar-border-color: var(--line);
+    --scalar-sidebar-background-1: var(--canvas);
+    --scalar-sidebar-color-1: var(--ink);
+    --scalar-sidebar-color-2: var(--ink-soft);
+    --scalar-sidebar-border-color: var(--line);
+    --scalar-sidebar-item-hover-background: var(--hover);
+    --scalar-sidebar-item-active-background: var(--hover);
+    --scalar-sidebar-color-active: var(--ink);
+    --scalar-sidebar-search-background: var(--surface);
+    --scalar-sidebar-search-border-color: var(--line);
+    --scalar-font: "Geist", ui-sans-serif, system-ui, sans-serif;
+  }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.76.4/dist/browser/standalone.min.js" crossorigin="anonymous"></script>
+<script>
+  Scalar.createApiReference("#reference", {
+    url: document.getElementById("reference").dataset.spec,
+    theme: "none",
+    withDefaultFonts: false,
+    hideDarkModeToggle: true,
+    hideClientButton: true,
+    showDeveloperTools: "never",
+    agent: { disabled: true },
+    telemetry: false,
+    defaultHttpClient: { targetKey: "shell", clientKey: "curl" }
+  })
+</script>

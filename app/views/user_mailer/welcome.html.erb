@@ -1,0 +1,8 @@
+<%= render "user_mailer/login", code: @code, url: @url, heading: "Welcome to Texthyper", intro: "Your account is ready. Log in, then save your first article with the + button." do %>
+  <p style="margin: 0 0 8px; font-weight: 600;">Three things worth setting up:</p>
+  <ul style="margin: 0 0 28px; padding-left: 20px; color: #4b4b4b;">
+    <li style="margin: 0 0 6px;"><%= link_to "The browser extension", landing_url(subdomain: false, anchor: "everywhere"), style: "color: #1a1a1a;" %> saves the page you're on with one click.</li>
+    <li style="margin: 0 0 6px;"><%= link_to "Import from Pocket, Instapaper and others", settings_library_url(anchor: "import"), style: "color: #1a1a1a;" %>: drop the export file and Texthyper works out the rest.</li>
+    <li style="margin: 0;"><%= link_to "The iPhone app", iphone_app_url, style: "color: #1a1a1a;" %> saves from the share sheet and reads offline.</li>
+  </ul>
+<% end %>

@@ -1,0 +1,17 @@
+<%# locals: (title:, description:, updated:) %>
+<%# A legal page: the title, a description for search results, when it last
+    changed, and the text set for reading. %>
+<% content_for :title, title %>
+<% content_for :description, description %>
+<main class="mx-auto max-w-2xl px-6 pt-16 pb-24 sm:pt-24">
+  <h1 class="section-title text-balance"><%= title %></h1>
+  <p class="mt-5 text-[16px] font-medium text-ink-soft">Last updated <%= updated %></p>
+  <div class="mt-12 text-[17px] leading-relaxed text-ink text-pretty
+              [&>h2]:mt-16 [&>h2]:mb-4 [&>h2]:text-[1.625rem] [&>h2]:leading-tight [&>h2]:font-semibold [&>h2]:tracking-[-0.035em] [&>h2]:text-ink
+              [&>h3]:mt-8 [&>h3]:mb-2 [&>h3]:text-[18px] [&>h3]:font-semibold [&>h3]:text-ink
+              [&>p]:mt-4 [&>p:first-child]:mt-0 [&>ul]:mt-4 [&>ul]:list-disc [&>ul]:pl-5 [&>ul>li]:mt-2
+              [&_strong]:font-semibold [&_strong]:text-ink
+              [&_a]:text-ink [&_a]:underline [&_a]:decoration-muted/50 [&_a]:underline-offset-2 hover:[&_a]:decoration-current">
+    <%= yield %>
+  </div>
+</main>

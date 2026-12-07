@@ -1,0 +1,29 @@
+<%# The iPhone and iPad app, shown rather than described: simulator screenshots
+    of the app's public-domain screenshot account (ios/scripts/screenshots)
+    in drawn device frames, the dark set when the visitor's system is dark. %>
+<section id="iphone-app" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
+  <div class="max-w-3xl">
+    <h2 class="section-title text-balance">Your reading list, on <%= android_app_url ? "every device" : "iPhone and iPad" %>.</h2>
+    <p class="mt-7 max-w-2xl section-text text-pretty">Every article is stored on the device, so you can read offline. Save from your browser or any other app with the share sheet. Your highlights, notes and place sync with the web.</p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <%= link_to iphone_app_in_store? ? "Download on the App Store" : "Join the TestFlight beta", iphone_app_url, class: "button-primary button-large" %>
+      <% if android_app_url %><%= link_to "Get it on Google Play", android_app_url, class: "button-outline button-large" %><% end %>
+    </div>
+    <p class="mt-5 text-[16px] font-medium text-ink-soft">The iPhone and iPad app needs iOS 26 or iPadOS 26.</p>
+  </div>
+
+  <div class="relative mt-14 pb-[14%] sm:pb-[12%]">
+    <div class="w-[84%] sm:w-[72%] rounded-[2.4%/3.2%] bg-black p-[1%] sm:p-[0.9%] ring-1 ring-line dark:ring-2 dark:ring-white/30 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.35)]">
+      <picture class="block overflow-hidden rounded-[1.4%/1.9%]">
+        <source srcset="<%= image_path "iphone-app/ipad-dark.webp" %>" media="(prefers-color-scheme: dark)">
+        <%= image_tag "iphone-app/ipad-light.webp", alt: "Texthyper on iPad: the sidebar, the list of saved essays and Thoreau's Walking open in the reader with its highlights", width: 1800, height: 1350, loading: "lazy", class: "block w-full h-auto" %>
+      </picture>
+    </div>
+    <div class="absolute right-0 bottom-0 w-[60%] sm:w-[50%] rounded-[5.4%/7.6%] bg-black p-[0.8%] sm:p-[0.7%] ring-1 ring-line dark:ring-2 dark:ring-white/30 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.45)]">
+      <picture class="block overflow-hidden rounded-[4%/5.6%]">
+        <source srcset="<%= image_path "iphone-app/duo-dark.webp" %>" media="(prefers-color-scheme: dark)">
+        <%= image_tag "iphone-app/duo-light.webp", alt: "Texthyper on iPhone Duo, unfolded: the list of saved essays beside Thoreau's Walking in the reader, two passages highlighted", width: 1400, height: 985, loading: "lazy", class: "block w-full h-auto" %>
+      </picture>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,45 @@
+# PostgreSQL. In development, Solid Queue has its own database, as in
+# production, so bin/jobs behaves the same way locally.
+#
+# In a git worktree (../texthyper--<name>) the development, queue and test
+# databases get a __<name> suffix (config/git_worktree.rb), so parallel
+# worktrees never share a database. In the main checkout the suffix is empty.
+<% require_relative "git_worktree" %>
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  primary: &primary_development
+    <<: *default
+    database: texthyper_development<%= GitWorktree.db_suffix %>
+  queue:
+    <<: *primary_development
+    database: texthyper_queue_development<%= GitWorktree.db_suffix %>
+    migrations_paths: db/queue_migrate
+
+# Warning: The database defined as "test" will be erased and
+# re-generated from your development database when you run "rake".
+# Do not set this db to the same as development or production.
+test:
+  <<: *default
+  database: texthyper_test<%= GitWorktree.db_suffix %>
+  # No queue database in test: jobs run through the :test adapter.
+
+production:
+  primary: &primary_production
+    <<: *default
+    url: <%= ENV["DATABASE_URL"] %>
+  cache:
+    <<: *primary_production
+    url: <%= ENV["CACHE_DATABASE_URL"] %>
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production
+    url: <%= ENV["QUEUE_DATABASE_URL"] %>
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *primary_production
+    url: <%= ENV["CABLE_DATABASE_URL"] %>
+    migrations_paths: db/cable_migrate

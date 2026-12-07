@@ -1,0 +1,10 @@
+Log in to Texthyper
+
+Enter this code on the login page: <%= LoginCode.format_display(@code) %>
+
+Or log in with one click:
+<%= @url %>
+
+The code expires in <%= LoginCode::EXPIRATION.inspect %>. If you didn't ask for it, you can ignore this email.
+
+@texthyper.com #<%= @code %>

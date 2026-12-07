@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" <%= appearance_attributes %>>
+  <head>
+    <title><%= [content_for(:title), "Texthyper"].compact.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Texthyper">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= smart_app_banner_tag %>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Geist:wght@400..600&display=swap" rel="stylesheet">
+
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="min-h-screen bg-canvas text-ink font-sans antialiased" <%= appearance_attributes %> data-controller="appearance shortcuts article-actions sidebar palette" data-action="keydown@document->shortcuts#keydown" data-appearance-url-value="<%= settings_appearance_path %>">
+    <%= render "shared/flash" %>
+    <% if content_for?(:full_page) %>
+      <%= yield :full_page %>
+    <% else %>
+      <div class="flex min-h-screen">
+        <%= render "shared/sidebar" %>
+        <main class="flex-1 min-w-0">
+          <%= yield %>
+        </main>
+      </div>
+    <% end %>
+    <%= render "shared/command_palette" %>
+    <%= render "shared/card_dialog" %>
+    <%= render "shared/shortcuts_dialog" %>
+    <%= render "shared/article_dialogs", reload: content_for?(:full_page) %>
+  </body>
+</html>

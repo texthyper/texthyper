@@ -1,0 +1,15 @@
+# Store links and launch settings, in one place. A link that is still
+# empty shows as "coming soon" wherever it appears.
+shared:
+  chrome_web_store_url: https://chromewebstore.google.com/detail/texthyper/oaomlakimoeckgnjnanonhfgacaklkca
+  firefox_addon_url: https://addons.mozilla.org/firefox/addon/texthyper/
+  safari_extension_url: https://apps.apple.com/app/texthyper/id6827296855
+  edge_addon_url:
+  app_store_url: https://apps.apple.com/app/texthyper/id6827296855
+  play_store_url: https://play.google.com/store/apps/details?id=com.texthyper.app
+  raycast_store_url: https://www.raycast.com/marckohlbrugge/texthyper
+  claude_directory_url: https://claude.ai/directory/texthyper
+  chatgpt_plugin_url: https://chatgpt.com/plugins/plugin_asdk_app_6af9dcaa4a188191a0312135b9ae3a9e
+  source_url:
+  testflight_url: https://testflight.apple.com/join/A8gkPXsg
+  founding_limit: 1000

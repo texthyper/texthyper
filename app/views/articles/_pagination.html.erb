@@ -1,0 +1,7 @@
+<div id="pagination" class="py-8 text-center">
+  <% if pagy.next %>
+    <%= link_to "Load more", list.path(self, page: pagy.next, format: :turbo_stream), class: "button-quiet", data: { turbo_stream: true, controller: "load-more", action: "load-more#load" } %>
+  <% elsif pagy.count > pagy.limit %>
+    <p class="font-serif italic text-sm text-muted">That's everything.</p>
+  <% end %>
+</div>

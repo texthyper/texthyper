@@ -1,0 +1,123 @@
+<% signups = User.signups_allowed? %>
+<% cta_path = signups ? signup_url(subdomain: "app") : login_url(subdomain: "app") %>
+<% cta_label = signups ? (User.founding_open? ? "Sign up for free" : "Sign up") : "Log in" %>
+
+<% content_for :band, "#hero" %>
+
+<main>
+  <%# Hero, on a yellow band that runs on behind the top of the product below %>
+  <div id="hero" class="band bg-canvas pb-44">
+    <section class="mx-auto max-w-6xl px-6 pt-20 pb-16 sm:pt-28 sm:pb-20 text-center">
+      <h1 class="mx-auto max-w-5xl display-title text-[4.25rem] sm:text-[6.5rem] lg:text-[8rem]">
+        Build a library of good ideas.
+      </h1>
+      <p class="mx-auto mt-8 max-w-3xl text-[18px] sm:text-[21px] font-medium leading-normal text-ink text-balance">
+        Texthyper is a read-it-later app. Save what you find, highlight the ideas worth keeping, and share them with your AI.
+      </p>
+      <div class="mt-9 flex flex-wrap items-center justify-center gap-3">
+        <% if authenticated? %><%= link_to "Open app", root_url(subdomain: "app"), class: "button-primary button-large" %><% else %><%= link_to cta_label, cta_path, class: "button-signup button-large" %><% end %>
+        <a href="#how" class="button-outline button-large">See how it works <span aria-hidden="true">→</span></a>
+      </div>
+      <%= render "pages/home/founding" %>
+      <a href="#agents" class="mt-14 inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[17px] text-ink">
+        <span class="text-muted">Works with</span>
+        <%= render "pages/home/assistants", class: "justify-center font-semibold" %>
+      </a>
+    </section>
+  </div>
+
+  <%# Product: the list, built from the real row styles %>
+  <section class="relative -mt-44 mx-auto max-w-6xl px-3 sm:px-6">
+    <div class="relative mx-auto max-w-5xl ">
+      <div class="relative overflow-hidden rounded-[1.5rem] bg-canvas ring-[1.5px] ring-ink">
+        <div class="flex">
+          <aside class="hidden sm:flex flex-col w-56 shrink-0 pt-5 pb-3 px-3 border-r border-line">
+            <div class="px-2 pb-4"><%= render "shared/logo_word", text: "text-[15px]" %></div>
+            <% [ [ "home", "Home", "12", true ], [ "heart", "Liked", "4", false ], [ "archive", "Archive", "318", false ], [ "notes", "Notes", "27", false ] ].each do |name, label, count, active| %>
+              <div class="nav-item" <%= "aria-current=page" if active %>>
+                <%= icon name %><span class="flex-1"><%= label %></span><span class="text-[13px] font-medium text-muted tabular-nums"><%= count %></span>
+              </div>
+            <% end %>
+            <div class="nav-label mt-5">Folders</div>
+            <% %w[Essays Research Recipes].each do |f| %>
+              <div class="nav-item"><%= icon "folder" %><%= f %></div>
+            <% end %>
+            <div class="mt-auto flex items-center gap-3 px-2 py-2">
+              <span class="w-8 h-8 rounded-full bg-ink text-canvas text-[13px] font-semibold inline-flex items-center justify-center">M</span>
+              <span class="min-w-0"><span class="block text-[14px]">marc</span><span class="block text-[12px] text-muted">texthyper.com</span></span>
+            </div>
+          </aside>
+          <div class="flex-1 min-w-0 px-5 sm:px-8 pb-10">
+            <div class="flex items-center gap-3 pt-7 pb-3 mb-1">
+              <h2 class="font-serif text-[28px] font-semibold tracking-[-0.025em] flex items-baseline gap-3">Home <span class="text-[15px] font-sans font-medium tracking-normal text-muted tabular-nums">12</span></h2>
+              <span class="ml-auto button-quiet pointer-events-none"><%= icon "search", class: "w-4 h-4" %> Search <kbd class="kbd ml-1">⌘K</kbd></span>
+            </div>
+            <% demo_rows = [
+              [ "S", "standardebooks.org", "Ralph Waldo Emerson", "Self-Reliance", "I read the other day some verses written by an eminent painter which were original and not conventional.", "43 min", "2h ago", 0.35 ],
+              [ "P", "paulgraham.com", nil, "How to Do Great Work", "If you collected lists of techniques for doing great work in a lot of different fields, what would the intersection look like?", "48 min", "Yesterday", nil ],
+              [ "W", "en.wikisource.org", "Virginia Woolf", "Modern Fiction", "In making any survey, even the freest and loosest, of modern fiction it is difficult not to take it for granted that the modern practice of the art is somehow an improvement upon the old.", "24 min", "Mon", 0.8 ]
+            ] %>
+            <% demo_rows.each_with_index do |(initial, site, author, title, excerpt, mins, when_, progress), i| %>
+              <div class="<%= class_names("row", "bg-hover/60" => i == 0) %>" <%= "data-active=true" if i == 0 %>>
+                <div class="flex-1 min-w-0">
+                  <p class="row-meta mb-1.5"><span class="favicon-fallback"><%= initial %></span><span><%= site %></span><% if author %><span class="sep">·</span><span><%= author %></span><% end %></p>
+                  <p class="row-title text-pretty"><%= title %></p>
+                  <p class="row-excerpt mt-1.5"><%= excerpt %></p>
+                  <p class="row-meta mt-2"><span><%= mins %></span><span class="sep">·</span><span><%= when_ %></span>
+                    <% if progress %><span class="sep">·</span><span class="read-progress"><span style="width: <%= (progress * 100).round %>%"></span></span><% end %>
+                    <% if i == 1 %><span class="sep">·</span><%= icon "heart", class: "w-3.5 h-3.5 shrink-0 text-red-500", filled: true %><span class="sep">·</span><span>3 notes</span><% end %>
+                  </p>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+        <div class="pill absolute bottom-5 left-1/2 -translate-x-1/2 pointer-events-none">
+          <% %w[heart tag folder archive].each do |name| %><span class="icon-button"><%= icon name %></span><% end %>
+          <span class="w-px h-5 bg-line mx-1"></span>
+          <span class="icon-button font-serif text-base">Aa</span>
+          <span class="icon-button"><%= icon "notes" %></span>
+          <span class="icon-button"><%= icon "dots" %></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <%# Reader %>
+  <section id="how" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
+    <div class="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16 items-center">
+      <div>
+        <h2 class="section-title text-balance">Develop taste through reading.</h2>
+        <p class="mt-7 section-text text-pretty">AI can do more and more of the work. You still have to know what's worth making, and which of its ideas are any good.</p>
+        <p class="mt-4 section-text text-pretty">Texthyper gives you a clean page to read on. Highlight the ideas that stay with you and write down what you think of them. We keep it all, so you can find it again even if the original site goes away.</p>
+      </div>
+      <figure class="lg:pl-8">
+        <blockquote class="mask-y-from-80% mask-y-to-100% font-serif text-[1.375rem] sm:text-[1.625rem] leading-[1.65] text-ink">of bards and sages. Yet he dismisses without notice his thought, because it is his. <mark class="rounded-[2px] py-[0.08em] box-decoration-clone bg-(--marker) text-inherit">In every work of genius we recognize our own rejected thoughts; they come back to us with a certain alienated majesty.</mark> Great works of art have no more affecting lesson for us than this. They teach us to abide</blockquote>
+        <figcaption class="mt-4 text-[16px] font-medium text-ink-soft">Ralph Waldo Emerson, Self-Reliance</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <%= render "pages/home/agents" %>
+
+  <%= render "pages/home/iphone_app" %>
+
+  <%# Everywhere %>
+  <section id="everywhere" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
+    <h2 class="section-title max-w-3xl text-balance">Save from anywhere.</h2>
+    <%= render "pages/home/browsers" %>
+  </section>
+
+  <%= render "pages/home/import" %>
+
+  <%# Final CTA %>
+  <section class="mx-auto max-w-6xl px-6 pt-32 sm:pt-44 pb-28 sm:pb-36 text-center">
+    <h2 class="display-title text-[4rem] sm:text-[6.5rem]">Start your library.</h2>
+    <div class="mt-10">
+      <% if authenticated? %><%= link_to "Open app", root_url(subdomain: "app"), class: "button-primary button-large" %><% else %><%= link_to cta_label, cta_path, class: "button-signup button-large" %><% end %>
+    </div>
+    <%= render "pages/home/founding" %>
+  </section>
+
+  <%= render "pages/home/why_free" %>
+</main>

@@ -1,0 +1,11 @@
+emerson_management:
+  article: emerson
+  tag: management
+
+emerson_longreads:
+  article: emerson
+  tag: longreads
+
+stevenson_longreads:
+  article: stevenson
+  tag: longreads

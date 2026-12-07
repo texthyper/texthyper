@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Instrument Serif"; src: url(../../Texthyper/Fonts/InstrumentSerif-Regular.ttf); }
+  @font-face { font-family: "Literata"; src: url(../../Texthyper/Fonts/Literata.ttf); }
+  * { margin: 0; box-sizing: border-box; }
+  body { --ink: #111111; --canvas: #ffffff; --marker: #ffde4a; width: var(--w); height: var(--h); position: relative; overflow: hidden; background: var(--canvas); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  body.yellow { --canvas: #ffde4a; }
+  body.black { --canvas: #000000; --ink: #f5f5f5; }
+  h1 { font: 400 var(--size)/0.98 "Instrument Serif"; font-synthesis: none; letter-spacing: -0.025em; white-space: pre-line; text-align: center; }
+  mark { color: inherit; background: var(--marker); border-radius: 2px; }
+
+  /* Screenshots: the headline on top, the device below, nearly as wide as the
+     frame, which cuts off its bottom. */
+  .shot h1 { position: absolute; left: 0; right: 0; top: var(--headline); }
+  .device { position: absolute; background: #000; box-shadow: 0 40px 120px -30px rgb(0 0 0 / 0.45); }
+  body.black .device { box-shadow: 0 0 0 4px #3a3a3c; }
+  .device img { display: block; width: 100%; height: 100%; }
+  .device .screen { width: 100%; height: 100%; overflow: hidden; position: relative; }
+  .iphone { --sw: 1140px; width: calc(var(--sw) + 56px); height: calc(var(--sw) * 2868 / 1320 + 56px); padding: 28px; border-radius: 164px; }
+  .iphone .screen { border-radius: 136px; }
+  .iphone .screen::after { content: ""; position: absolute; top: 1.45%; left: 50%; width: 28.6%; height: 3.85%; transform: translateX(-50%); border-radius: 100px; background: #000; }
+  .duo-outer { --sw: 1180px; width: calc(var(--sw) + 60px); height: calc(var(--sw) * 2034 / 1398 + 60px); padding: 30px; border-radius: 48px 190px 190px 48px; }
+  .duo-outer .screen { border-radius: 22px 160px 160px 22px; }
+  .duo-outer .screen::after { content: ""; position: absolute; left: 86%; top: 4.2%; width: 8%; aspect-ratio: 1; border-radius: 50%; background: #000; }
+  .duo-inner { --sw: 2420px; width: calc(var(--sw) + 64px); height: calc(var(--sw) * 2007 / 2853 + 64px); padding: 32px; border-radius: 150px; }
+  .duo-inner .screen { border-radius: 120px; }
+  .ipad { width: 2360px; height: 1782px; padding: 36px; border-radius: 90px; }
+  .ipad .screen { border-radius: 56px; }
+
+  /* Search results: the headline where Apple keeps art safe, a phone either
+     side of it, cut off by the edges. */
+  .search h1 { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; }
+
+  /* Header: a passage with one line marked, as on the login page. */
+  .passage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font: 400 var(--size)/1.5 "Literata"; font-variation-settings: "opsz" 24; text-align: left; }
+  .passage .dim { opacity: var(--dim, 1); }
+  .fade { position: absolute; inset: 0; background:
+    linear-gradient(to bottom, var(--canvas) 0%, transparent 34%, transparent 66%, var(--canvas) 100%); }
+  .stroke { background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 0 / var(--p, 100%) 100%; border-radius: 2px; }
+</style>
+<body></body>
+<script type="module">
+  const spec = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+  const b = document.body;
+  b.className = spec.theme || "";
+  const set = (k, v) => b.style.setProperty(k, v);
+  set("--w", spec.width + "px"); set("--h", spec.height + "px");
+  const esc = (s) => s.replace(/&/g, "&amp;");
+  const head = (s) => esc(s).replace(/\[(.+?)\]/g, "<mark>$1</mark>");
+  if (spec.kind === "iphone") {
+    set("--size", (spec.size || 196) + "px"); set("--headline", "130px");
+    b.innerHTML = `<div class="shot"><h1>${head(spec.headline)}</h1></div>
+      <div class="device iphone" style="left:${(spec.width - 1196) / 2}px;top:600px"><div class="screen"><img src="${spec.image}"></div></div>`;
+  } else if (spec.kind === "duo-outer" || spec.kind === "duo-inner") {
+    const outer = spec.kind === "duo-outer";
+    set("--size", outer ? "170px" : "200px"); set("--headline", outer ? "90px" : "100px");
+    b.innerHTML = `<div class="shot"><h1>${head(spec.headline)}</h1></div>
+      <div class="device ${spec.kind}" style="left:${(spec.width - (outer ? 1240 : 2484)) / 2}px;top:${outer ? 500 : 390}px"><div class="screen"><img src="${spec.image}"></div></div>`;
+  } else if (spec.kind === "ipad") {
+    set("--size", "200px"); set("--headline", "110px");
+    b.innerHTML = `<div class="shot"><h1>${head(spec.headline)}</h1></div>
+      <div class="device ipad" style="left:${(spec.width - 2360) / 2}px;top:410px"><div class="screen"><img src="${spec.image}"></div></div>`;
+  } else if (spec.kind === "passage") {
+    set("--size", spec.size + "px");
+    // Whole lines, so the mark moves line by line and nothing reflows.
+    const rows = spec.lines.map((line) => {
+      const html = esc(line).replace(/\[(.+?)\]/g, '<span class="stroke">$1</span>');
+      return `<div style="white-space:nowrap">${html.replace(/^(?!<)([^<]+)/, '<span class="dim">$1</span>')}</div>`;
+    }).join("");
+    b.innerHTML = `<div class="passage">${rows}</div><div class="fade"></div>`;
+  }
+  else if (spec.kind === "search") {
+    set("--size", "380px");
+    b.innerHTML = `<div class="search"><h1>${head(spec.headline)}</h1></div>
+      ${spec.images.map((image, i) => `<div class="device iphone" style="top:${i ? 420 : 250}px;left:${i ? spec.width - 780 : -430}px"><div class="screen"><img src="${image}"></div></div>`).join("")}`;
+  }
+  // The video sets how far the marker has been drawn, 0 to 1 over all lines,
+  // and how much of it is still there.
+  window.frame = (drawn, opacity) => {
+    const strokes = [...document.querySelectorAll(".stroke")];
+    const widths = strokes.map((s) => s.offsetWidth);
+    const total = widths.reduce((a, c) => a + c, 0);
+    let left = drawn * total;
+    strokes.forEach((s, i) => {
+      const part = Math.max(0, Math.min(widths[i], left)); left -= part;
+      s.style.backgroundSize = `${part}px 100%`;
+      s.style.backgroundImage = `linear-gradient(rgb(255 222 74 / ${opacity}), rgb(255 222 74 / ${opacity}))`;
+    });
+  };
+  await Promise.all([document.fonts.load('40px "Instrument Serif"'), document.fonts.load('40px "Literata"')]);
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+  window.ready = true;
+</script>

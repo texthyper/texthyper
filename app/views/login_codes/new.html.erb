@@ -1,0 +1,55 @@
+<% content_for :title, "Check your email" %>
+<% content_for :beside, render("sessions/passage") %>
+<%# Read here and removed, so the layout doesn't also show it as a notice. %>
+<% resent = flash[:code_resent] %>
+<% flash.delete(:code_resent) %>
+
+<h1 class="display-title text-[3.5rem] sm:text-[4.25rem]">Check your email</h1>
+<p class="mt-5 mb-7 text-[17px] font-medium leading-normal text-ink-soft text-pretty"><%= resent ? "We sent a new code to" : "Enter the code we sent to" %> <span class="text-ink"><%= @email_address %></span>.</p>
+
+<%= form_with url: login_code_path, class: "space-y-3", data: { controller: "login-code", login_code_length_value: LoginCode::LENGTH } do |form| %>
+  <%# One real input over six drawn boxes, so autofill, paste and screen
+      readers all see a single field (login_code_controller). No maxlength:
+      the email shows "123-456", which must paste whole. %>
+  <div class="relative w-full">
+    <div class="flex items-center gap-2.5" aria-hidden="true">
+      <% half = LoginCode::LENGTH / 2 %>
+      <% [ 0...half, half...LoginCode::LENGTH ].each_with_index do |range, group| %>
+        <div class="flex flex-1 overflow-hidden rounded-xl bg-canvas ring-1 ring-line">
+          <% range.each do %>
+            <div data-login-code-target="slot" class="code-slot"></div>
+          <% end %>
+        </div>
+        <%= tag.span("–", class: "select-none text-muted") if group.zero? %>
+      <% end %>
+    </div>
+
+    <%= form.text_field :code, required: true, autofocus: true, autocomplete: "one-time-code", inputmode: "numeric",
+          pattern: "\\d{#{half}}[- ]?\\d{#{LoginCode::LENGTH - half}}", spellcheck: false, autocapitalize: "off",
+          aria: { label: "Six-digit login code" },
+          data: {
+            action: "input->login-code#update keyup->login-code#syncCaret click->login-code#syncCaret focus->login-code#syncCaret blur->login-code#syncCaret select->login-code#syncCaret",
+            login_code_target: "input"
+          },
+          class: "absolute inset-0 z-10 m-0 size-full cursor-text appearance-none border-0 bg-transparent p-0 text-center text-2xl font-medium text-ink shadow-none outline-hidden ring-0 focus:ring-0" %>
+  </div>
+
+  <% if @alert %>
+    <p class="text-[15px] font-medium text-red-600" id="alert"><%= @alert %></p>
+  <% end %>
+
+  <%= form.submit "Log in", class: "button-signup button-large w-full" %>
+<% end %>
+
+<div class="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[15px] font-medium text-ink-soft">
+  <%# Posts the address again, as the first form did: the same rate limits
+      and human check, and a new code that replaces the old one. %>
+  <%= form_with url: login_path, data: { controller: "cooldown", cooldown_seconds_value: 30, cooldown_text_value: "Send a new code" } do %>
+    <%= hidden_field_tag :email_address, @email_address, id: nil %>
+    <%= human_verification_tag "sign_in", invisible: true, class: "absolute size-0 overflow-hidden" %>
+    <button type="submit" data-cooldown-target="button" class="hover:underline text-ink cursor-pointer disabled:no-underline disabled:text-muted disabled:cursor-default">
+      <span data-cooldown-target="label">Send a new code</span>
+    </button>
+  <% end %>
+  <%= link_to "Use another email", login_path, class: "hover:underline" %>
+</div>

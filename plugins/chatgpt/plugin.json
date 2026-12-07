@@ -1,0 +1,96 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "texthyper",
+  "version": "1.0.1",
+  "description": "Read, search and add to your Texthyper read-it-later library: saved articles, highlights and notes.",
+  "author": {
+    "name": "Marc Köhlbrugge",
+    "email": "hello@texthyper.com",
+    "url": "https://texthyper.com"
+  },
+  "homepage": "https://texthyper.com/mcp",
+  "keywords": ["read-it-later", "articles", "highlights", "reading"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "interface": {
+        "displayName": "Texthyper",
+        "shortDescription": "Your read-it-later library",
+        "longDescription": "Texthyper is a read-it-later app: it keeps the articles you save from the web as clean text, with your highlights and notes.\n\nConnect it to ask about what you saved. List your reading list, search everything you saved by topic, title or author, and have an article read, summarized or compared with others. Review the passages you highlighted, across your library or in one article. Save a link for later, with a folder and tags, and highlight a passage with a note.\n\nNothing can be deleted or archived from here, and the connection only reaches your own library. You need a Texthyper account, which you can create at texthyper.com.",
+        "developerName": "Marc Köhlbrugge",
+        "category": "Productivity",
+        "capabilities": [
+          "List your reading list by state, folder or tag",
+          "Search the full text of everything you saved",
+          "Read and summarize saved articles",
+          "Review your highlights and notes",
+          "Save links and highlight passages"
+        ],
+        "websiteURL": "https://texthyper.com",
+        "supportURL": "https://texthyper.com/help",
+        "privacyPolicyURL": "https://texthyper.com/privacy",
+        "termsOfServiceURL": "https://texthyper.com/terms",
+        "defaultPrompt": [
+          "What's in my Texthyper reading list?",
+          "Search my Texthyper library for articles about writing",
+          "What did I highlight in Texthyper recently?"
+        ],
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List the unread reading list",
+              "prompt": "What's in my Texthyper reading list?",
+              "tools_triggered": "list_articles",
+              "expected_behavior": "Calls list_articles with the default state and lists the unread articles in the demo account, newest first, including \"How to Do Great Work\", \"The Joel Test: 12 Steps to Better Code\" and \"Spaced Repetition for Efficient Learning\", each linked to its page in Texthyper."
+            },
+            {
+              "description": "Find an article by topic and summarize it",
+              "prompt": "Find the article about spaced repetition in my Texthyper library and summarize it in three bullet points.",
+              "tools_triggered": "search, read_article",
+              "expected_behavior": "Calls search with a query like \"spaced repetition\", finds \"Spaced Repetition for Efficient Learning\", calls read_article with its id and answers with a three-point summary based on the article's text."
+            },
+            {
+              "description": "Review the user's highlights",
+              "prompt": "What have I highlighted in Texthyper?",
+              "tools_triggered": "list_highlights",
+              "expected_behavior": "Calls list_highlights without an article_id and shows the highlighted passages in the demo account with the title of the article each one is from."
+            },
+            {
+              "description": "Save a link with a tag",
+              "prompt": "Save https://paulgraham.com/hwh.html to Texthyper and tag it essays.",
+              "tools_triggered": "save_article",
+              "expected_behavior": "Calls save_article with the URL and tags [\"essays\"], then confirms the article was saved (or that it was in the library already) and links it in Texthyper."
+            },
+            {
+              "description": "Highlight a passage in a saved article",
+              "prompt": "Read \"The Joel Test: 12 Steps to Better Code\" in my Texthyper library and highlight the sentence that best sums it up, with the note \"key point\".",
+              "tools_triggered": "search, read_article, create_highlight",
+              "expected_behavior": "Finds the article with search or list_articles, calls read_article, then calls create_highlight with one sentence quoted exactly from the text and the comment \"key point\", and tells the user which sentence it highlighted."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unrelated request. Texthyper should not be called; ChatGPT answers on its own.",
+              "prompt": "What's a good recipe for banana bread?"
+            },
+            {
+              "description": "Deleting is not something the plugin can do. ChatGPT should not call a write tool; it should say that articles can't be deleted or archived from here and point the user to the Texthyper app.",
+              "prompt": "Delete every article in my Texthyper library."
+            },
+            {
+              "description": "A general web question that isn't about the user's saved articles. Texthyper should not be called.",
+              "prompt": "What are today's top technology news stories?"
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First release: list, search and read your saved articles, review your highlights, save links and highlight passages."
+      }
+    }
+  }
+}

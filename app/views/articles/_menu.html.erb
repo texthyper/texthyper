@@ -1,0 +1,35 @@
+<div id="<%= id %>" popover class="menu w-56" data-controller="popover">
+  <% if article.liked? %>
+    <%= button_to article_like_path(article), method: :delete, class: "menu-item justify-between", form_class: "contents", data: { key: "l" } do %><span class="flex items-center gap-2.5"><%= icon "heart", filled: true, class: "w-4 h-4 text-red-500" %> Unlike</span><kbd class="kbd">l</kbd><% end %>
+  <% else %>
+    <%= button_to article_like_path(article), method: :post, class: "menu-item justify-between", form_class: "contents", data: { key: "l" } do %><span class="flex items-center gap-2.5"><%= icon "heart" %> Like</span><kbd class="kbd">l</kbd><% end %>
+  <% end %>
+  <button type="button" class="menu-item justify-between" data-key="t" data-action="article-actions#tag" data-article-actions-url-param="<%= article_tags_path(article) %>" data-article-actions-tags-param="<%= article.tags.map { |t| { id: t.id, name: t.name, url: article_tag_path(article, t) } }.to_json %>">
+    <span class="flex items-center gap-2.5"><%= icon "tag" %> Tags</span><kbd class="kbd">t</kbd>
+  </button>
+  <button type="button" class="menu-item justify-between" data-key="m" data-action="article-actions#move" data-article-actions-url-param="<%= article_move_path(article) %>" data-article-actions-folder-param="<%= article.folder_id %>">
+    <span class="flex items-center gap-2.5"><%= icon "folder" %> Move to folder</span><kbd class="kbd">m</kbd>
+  </button>
+  <% if article.archived? %>
+    <%= button_to article_archival_path(article), method: :delete, class: "menu-item justify-between", form_class: "contents", data: { key: "a" } do %><span class="flex items-center gap-2.5"><%= icon "inbox" %> Move to Home</span><kbd class="kbd">a</kbd><% end %>
+  <% else %>
+    <%= button_to article_archival_path(article), method: :post, class: "menu-item justify-between", form_class: "contents", data: { key: "a" } do %><span class="flex items-center gap-2.5"><%= icon "archive" %> Archive</span><kbd class="kbd">a</kbd><% end %>
+  <% end %>
+  <div class="menu-divider"></div>
+  <button type="button" class="menu-item justify-between" data-key="e" data-action="article-actions#edit" data-article-actions-url-param="<%= article_path(article) %>" data-article-actions-title-param="<%= article.title %>" data-article-actions-link-param="<%= article.url %>" data-article-actions-excerpt-param="<%= article.excerpt %>">
+    <span class="flex items-center gap-2.5"><%= icon "pencil" %> Edit</span><kbd class="kbd">e</kbd>
+  </button>
+  <a href="<%= article.url %>" class="menu-item" target="_blank" rel="noopener"><%= icon "external" %> Open original</a>
+  <% if article.ready? %>
+    <%= link_to article_path(article, format: :epub), class: "menu-item", data: { turbo: false } do %><%= icon "download" %> Download EPUB<% end %>
+    <% if article.highlights_count.positive? %>
+      <button type="button" class="menu-item" data-controller="copy" data-action="copy#copyFrom" data-copy-url-param="<%= article_path(article, format: :md) %>"><%= icon "copy" %> Copy highlights as Markdown</button>
+    <% end %>
+  <% end %>
+  <% if article.failed? || article.pending? %>
+    <%= button_to article_retry_path(article), method: :post, class: "menu-item", form_class: "contents" do %><%= icon "refresh" %> Retry extraction<% end %>
+  <% end %>
+  <button type="button" class="menu-item" data-action="article-actions#report" data-article-actions-url-param="<%= article_reports_path(article) %>"><%= icon "flag" %> Report a problem</button>
+  <div class="menu-divider"></div>
+  <%= button_to article_path(article), method: :delete, class: "menu-item justify-between text-red-600", form_class: "contents", data: { key: "d", turbo_confirm: "Delete #{article.display_title.truncate(60)}?" } do %><span class="flex items-center gap-2.5"><%= icon "trash" %> Delete</span><kbd class="kbd">d</kbd><% end %>
+</div>

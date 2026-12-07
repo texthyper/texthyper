@@ -1,0 +1,10 @@
+<% config = JSON.pretty_generate(mcpServers: { texthyper: { url: mcp_url(subdomain: "app"), headers: { Authorization: "Bearer #{token || "th_YOUR_TOKEN"}" } } }) %>
+<div id="mcp" class="mt-6 text-sm" data-controller="copy">
+  <h3 class="font-medium">ChatGPT, Claude, Cursor and other AI assistants</h3>
+  <p class="mt-1 text-muted">An assistant that speaks MCP can list, search and read your library, save links and highlight passages. Connect from the directory in <%= link_to "ChatGPT", Rails.configuration.texthyper.chatgpt_plugin_url, class: "underline hover:text-ink" %> or <%= link_to "Claude", Rails.configuration.texthyper.claude_directory_url, class: "underline hover:text-ink" %>, or by hand: add <code class="text-xs"><%= mcp_url(subdomain: "app") %></code> as a custom MCP server or connector and log in; no token needed. For Cursor and other clients configured with a file, create a token for it, then add the server to its MCP config (in Cursor, <code class="text-xs">~/.cursor/mcp.json</code>):</p>
+  <pre class="mt-3 rounded-lg border border-line px-4 py-3 font-mono text-xs overflow-x-auto"><%= config %></pre>
+  <div class="mt-3 flex items-center gap-3">
+    <button type="button" class="button-secondary shrink-0" data-action="copy#copy" data-copy-text-param="<%= config %>">Copy config</button>
+    <span class="text-xs text-muted">ChatGPT, Claude, Claude Code, Codex and others: <%= link_to "setup for each", mcp_docs_url(subdomain: false), class: "underline hover:text-ink" %>.</span>
+  </div>
+</div>

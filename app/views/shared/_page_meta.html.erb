@@ -1,0 +1,24 @@
+<%# Title, description and the link card (Open Graph, X) for the apex
+    pages. A page sets content_for :title and :description and the card
+    follows; without them it describes the homepage. A page with its own
+    image sets content_for :og_image (a file in public/) and :og_image_alt.
+    The images are drawn from script/og_image*.html. %>
+<% title = content_for?(:title) ? "#{yield :title} · Texthyper" : "Texthyper · Build a library of good ideas" %>
+<% description = content_for?(:description) ? yield(:description) : "Build a library of good ideas. Texthyper is a read-it-later app: save essays and articles, highlight the ideas you want to keep, and share them with Claude, ChatGPT and Cursor." %>
+<% url = "#{request.base_url}#{request.path}" %>
+<% image = content_for?(:og_image) ? yield(:og_image) : "og-image-yellow.png" %>
+<% image_alt = content_for?(:og_image_alt) ? yield(:og_image_alt) : "Texthyper: Build a library of good ideas. Below it, a page in the reader with one sentence highlighted." %>
+<title><%= title %></title>
+<%= tag.meta name: "description", content: description %>
+<%= tag.link rel: "canonical", href: url %>
+<%= tag.meta property: "og:site_name", content: "Texthyper" %>
+<%= tag.meta property: "og:type", content: "website" %>
+<%= tag.meta property: "og:url", content: url %>
+<%= tag.meta property: "og:title", content: title %>
+<%= tag.meta property: "og:description", content: description %>
+<%= tag.meta property: "og:image", content: "#{request.base_url}/#{image}" %>
+<%= tag.meta property: "og:image:width", content: 2400 %>
+<%= tag.meta property: "og:image:height", content: 1260 %>
+<%= tag.meta property: "og:image:alt", content: image_alt %>
+<%= tag.meta name: "twitter:card", content: "summary_large_image" %>
+<%= tag.meta name: "twitter:creator", content: "@marckohlbrugge" %>

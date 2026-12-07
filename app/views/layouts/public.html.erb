@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-auto-dark="true" data-public>
+  <head>
+    <title><%= [content_for(:title), "Texthyper"].compact.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= smart_app_banner_tag %>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400&family=Geist:wght@400..600&family=Instrument+Serif&display=swap" rel="stylesheet">
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+    <%= yield :head %>
+  </head>
+
+  <body class="min-h-screen bg-canvas text-ink font-sans antialiased" data-theme="light" data-auto-dark="true" data-public>
+    <%# The login pages set :beside and fill the window with it; the others are
+        a card on its own. %>
+    <% beside = content_for?(:beside) %>
+    <main class="<%= class_names("min-h-screen", beside ? "grid lg:grid-cols-2" : "flex flex-col items-center justify-center px-5 py-12") %>">
+      <div class="<%= beside ? "flex flex-col px-6 pt-8 pb-14 sm:px-12 sm:pt-10 lg:min-h-screen" : "contents" %>">
+        <%= link_to landing_url(subdomain: false), class: class_names("flex", beside ? "self-start" : "mb-10") do %><%= render "shared/logo_word", text: "text-[26px]" %><% end %>
+        <div class="<%= beside ? "m-auto w-full max-w-[25rem] pt-14 lg:pt-10" : "w-full max-w-md panel p-7 sm:p-10" %>">
+          <% if alert = flash[:alert] %>
+            <p class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" id="alert"><%= alert %></p>
+          <% end %>
+          <% if notice = flash[:notice] %>
+            <p class="mb-4 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700" id="notice"><%= notice %></p>
+          <% end %>
+          <%= yield %>
+        </div>
+      </div>
+      <% if beside %>
+        <aside class="h-[34rem] border-t-[1.5px] border-ink lg:sticky lg:top-0 lg:h-screen lg:border-t-0 lg:border-l-[1.5px]"><%= yield :beside %></aside>
+      <% end %>
+    </main>
+  </body>
+</html>

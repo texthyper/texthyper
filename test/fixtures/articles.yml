@@ -1,0 +1,91 @@
+<% content = '<p>I read the other day some verses written by an eminent painter which were original and not conventional.</p><p>The soul always hears an admonition in such lines, let the subject be what it may.</p><p>The sentiment they instil is of more value than any thought they may contain.</p>' %>
+
+emerson:
+  user: marc
+  url: https://standardebooks.org/ebooks/ralph-waldo-emerson/essays/text/self-reliance
+  title: Self-Reliance (From Essays, First Series)
+  author: Ralph Waldo Emerson
+  site_name: standardebooks.org
+  domain: standardebooks.org
+  published_at: <%= 10.years.ago.iso8601 %>
+  saved_at: <%= 2.days.ago.iso8601 %>
+  excerpt: I read the other day some verses written by an eminent painter which were original and not conventional.
+  word_count: 11000
+  status: ready
+  content_html: <%= content.to_json %>
+  content_version: <%= Digest::SHA256.hexdigest(content) %>
+  content_text: I read the other day some verses written by an eminent painter which were original and not conventional. The soul always hears an admonition in such lines, let the subject be what it may. The sentiment they instil is of more value than any thought they may contain.
+  progress_fraction: 0.4
+  progress_position: 120
+  progress_updated_at: <%= 1.day.ago.iso8601 %>
+  highlights_count: 2
+  revision: 10
+
+stevenson:
+  user: marc
+  url: https://www.gutenberg.org/ebooks/386
+  title: An Apology for Idlers
+  author: Robert Louis Stevenson
+  site_name: Project Gutenberg
+  domain: gutenberg.org
+  saved_at: <%= 1.day.ago.iso8601 %>
+  excerpt: Extreme busyness, whether at school or college, kirk or market, is a symptom of deficient vitality; and a faculty for idleness implies a catholic appetite and a strong sense of personal identity.
+  word_count: 9000
+  status: ready
+  content_html: "<p>Extreme busyness, whether at school or college, kirk or market, is a symptom of deficient vitality; and a faculty for idleness implies a catholic appetite and a strong sense of personal identity.</p>"
+  content_version: v-stevenson
+  content_text: Extreme busyness, whether at school or college, kirk or market, is a symptom of deficient vitality; and a faculty for idleness implies a catholic appetite and a strong sense of personal identity.
+  liked: true
+  liked_at: <%= 1.day.ago.iso8601 %>
+  folder: startups
+  revision: 11
+
+archived:
+  user: marc
+  url: https://en.wikisource.org/wiki/The_Essays_of_Francis_Bacon/L_Of_Studies
+  title: Of Studies
+  domain: en.wikisource.org
+  site_name: en.wikisource.org
+  saved_at: <%= 30.days.ago.iso8601 %>
+  word_count: 3500
+  status: ready
+  content_html: "<p>Studies serve for delight, for ornament, and for ability. Their chief use for delight, is in privateness and retiring; for ornament, is in discourse; and for ability, is in the judgment and disposition of business.</p>"
+  content_version: v-bacon
+  content_text: Studies serve for delight, for ornament, and for ability. Their chief use for delight, is in privateness and retiring; for ornament, is in discourse; and for ability, is in the judgment and disposition of business.
+  archived: true
+  archived_at: <%= 20.days.ago.iso8601 %>
+  liked: true
+  liked_at: <%= 20.days.ago.iso8601 %>
+  revision: 12
+
+pending:
+  user: marc
+  url: https://example.com/pending
+  title: ""
+  domain: example.com
+  saved_at: <%= 1.hour.ago.iso8601 %>
+  status: pending
+  revision: 13
+
+failed:
+  user: marc
+  url: https://example.com/gone
+  title: ""
+  domain: example.com
+  saved_at: <%= 3.hours.ago.iso8601 %>
+  status: failed
+  error_message: The page was not found (404)
+  revision: 14
+
+others_article:
+  user: other
+  url: https://example.com/secret
+  title: Not yours
+  domain: example.com
+  saved_at: <%= 1.day.ago.iso8601 %>
+  status: ready
+  content_html: "<p>Secret content</p>"
+  content_version: v-secret
+  content_text: Secret content
+  highlights_count: 1
+  revision: 15

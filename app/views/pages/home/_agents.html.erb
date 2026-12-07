@@ -1,0 +1,26 @@
+<%# What sets it apart: what you choose to read and mark is what your AI
+    assistant gets to think with. The answer in the mock quotes a demo article
+    above, word for word. %>
+<section id="agents" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
+  <div class="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16 items-center">
+    <div>
+      <h2 class="section-title text-balance">Share your ideas with your AI.</h2>
+      <p class="mt-7 section-text text-pretty">Connect Claude or ChatGPT and it can search your library, read any article and see what you highlighted. When you're working on something, it can bring up ideas you already decided were good.</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <%= link_to Rails.configuration.texthyper.claude_directory_url, class: "button-outline button-large gap-2 px-3.5 text-[15px] sm:gap-2.5 sm:px-6 sm:text-[18px]" do %><%= assistant_mark "Claude" %>Add to Claude<% end %>
+        <%= link_to Rails.configuration.texthyper.chatgpt_plugin_url, class: "button-outline button-large gap-2 px-3.5 text-[15px] sm:gap-2.5 sm:px-6 sm:text-[18px]" do %><%= assistant_mark "ChatGPT" %>Add to ChatGPT<% end %>
+      </div>
+      <p class="mt-5 text-[16px] font-medium text-ink-soft">Also for <%= link_to "Cursor and other MCP clients", mcp_docs_path, class: "text-ink underline underline-offset-4" %>, and there's <%= link_to "an API", api_docs_path, class: "text-ink underline underline-offset-4" %>.</p>
+    </div>
+    <div class="space-y-5 lg:pl-8 text-[17px] sm:text-[19px] font-medium leading-snug">
+      <p class="ml-auto w-fit max-w-[18rem] rounded-[1.5rem] rounded-br-md bg-ink px-6 py-4 text-canvas">What should I work on?</p>
+      <div class="flex items-end gap-3 mr-4 sm:mr-20">
+        <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#d97757] text-white"><%= assistant_mark "Claude", class: "size-5" %></span>
+        <div class="rounded-[1.5rem] rounded-bl-md px-6 py-5 ring-[1.5px] ring-inset ring-ink">
+          <p class="text-balance">You highlighted this in How to Do Great Work, by Paul Graham:</p>
+          <p class="mt-4 font-serif font-normal text-[1.25rem] sm:text-[1.375rem] leading-[1.65]"><mark class="rounded-[2px] py-[0.08em] box-decoration-clone bg-(--marker) text-inherit">The way to figure out what to work on is by working. If you're not sure what to work on, guess.</mark></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

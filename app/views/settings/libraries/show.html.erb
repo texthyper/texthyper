@@ -1,0 +1,103 @@
+<% content_for :title, "Library" %>
+<div class="max-w-2xl mx-auto px-4 sm:px-8 pb-24">
+  <%= render "shared/header", title: "Library" %>
+
+  <div class="space-y-12 pt-4">
+    <section id="import" class="settings-section">
+      <h2 class="text-[19px] font-semibold tracking-[-0.02em] mb-1">Import</h2>
+      <p class="text-[15px] text-muted mb-4">Bring your library from another app. Pages you already saved are skipped; their highlights are still merged in, and pages that couldn't be saved get the text the file has for them. Everything new is extracted and archived in the background.</p>
+
+      <%= form_with url: settings_imports_path, multipart: true, class: "space-y-3", data: { turbo: false } do |form| %>
+        <div class="grid sm:grid-cols-[1fr_auto] gap-3">
+          <%= form.file_field :file, required: true, accept: ".csv,.json,.html,.htm,.zip,.txt,.md,text/csv,application/json,text/html,application/zip,text/plain,text/markdown", class: "field file:mr-3 file:rounded-full file:border-0 file:bg-hover file:px-3 file:py-1 file:text-xs file:font-medium" %>
+          <%= form.select :source, [ [ "Let Texthyper work it out", "auto" ] ] + Import::SOURCES.map { |key, label| [ label, key ] }, {}, class: "field sm:w-72" %>
+        </div>
+        <%= form.submit "Import", class: "button-secondary", disabled: @busy %>
+      <% end %>
+
+      <%= turbo_frame_tag "imports" do %>
+        <% if @imports.any? { |import| !import.finished? } %><div data-controller="refresh"></div><% end %>
+        <% if @imports.any? %>
+          <ul class="mt-6 space-y-2">
+            <% @imports.each do |import| %>
+              <li class="rounded-2xl bg-surface px-4 py-3 text-sm">
+                <div class="flex items-center gap-3">
+                  <% if import.done? %>
+                    <%= icon "check", class: "w-4 h-4 text-accent shrink-0" %>
+                  <% elsif import.failed? %>
+                    <%= icon "warning", class: "w-4 h-4 text-red-600 shrink-0" %>
+                  <% else %>
+                    <%= icon "refresh", class: "w-4 h-4 text-muted shrink-0 animate-spin" %>
+                  <% end %>
+                  <div class="flex-1 min-w-0">
+                    <div class="truncate"><%= import.filename.presence || "Upload" %> <span class="text-muted">· <%= import.source == "auto" ? "detecting" : import.source_name %></span></div>
+                    <div class="text-xs text-muted">
+                      <% if import.done? %>
+                        <%= pluralize(import.articles_count, "article") %> added<% if import.skipped_count.positive? %>, <%= import.skipped_count %> already saved<% end %><% if import.highlights_count.positive? %>, <%= pluralize(import.highlights_count, "highlight") %><% end %><% if import.report["restored"].to_i.positive? %>, text for <%= import.report["restored"] %> that couldn't be saved<% end %> · <%= time_ago(import.updated_at) %>
+                      <% elsif import.failed? %>
+                        <%= import.error_message %>
+                      <% else %>
+                        Importing…
+                      <% end %>
+                    </div>
+                  </div>
+                  <% if import.finished? %>
+                    <%= button_to settings_import_path(import), method: :delete, class: "icon-button shrink-0", form_class: "contents", data: { turbo_frame: "_top" }, "aria-label": "Dismiss" do %><%= icon "x" %><% end %>
+                  <% end %>
+                </div>
+                <% unmatched = import.report["unmatched"].to_a; errors = import.report["errors"].to_a %>
+                <% if unmatched.any? || errors.any? %>
+                  <details class="mt-2 text-xs text-muted">
+                    <summary class="cursor-pointer"><%= [ (pluralize(unmatched.size, "highlight") + " did not match an article" if unmatched.any?), (pluralize(errors.size, "row") + " could not be saved" if errors.any?) ].compact.join(", ") %></summary>
+                    <ul class="mt-2 space-y-1">
+                      <% unmatched.first(20).each do |item| %><li>“<%= item["text"].to_s.truncate(120) %>” <span class="opacity-70">from <%= item["title"] %></span></li><% end %>
+                      <% errors.first(20).each do |item| %><li><%= item["url"] %>: <%= item["message"] %></li><% end %>
+                    </ul>
+                  </details>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      <% end %>
+
+      <details class="mt-6 text-sm" <%= "open" if @imports.none? %>>
+        <summary class="cursor-pointer text-muted hover:text-ink">Where to find your export in each app</summary>
+        <%= render "shared/import_guide", class: "mt-3 space-y-2" %>
+      </details>
+    </section>
+
+    <section id="export" class="settings-section">
+      <h2 class="text-[19px] font-semibold tracking-[-0.02em] mb-1">Export</h2>
+      <p class="text-[15px] text-muted mb-4">Everything you have saved, in formats other apps read: a Pocket-style CSV, a Readwise highlights CSV, Markdown notes, a bookmarks file, and the archived articles as HTML. Nothing in it depends on Texthyper staying up.</p>
+
+      <%= turbo_frame_tag "export_status" do %>
+        <% if @export %>
+          <% if !@export.finished? %><div data-controller="refresh"></div><% end %>
+          <div class="rounded-2xl bg-surface px-4 py-3 text-sm mb-4 flex items-center gap-3">
+            <% if @export.done? %>
+              <%= icon "check", class: "w-4 h-4 text-accent shrink-0" %>
+              <div class="flex-1 min-w-0">
+                <div><%= pluralize(@export.articles_count, "article") %>, <%= pluralize(@export.highlights_count, "highlight") %><% if @export.file.attached? %> · <%= number_to_human_size(@export.file.byte_size) %><% end %></div>
+                <div class="text-xs text-muted">Built <%= time_ago(@export.updated_at) %>. Exports are kept until you make a new one.</div>
+              </div>
+              <%= link_to "Download", settings_export_path(@export), class: "button-primary shrink-0", data: { turbo: false } %>
+              <%= button_to "Delete", settings_export_path(@export), method: :delete, class: "button-quiet shrink-0", form_class: "contents", data: { turbo_frame: "_top" } %>
+            <% elsif @export.failed? %>
+              <%= icon "warning", class: "w-4 h-4 text-red-600 shrink-0" %>
+              <div class="flex-1">Export failed: <%= @export.error_message %></div>
+            <% else %>
+              <%= icon "refresh", class: "w-4 h-4 text-muted shrink-0 animate-spin" %>
+              <div class="flex-1">Preparing your export<%= "…" %></div>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= form_with url: settings_exports_path, class: "flex flex-wrap items-center gap-4", data: { turbo: false } do |form| %>
+        <label class="flex items-center gap-2 text-[15px]"><%= form.hidden_field :with_images, value: 0 %><%= form.check_box :with_images, { checked: true, class: "accent-ink" }, "1", nil %> Include archived images</label>
+        <%= form.submit @export ? "Export again" : "Export library", class: "button-secondary", disabled: @busy %>
+      <% end %>
+    </section>
+  </div>
+</div>

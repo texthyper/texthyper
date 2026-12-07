@@ -1,0 +1,7 @@
+<h1 style="margin: 0 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em;">Delete your Texthyper account</h1>
+<p style="margin: 0 0 12px;">Enter this code in the app to delete your account and everything in it:</p>
+<p style="margin: 0 0 24px; font-size: 32px; font-weight: 600; letter-spacing: 0.12em; font-variant-numeric: tabular-nums;"><%= LoginCode.format_display(@code) %></p>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #7a7a7a;">The code expires in <%= LoginCode::EXPIRATION.inspect %>. If you didn't ask for it, don't share it with anyone. Someone may have access to one of your devices: revoke any you don't recognize in <%= link_to "Settings → API tokens", settings_root_url(subdomain: "app", anchor: "api_tokens"), style: "color: #7a7a7a;" %>.</p>
+<%# Tells Apple Mail which site the code is for, so one-time-code autofill
+    offers it. Hidden; must stay the last line. %>
+<div style="display: none;">@texthyper.com #<%= @code %></div>

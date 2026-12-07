@@ -1,0 +1,14 @@
+management:
+  user: marc
+  name: management
+  revision: 4
+
+longreads:
+  user: marc
+  name: longreads
+  revision: 5
+
+others_tag:
+  user: other
+  name: secret
+  revision: 6

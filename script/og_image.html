@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- The 1200×630 share image (public/og-image-yellow.png, drawn at 2x): the
+     homepage's yellow band, with its headline, and the reader coming up from
+     below. Built from the app's own CSS. X puts the title over the bottom
+     70px. To redraw it after a copy or design
+     change:
+
+       bin/rails tailwindcss:build
+       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+         --hide-scrollbars --force-device-scale-factor=2 --window-size=1200,630 \
+         --blink-settings=preferredColorScheme=1 --virtual-time-budget=5000 \
+         --screenshot=public/og-image-yellow.png script/og_image.html
+
+     The band is yellow in light mode only, hence preferredColorScheme.
+     Platforms cache the image for weeks; rename the file when it changes. -->
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8">
+    <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Geist:wght@400..700&family=Instrument+Serif&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../app/assets/builds/tailwind.css">
+  </head>
+
+  <body class="band bg-canvas text-ink font-sans antialiased" style="width: 1200px; height: 630px; overflow: hidden; margin: 0">
+    <div class="relative text-center" style="width: 1200px; height: 630px">
+      <div class="absolute" style="left: 0; right: 0; top: 44px"><span class="logo-word" style="font-size: 34px">
+          <svg viewBox="12 278 1000 312" preserveAspectRatio="none" aria-hidden="true">
+            <g transform="translate(0,1024) scale(1,-1)"><path d="M829 745 c-22 -1 -703 -58 -708 -59 -32 -5 -61 -23 -75 -44 -2 -3 -5 -6 -6 -7 -4 -2 -19 -12 -23 -16 l-5 -4 0 -55 0 -56 10 -7 c5 -4 12 -8 15 -10 4 -2 6 -5 8 -7 3 -6 16 -19 26 -26 23 -16 46 -22 74 -18 38 6 44 7 64 8 14 0 25 0 42 -1 25 -3 58 -2 83 0 10 1 33 2 64 3 47 1 171 7 191 9 5 1 19 2 30 4 11 2 29 4 42 6 12 1 29 3 39 4 25 4 32 5 58 7 30 3 42 4 65 9 35 8 40 8 72 8 27 1 29 1 36 3 19 6 38 21 48 37 2 3 4 5 4 5 1 0 19 12 24 16 l5 4 0 55 0 56 -3 2 c-4 4 -17 13 -23 17 -3 1 -6 4 -7 7 -5 7 -19 20 -28 26 -30 20 -68 28 -122 24z"/></g>
+          </svg>
+          <span>Texthyper</span>
+        </span></div>
+      <h1 class="display-title absolute" style="left: 0; right: 0; top: 112px; font-size: 148px">Build a library<br>of good ideas.</h1>
+      <div class="absolute text-left" style="background: #ffffff; left: 130px; top: 448px; width: 940px; height: 400px; padding: 30px 56px; border-radius: 28px; box-shadow: 0 0 0 2px var(--ink)">
+        <div class="font-serif" style="font-size: 30px; line-height: 1.5; height: 3lh; overflow: hidden; padding: 0 4px; margin: 0 -4px"><p><mark class="box-decoration-clone" style="background: #ffde4a; color: inherit; border-radius: 2px; padding: 0.08em 0.1em">In every work of genius we recognize our own rejected thoughts; they come back to us with a certain alienated majesty.</mark> Great works of art have no more affecting lesson for us than this.</p></div>
+      </div>
+    </div>
+  </body>
+</html>

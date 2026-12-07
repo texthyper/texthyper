@@ -1,0 +1,21 @@
+<% content_for :title, "Log in or sign up" %>
+<% content_for :beside, render("sessions/passage", draw: true) %>
+<h1 class="display-title text-[3.5rem] sm:text-[4.25rem]">Your library of good ideas.</h1>
+<p class="mt-5 mb-7 text-[17px] font-medium leading-normal text-ink-soft text-pretty"><%= User.signups_allowed? ? "Log in or sign up" : "Log in" %> with your email. We'll send you a code, no password needed.</p>
+
+<% if @alert %>
+  <p class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" id="alert"><%= @alert %></p>
+<% end %>
+
+<%= form_with url: login_path, class: "space-y-3" do |form| %>
+  <%# Invisible mode never shows UI inline; when it cannot pass silently the
+      form posts without a token and the interstitial takes over (HumanChallenge). %>
+  <%= human_verification_tag "sign_in", invisible: true, class: "absolute size-0 overflow-hidden" %>
+  <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "email", placeholder: "Email address", value: @email_address, aria: { label: "Email address" }, class: "field bg-canvas ring-1 ring-line focus:ring-2 focus:ring-ink px-4 py-3.5 text-[17px]" %>
+  <%= form.submit "Continue", class: "button-signup button-large w-full" %>
+<% end %>
+
+<% if User.signups_allowed? %>
+  <p class="mt-6 text-[15px] font-medium text-ink leading-normal text-pretty">New here? The same form makes your account. <% if User.founding_open? %>Free for the first <%= number_with_delimiter User.founding_limit %> accounts.<% end %></p>
+<% end %>
+<p class="mt-3 text-[15px] text-ink-soft leading-normal text-pretty">By continuing, you agree to the <%= link_to "Terms", terms_url(subdomain: false), class: "underline underline-offset-2 hover:text-ink" %> and <%= link_to "Privacy Policy", privacy_url(subdomain: false), class: "underline underline-offset-2 hover:text-ink" %>.</p>

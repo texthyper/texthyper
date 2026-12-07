@@ -1,0 +1,19 @@
+<dialog id="shortcuts_dialog" class="dialog w-[28rem]" data-controller="modal" data-action="click->modal#backdrop">
+  <div class="p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-[18px] font-semibold tracking-[-0.02em]">Keyboard shortcuts</h2>
+      <button type="button" class="icon-button" data-action="modal#close" aria-label="Close"><%= icon "x" %></button>
+    </div>
+    <div class="max-h-[60vh] overflow-y-auto -mx-5 px-5">
+      <% keyboard_shortcuts.each do |title, rows| %>
+        <h3 class="text-[11px] uppercase tracking-wide text-muted mt-4 mb-2 first:mt-0"><%= title %></h3>
+        <% rows.each do |label, keys| %>
+          <div class="flex items-center justify-between py-1.5 text-sm">
+            <span><%= label %></span>
+            <span class="flex gap-1"><% keys.each do |key| %><kbd class="kbd"><%= key %></kbd><% end %></span>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</dialog>

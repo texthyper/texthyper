@@ -1,0 +1,9 @@
+<%# A passage about reading, marked like it is in the reader. Pass `draw: true`
+    to draw the marker on as the page opens. %>
+<% passage = passage_of_the_day %>
+<figure class="flex h-full flex-col">
+  <blockquote class="grid min-h-0 flex-1 content-center overflow-hidden mask-y-from-65% mask-y-to-100% px-6 sm:px-12 xl:px-20">
+    <p class="mx-auto max-w-[36ch] font-serif text-[1.5rem] sm:text-[1.75rem] xl:text-[2.125rem] min-[112rem]:text-[2.75rem] leading-[1.55] text-muted"><%= passage.before %> <mark class="<%= class_names("marker-stroke text-ink", "marker-stroke-draw": local_assigns[:draw]) %>"><%= passage.marked %></mark> <%= passage.after %></p>
+  </blockquote>
+  <figcaption class="px-6 sm:px-12 pt-5 pb-8 sm:pb-10 text-center text-[16px] font-medium text-ink-soft text-balance"><%= passage.source %></figcaption>
+</figure>

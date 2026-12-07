@@ -1,0 +1,59 @@
+/* Highlight marks painted by reader.js, and formulas. The colours are variables so a theme
+   (light, sepia, dark, black) can retune them; a highlight with a comment
+   carries a dotted underline. Used by the web reader and the iOS reader. */
+
+.th-highlight {
+  --th-highlight-yellow: rgba(255, 224, 102, 0.55);
+  --th-highlight-green: rgba(140, 220, 140, 0.5);
+  --th-highlight-blue: rgba(140, 190, 255, 0.5);
+  --th-highlight-pink: rgba(255, 160, 200, 0.5);
+  --th-highlight-purple: rgba(200, 160, 255, 0.5);
+
+  background-color: var(--th-highlight-yellow);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0.08em 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+}
+
+.th-highlight[data-color="green"] { background-color: var(--th-highlight-green); }
+.th-highlight[data-color="blue"] { background-color: var(--th-highlight-blue); }
+.th-highlight[data-color="pink"] { background-color: var(--th-highlight-pink); }
+.th-highlight[data-color="purple"] { background-color: var(--th-highlight-purple); }
+
+.th-highlight[data-comment="true"] {
+  text-decoration: underline dotted currentColor;
+  text-underline-offset: 0.2em;
+}
+
+.th-highlight.is-active {
+  outline: 2px solid rgba(0, 0, 0, 0.25);
+  outline-offset: 1px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .th-highlight {
+    --th-highlight-yellow: rgba(255, 210, 60, 0.35);
+    --th-highlight-green: rgba(120, 210, 120, 0.35);
+    --th-highlight-blue: rgba(120, 170, 255, 0.35);
+    --th-highlight-pink: rgba(255, 140, 190, 0.35);
+    --th-highlight-purple: rgba(190, 150, 255, 0.35);
+  }
+}
+
+/* Formulas (MathML), as Article::Sanitizer leaves them. A formula cannot
+   wrap: a display formula, or a long inline one on a narrow screen, sits in
+   a [data-formula] wrapper that scrolls sideways when it is wider than the
+   column. Chrome reads a cell's alignment from CSS only. */
+
+[data-formula] { display: block; margin: 1em 0; overflow-x: auto; overflow-y: hidden; }
+[data-formula="long"] { margin: 0.3em 0; }
+@media (min-width: 700px) { [data-formula="long"] { display: inline; margin: 0; overflow: visible; } }
+mtd[columnalign="left"] { text-align: left; }
+mtd[columnalign="right"] { text-align: right; }
+mtr + mtr > mtd { padding-top: 0.4em; }
+
+/* An inline mark paints nothing behind a display formula. */
+.th-highlight:has(> math[display="block"]) { display: block; }

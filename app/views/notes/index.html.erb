@@ -1,0 +1,39 @@
+<% content_for :title, "Notes" %>
+<div class="max-w-3xl mx-auto px-4 sm:px-8 pb-24" data-controller="notes">
+  <%= render "shared/header", title: "Notes", count: @sidebar_counts[:notes] %>
+
+  <%= form_with url: notes_path, method: :get, class: "my-4" do |form| %>
+    <label class="relative block">
+      <%= icon "search", class: "w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" %>
+      <%= form.search_field :q, value: @query, placeholder: "Search highlights and comments", class: "field pl-9", autocomplete: "off" %>
+    </label>
+  <% end %>
+
+  <% if @articles.empty? %>
+    <p class="empty-state"><%= @query.present? ? "No notes match “#{@query}”." : "Select text in an article to highlight it. Your highlights and comments collect here." %></p>
+  <% end %>
+
+  <div class="space-y-12">
+    <% @articles.each do |article| %>
+      <section id="<%= dom_id(article, :notes) %>">
+        <div class="group/head flex items-center gap-2.5 mb-3 min-w-0">
+          <%= favicon_for(article) %>
+          <%= link_to article.display_title, article_path(article), class: "font-serif text-[19px] font-semibold tracking-[-0.015em] hover:text-accent transition-colors truncate" %>
+          <span class="hidden sm:inline text-[14px] font-medium text-muted shrink-0"><%= [ article.author, article.domain ].compact_blank.join(" · ") %></span>
+          <button type="button" class="button-quiet py-0.5 ml-auto shrink-0 opacity-0 group-hover/head:opacity-100 focus:opacity-100" data-controller="copy" data-action="copy#copyFrom" data-copy-url-param="<%= article_path(article, format: :md) %>" title="Copy this article's highlights as Markdown"><%= icon "copy", class: "w-3.5 h-3.5" %> Markdown</button>
+        </div>
+        <ol class="space-y-2.5">
+          <% @highlights.fetch(article.id, []).each do |highlight| %>
+            <%= render "highlights/highlight", highlight: highlight, article: article %>
+          <% end %>
+        </ol>
+      </section>
+    <% end %>
+  </div>
+
+  <div id="pagination" class="py-6 text-center">
+    <% if @pagy.next %>
+      <%= link_to "Older notes", notes_path(page: @pagy.next, q: @query.presence), class: "button-quiet" %>
+    <% end %>
+  </div>
+</div>

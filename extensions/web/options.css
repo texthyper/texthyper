@@ -1,0 +1,45 @@
+/* The web app's login page (app/assets/tailwind/application.css). */
+@font-face { font-family: "Instrument Serif"; src: url("fonts/InstrumentSerif-Regular.ttf"); }
+@font-face { font-family: "Geist"; src: url("fonts/Geist.ttf"); font-weight: 100 900; }
+:root {
+  color-scheme: light dark;
+  --canvas: #ffffff; --ink: #111111; --ink-soft: #333333; --muted: #666666; --line: #e5e5e5; --red: #b91c1c;
+  --hover: rgba(0, 0, 0, 0.035); --key: rgba(0, 0, 0, 0.06); --logo-highlight: #fae179;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #000000; --ink: #f5f5f5; --ink-soft: #cacaca; --muted: #9c9c9c; --line: #2a2a2a; --red: #f87171;
+    --hover: rgba(255, 255, 255, 0.05); --key: rgba(255, 255, 255, 0.12); --logo-highlight: rgba(250, 225, 121, 0.16);
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; padding: 48px 24px; background: var(--canvas); color: var(--ink); font: 500 15px/1.5 "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: -0.005em; }
+main { max-width: 420px; margin: 0 auto; }
+header { margin: 0 0 clamp(56px, 12vh, 112px) 7px; font-size: 22px; }
+.logo-word { position: relative; display: inline-block; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+.logo-word > svg { position: absolute; left: -0.3em; top: -0.08em; width: calc(100% + 0.6em); height: 1.1em; fill: var(--logo-highlight); }
+.logo-word > span { position: relative; }
+h1 { margin: 0; font: 400 clamp(3.5rem, 12vw, 4.25rem)/0.98 "Instrument Serif", Georgia, serif; letter-spacing: -0.025em; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+strong { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.lead { margin: 20px 0 28px; font-size: 17px; color: var(--ink-soft); }
+.note { margin-top: 24px; }
+.small { margin-top: 12px; font-weight: 400; color: var(--ink-soft); }
+input { display: block; width: 100%; margin-bottom: 12px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); color: inherit; font: inherit; font-size: 17px; font-weight: 400; }
+input::placeholder { color: var(--muted); opacity: 1; }
+input:focus { outline: 2px solid var(--ink); outline-offset: -2px; }
+button { border: 0; border-radius: 999px; padding: 14px 28px; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; transition: background-color 150ms, transform 150ms; }
+button:active { transform: scale(0.98); }
+button:disabled { opacity: 0.6; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button[type="submit"] { width: 100%; background: #ffde4a; color: #111111; }
+button[type="submit"]:hover { background: #ffd21f; }
+button.quiet { margin: 12px 0 0 -12px; padding: 6px 12px; font-size: 15px; font-weight: 500; background: none; color: var(--ink); }
+button.outline { margin-top: 28px; padding: 8px 17px; border: 1.5px solid var(--ink); font-size: 15px; font-weight: 500; background: none; color: var(--ink); }
+button.plain { display: block; margin-top: 12px; padding: 0; border-radius: 4px; font-size: 13px; font-weight: 400; background: none; color: var(--muted); }
+button.plain:hover { color: var(--ink); }
+button.quiet:hover, button.outline:hover { background: var(--hover); }
+kbd { font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 6px; background: var(--key); color: var(--ink); }
+a { color: inherit; text-underline-offset: 2px; }
+.error { margin-top: 16px; color: var(--red); }

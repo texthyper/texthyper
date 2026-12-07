@@ -1,0 +1,121 @@
+<% content_for :title, @article.display_title %>
+<% prefs = current_user.effective_preferences %>
+<% content_for :full_page do %>
+  <div class="min-h-screen flex flex-col" data-controller="reader"
+       data-reader-content-version-value="<%= @article.content_version %>"
+       data-reader-highlights-url-value="<%= article_highlights_path(@article) %>"
+       data-reader-highlight-url-template-value="<%= highlight_path(0) %>"
+       data-reader-progress-url-value="<%= article_progress_path(@article) %>"
+       data-reader-appearance-url-value="<%= settings_appearance_path %>"
+       data-reader-position-value="<%= @article.progress_position %>"
+       data-reader-focus-value="<%= params[:highlight] %>"
+       data-reader-back-value="<%= @article.archived? ? archive_path : root_path %>">
+    <div class="fixed top-0 inset-x-0 h-1 z-30 pointer-events-none"><div class="h-full bg-ink transition-[width] duration-200" style="width: <%= (@article.progress_fraction * 100).round %>%" data-reader-target="progressBar"></div></div>
+
+    <header class="reader-chrome reader-chrome-top fixed top-0 inset-x-0 z-20 pointer-events-none">
+      <div class="max-w-5xl mx-auto px-3 sm:px-5 h-14 flex items-center gap-2">
+        <%= link_to @article.archived? ? archive_path : root_path, class: "icon-button glass pointer-events-auto", aria: { label: "Back" }, data: { reader_target: "back", tooltip: "Back (Esc)", tooltip_side: "bottom" } do %><%= icon "arrow-left" %><% end %>
+        <span class="text-[14px] font-medium text-muted truncate hidden sm:block pointer-events-auto"><%= @article.domain %></span>
+      </div>
+    </header>
+
+    <div class="reader-chrome reader-chrome-bottom pill fixed bottom-5 left-1/2 -translate-x-1/2 z-20">
+      <%= render "articles/toolbar", article: @article %>
+      <span class="w-px h-5 bg-line mx-1"></span>
+      <button type="button" class="icon-button font-serif text-base" aria-label="Text settings" data-tooltip="Text settings" popovertarget="text_menu">Aa</button>
+      <%= render "articles/text_menu", article: @article, prefs: prefs %>
+      <button type="button" class="icon-button" aria-label="Notes" data-tooltip="Notes (n)" data-action="reader#toggleNotes" data-reader-target="notesButton" aria-pressed="false">
+        <%= icon "notes" %>
+        <% if @highlights.any? %><span class="absolute -mt-5 ml-4 text-[10px] font-medium bg-note text-note-ink rounded px-1" data-reader-target="notesCount"><%= @highlights.size %></span><% end %>
+      </button>
+      <button type="button" class="icon-button" aria-label="More" data-tooltip="More" popovertarget="<%= dom_id(@article, :menu) %>"><%= icon "dots" %></button>
+      <%= render "articles/menu", article: @article, id: dom_id(@article, :menu) %>
+    </div>
+
+    <div class="flex-1 flex">
+      <div class="flex-1 min-w-0">
+        <article class="reader mx-auto px-5 sm:px-8 pt-20 pb-28 sm:pt-24" data-reader-target="article"
+                 data-font="<%= prefs["font"] %>" data-size="<%= prefs["font_size"] %>" data-width="<%= prefs["width"] %>" data-justify="<%= prefs["justify"] %>">
+          <header class="mb-10">
+            <h1 class="text-[2.2em] leading-[1.1] font-semibold tracking-[-0.025em] text-balance"><%= @article.display_title %></h1>
+            <p class="mt-4 text-[0.85em] font-sans font-medium text-muted">
+              <% meta = [ @article.author.presence, @article.site_name.presence || @article.domain, (@article.published_at&.to_date&.to_fs(:long)), ("#{@article.reading_time} min read" if @article.ready?) ].compact %>
+              <%= safe_join(meta, " · ") %>
+              · <a href="<%= @article.url %>" target="_blank" rel="noopener" class="hover:underline">Original</a>
+            </p>
+            <% if @article.tags.any? || @article.folder %>
+              <p class="mt-2 text-[0.8em] font-sans font-medium text-muted">
+                <% if @article.folder %><%= link_to @article.folder.name, folder_path(@article.folder), class: "hover:underline" %><% end %>
+                <% @article.tags.each do |tag| %> <%= link_to "##{tag.name}", tag_path(tag.name), class: "hover:underline" %><% end %>
+              </p>
+            <% end %>
+          </header>
+
+          <% if @article.ready? %>
+            <div class="reader-body" data-reader-target="body" data-action="mouseup->reader#selectionChanged keyup->reader#selectionChanged"><%= @article.content_html.html_safe %></div>
+          <% elsif @article.pending? %>
+            <p class="empty-state text-left" data-controller="poll" data-poll-interval-value="3000">Extracting the article… this page refreshes when it's ready.</p>
+          <% else %>
+            <div class="font-sans text-sm">
+              <p class="text-red-600 flex items-center gap-2"><%= icon "warning" %> We couldn't extract this page<%= ": #{@article.error_message}" if @article.error_message.present? %></p>
+              <% if @article.blocked? %>
+                <% store_url = extension_store_url(detected_browser) unless mobile_browser? %>
+                <p class="mt-3 max-w-prose text-ink-soft text-pretty">
+                  This site turns away Texthyper's fetcher, but not you.
+                  <% if mobile_browser? %>
+                    Open the original and share it to the Texthyper app, which sends the page as you see it.
+                  <% else %>
+                    Open the original and save it with the <%= store_url ? link_to("browser extension", store_url, class: "underline", target: "_blank", rel: "noopener") : "browser extension" %>, which sends the page as you see it.
+                  <% end %>
+                </p>
+              <% end %>
+              <div class="mt-4 flex gap-2">
+                <%= button_to @article.wayback_worth_trying? ? "Try the Wayback Machine" : "Try again", article_retry_path(@article), method: :post, class: "button-secondary", form_class: "contents", form: { data: { turbo: false } } %>
+                <a href="<%= @article.url %>" target="_blank" rel="noopener" class="button-secondary">Open the original</a>
+              </div>
+            </div>
+          <% end %>
+        </article>
+      </div>
+
+      <aside class="hidden w-80 shrink-0 bg-canvas sticky top-0 h-screen overflow-y-auto" data-reader-target="notes">
+        <div class="px-4 pt-6 pb-3 flex items-center justify-between">
+          <h2 class="text-[17px] font-semibold tracking-[-0.015em]">Notes</h2>
+          <button type="button" class="icon-button" data-action="reader#toggleNotes" aria-label="Close notes"><%= icon "x" %></button>
+        </div>
+        <ol class="p-3 space-y-2 text-sm" data-reader-target="notesList">
+          <% @highlights.each do |highlight| %>
+            <%= render "articles/note", highlight: highlight %>
+          <% end %>
+        </ol>
+        <p class="empty-state py-10 text-[15px] <%= "hidden" if @highlights.any? %>" data-reader-target="notesEmpty">Select text to highlight it or add a comment.</p>
+      </aside>
+    </div>
+
+    <template data-reader-target="noteTemplate"><%= render "articles/note", highlight: Highlight.new(id: 0, color: "yellow", quote: { "exact" => "" }, created_at: Time.current) %></template>
+
+    <div class="hidden fixed z-40 pill text-sm" data-reader-target="selectionToolbar" data-action="mousedown->reader#keepSelection">
+      <button type="button" class="menu-item rounded-full px-3 mx-0 w-auto" data-action="reader#highlight" title="Highlight (h)"><%= icon "highlight" %> Highlight</button>
+      <button type="button" class="menu-item rounded-full px-3 mx-0 w-auto" data-action="reader#comment"><%= icon "comment" %> Comment</button>
+    </div>
+
+    <div class="hidden fixed z-40 menu w-[min(26rem,calc(100vw-1rem))] max-h-[50vh] overflow-y-auto px-5 py-4 font-serif text-[15.5px] leading-[1.55] reader-footnote" data-reader-target="footnotePopover" role="note"></div>
+
+    <div class="hidden fixed z-40 menu w-72 p-3" data-reader-target="highlightPopover">
+      <div class="flex items-center gap-1.5 mb-2">
+        <% Highlight::COLORS.each do |color| %>
+          <button type="button" class="w-6 h-6 rounded-full border-2 border-transparent cursor-pointer hover:scale-110 transition" style="background: var(--th-<%= color %>)" data-action="reader#recolor" data-reader-color-param="<%= color %>" data-reader-target="swatch" aria-label="<%= color.titleize %>"></button>
+        <% end %>
+        <button type="button" class="icon-button ml-auto" data-action="reader#shareCard" title="Share as image"><%= icon "image" %></button>
+        <button type="button" class="icon-button text-red-600" data-action="reader#deleteHighlight" title="Delete highlight"><%= icon "trash" %></button>
+      </div>
+      <textarea rows="3" placeholder="Add a comment…" class="field text-sm" data-reader-target="commentField" data-action="keydown->reader#commentKeydown"></textarea>
+      <div class="mt-2 flex justify-end gap-2">
+        <button type="button" class="button-secondary py-1" data-action="reader#closePopover">Close</button>
+        <button type="button" class="button-primary py-1" data-action="reader#saveComment">Save</button>
+      </div>
+    </div>
+
+    <script type="application/json" data-reader-target="data"><%= raw @highlights.as_json.to_json.gsub("</", "<\\/") %></script>
+  </div>
+<% end %>

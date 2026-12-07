@@ -1,0 +1,19 @@
+<%# locals: (lead:, wide:) %>
+<% import = current_user.imports.recent.first %>
+<%= render "articles/setup_card", step: "import", lead:, wide:, title: "Bring your library" do %>
+  <% if import && !import.finished? %>
+    <div data-controller="poll" data-poll-interval-value="5000"></div>
+    <p class="flex items-center gap-2"><%= icon "refresh", class: "w-4 h-4 shrink-0 animate-spin" %> Importing <%= import.filename.presence || "your file" %>. Articles appear below as they are saved.</p>
+  <% else %>
+    <p>From Pocket, Instapaper, Readwise, Omnivore and others. Drop the export file; Texthyper works out which app it came from.</p>
+    <% if import&.failed? %><p class="mt-2 text-red-600">The last import failed: <%= import.error_message %></p><% end %>
+    <%= form_with url: settings_imports_path, multipart: true, class: "mt-4", data: { turbo: false } do |form| %>
+      <%= form.hidden_field :source, value: "auto" %>
+      <label class="relative flex items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line px-3 py-3 text-[13px] text-ink-soft cursor-pointer hover:bg-hover data-over:bg-selected data-over:border-accent transition-colors duration-150" data-controller="dropzone">
+        <%= icon "download", class: "w-4 h-4 shrink-0" %> <span class="text-balance">Drop or choose a file</span>
+        <%= form.file_field :file, required: true, accept: ".csv,.json,.html,.htm,.zip,.txt,.md,text/csv,application/json,text/html,application/zip,text/plain,text/markdown", class: "absolute inset-0 opacity-0 cursor-pointer", data: { action: "dragenter->dropzone#over dragleave->dropzone#leave drop->dropzone#leave change->dropzone#submit" } %>
+      </label>
+    <% end %>
+    <%= link_to "Where to find your export", settings_library_path(anchor: "import"), class: "mt-2 inline-block text-[12.5px] text-muted underline decoration-dashed decoration-line underline-offset-3 hover:text-ink hover:decoration-current" %>
+  <% end %>
+<% end %>

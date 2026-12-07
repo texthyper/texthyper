@@ -1,0 +1,95 @@
+<% content_for :title, "Account" %>
+<div class="max-w-2xl mx-auto px-4 sm:px-8 pb-24">
+  <%= render "shared/header", title: "Account" %>
+
+  <div class="space-y-12 pt-4">
+    <section id="account" class="settings-section">
+      <h2 class="text-[19px] font-semibold tracking-[-0.02em] mb-1">Account</h2>
+      <p class="text-[15px] text-muted mb-4">There is no password: logging in sends a code to this address.</p>
+      <%= form_with url: settings_account_path, method: :patch, class: "flex gap-2" do |form| %>
+        <%= form.email_field "user[email_address]", value: current_user.email_address, required: true, autocomplete: "email", aria: { label: "Email address" }, class: "field" %>
+        <%= form.submit "Save", class: "button-secondary shrink-0" %>
+      <% end %>
+    </section>
+
+    <section id="appearance" class="settings-section">
+      <h2 class="text-[19px] font-semibold tracking-[-0.02em] mb-1">Appearance</h2>
+      <p class="text-[15px] text-muted mb-4">Theme and list density also live in the menu at the bottom of the sidebar; reader text settings in the Aa menu while reading.</p>
+      <%= form_with url: settings_appearance_path, method: :patch, class: "space-y-3", data: { turbo: false } do |form| %>
+        <div class="flex items-center gap-2">
+          <% User::Preferences::THEMES.each do |theme| %>
+            <label class="flex items-center gap-1.5 text-[15px] cursor-pointer">
+              <%= form.radio_button "appearance[theme]", theme, checked: current_user.theme == theme, class: "accent-ink" %> <%= theme.titleize %>
+            </label>
+          <% end %>
+        </div>
+        <label class="flex items-center gap-2 text-[15px]"><%= form.hidden_field "appearance[auto_dark]", value: 0 %><%= form.check_box "appearance[auto_dark]", { checked: current_user.auto_dark, class: "accent-ink" }, "1", nil %> Switch to dark when the system is dark</label>
+        <label class="flex items-center gap-2 text-[15px]"><%= form.hidden_field "appearance[condensed]", value: 0 %><%= form.check_box "appearance[condensed]", { checked: current_user.condensed, class: "accent-ink" }, "1", nil %> Condensed list rows</label>
+        <label class="flex items-center gap-2 text-[15px]"><%= form.hidden_field "appearance[thumbnails]", value: 0 %><%= form.check_box "appearance[thumbnails]", { checked: current_user.thumbnails, class: "accent-ink" }, "1", nil %> Show thumbnails</label>
+        <%= form.submit "Save appearance", class: "button-secondary" %>
+      <% end %>
+    </section>
+
+    <section id="api_tokens" class="settings-section">
+      <h2 class="text-[19px] font-semibold tracking-[-0.02em] mb-1">API tokens</h2>
+      <p class="text-[15px] text-muted mb-4">For the iOS app, the browser extension and anything else that talks to <code class="text-xs">/api/v1</code>. See the <%= link_to "API reference", api_docs_url(subdomain: false), class: "underline" %>.</p>
+      <% if @new_token %>
+        <div class="mb-4 rounded-lg border border-accent/40 bg-selected px-4 py-3 text-sm" data-controller="copy">
+          <p class="mb-2">Your new token. Copy it now; it won't be shown again.</p>
+          <div class="flex gap-2">
+            <input type="text" readonly value="<%= @new_token %>" class="field font-mono text-xs" data-copy-target="source" data-action="focus->copy#select">
+            <button type="button" class="button-secondary shrink-0" data-action="copy#copy">Copy</button>
+          </div>
+        </div>
+      <% end %>
+      <% if @api_tokens.any? %>
+        <ul class="divide-y divide-line border border-line rounded-lg mb-4">
+          <% @api_tokens.each do |token| %>
+            <li class="flex items-center gap-3 px-4 py-2.5 text-sm">
+              <%= icon "key", class: "w-4 h-4 text-muted" %>
+              <span class="flex-1"><%= token.device_name %></span>
+              <span class="text-xs text-muted"><%= token.last_used_at ? "Used #{time_ago_in_words_short(token.last_used_at)}" : "Never used" %></span>
+              <%= button_to "Revoke", settings_api_token_path(token), method: :delete, class: "text-xs text-red-600 hover:underline cursor-pointer", form_class: "contents", form: { data: { turbo_confirm: "Revoke #{token.device_name}? It will stop working immediately." } } %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <%= form_with url: settings_api_tokens_path, class: "flex gap-2" do |form| %>
+        <%= form.text_field "api_token[device_name]", placeholder: "Device or app name", required: true, maxlength: 100, class: "field" %>
+        <%= form.submit "Create token", class: "button-secondary shrink-0" %>
+      <% end %>
+      <%= render "settings/accounts/mcp", token: @new_token %>
+      <% if @connected_apps.any? %>
+        <div id="connected_apps" class="mt-6 text-sm">
+          <h3 class="font-medium">Connected apps</h3>
+          <p class="mt-1 mb-3 text-muted">Assistants you signed in to with your Texthyper account.</p>
+          <ul class="divide-y divide-line border border-line rounded-lg">
+            <% @connected_apps.each do |app| %>
+              <li class="flex items-center gap-3 px-4 py-2.5">
+                <%= icon "link", class: "w-4 h-4 text-muted" %>
+                <span class="flex-1"><%= app.name %></span>
+                <span class="text-xs text-muted">Connected <%= time_ago_in_words_short(app.created_at) %></span>
+                <%= button_to "Disconnect", settings_connected_app_path(app), method: :delete, class: "text-xs text-red-600 hover:underline cursor-pointer", form_class: "contents", form: { data: { turbo_confirm: "Disconnect #{app.name}? It loses access to your library immediately." } } %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    </section>
+
+    <section id="bookmarklet" class="settings-section">
+      <h2 class="text-[19px] font-semibold tracking-[-0.02em] mb-1">Save from anywhere</h2>
+      <p class="text-[15px] text-muted mb-3">Drag this to your bookmarks bar to save the page you're on, or install the <%= link_to "browser extension", "https://github.com/killbridge/texthyper/tree/main/extensions/web", class: "underline", target: "_blank", rel: "noopener" %>.</p>
+      <a href="<%= bookmarklet_source %>" class="button-secondary" data-controller="bookmarklet" data-action="bookmarklet#explain" title="Drag me to your bookmarks bar"><%= icon "plus" %> Save to Texthyper</a>
+    </section>
+
+    <section id="delete_account" class="settings-section">
+      <h2 class="text-[19px] font-semibold tracking-[-0.02em] mb-1 text-red-600">Delete account</h2>
+      <p class="text-[15px] text-muted mb-3">Deletes your account, every article, highlight and token. There is no undo.</p>
+      <%= form_with url: settings_account_path, method: :delete, class: "flex gap-2", data: { turbo_confirm: "Delete your account and everything in it?" } do |form| %>
+        <%= form.email_field :confirmation, placeholder: "Type your email address to confirm", required: true, autocomplete: "off", class: "field max-w-xs" %>
+        <%= form.submit "Delete my account", class: "button-secondary text-red-600 shrink-0" %>
+      <% end %>
+    </section>
+  </div>
+</div>

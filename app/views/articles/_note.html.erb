@@ -1,0 +1,8 @@
+<li class="group rounded-2xl bg-canvas ring-1 ring-line px-4 py-3.5 cursor-pointer hover:bg-surface transition-colors duration-150 data-[orphaned=true]:opacity-60" data-highlight-id="<%= highlight.id %>" data-action="click->reader#jumpTo">
+  <blockquote class="font-serif leading-relaxed border-l-[3px] pl-3 text-[15px]" style="border-color: var(--th-<%= highlight.color %>)" data-note="quote"><%= highlight.text %></blockquote>
+  <p class="mt-1.5 text-ink-soft whitespace-pre-line text-[14px] font-medium empty:hidden" data-note="comment"><%= highlight.comment %></p>
+  <p class="mt-1.5 text-[13px] text-muted flex items-center gap-2">
+    <span data-note="time"><%= time_ago_in_words_short(highlight.created_at) %></span>
+    <span class="hidden group-data-[orphaned=true]:inline" title="The text changed since this was highlighted; it is kept but not shown in the article.">Not found in text</span>
+  </p>
+</li>

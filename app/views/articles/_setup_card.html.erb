@@ -1,0 +1,7 @@
+<%# locals: (step:, title:, lead:, wide:) %>
+<%# The step Home leads with is large; the others are small, under it. %>
+<div id="setup_<%= step %>" class="<%= class_names("relative flex flex-col items-start ring-inset leading-normal text-ink-soft", ("md:col-span-2" if wide), lead ? "rounded-[1.75rem] ring-[1.5px] ring-ink p-6 sm:p-8 text-[17px]" : "rounded-3xl ring-1 ring-line p-5 text-[15px]") %>" <%= "data-lead" if lead %>>
+  <%= button_to setup_step_path(step), method: :delete, class: "icon-button absolute top-3 right-3", form_class: "contents", "aria-label": "Dismiss", title: "Dismiss" do %><%= icon "x" %><% end %>
+  <h2 class="<%= class_names("pr-8 font-semibold text-ink", lead ? "mb-2 font-serif text-[26px] leading-tight tracking-[-0.025em]" : "mb-1 text-[17px] tracking-[-0.015em]") %>"><%= title %></h2>
+  <%= yield %>
+</div>

@@ -1,0 +1,4 @@
+<% content_for :title, "Can't connect" %>
+<h1 class="card-title">This app can't connect</h1>
+<p class="card-text">The sign-in request it sent isn't valid, so nothing was shared. Try connecting again from the app.</p>
+<p class="rounded-xl ring-1 ring-inset ring-line px-3 py-2.5 font-mono text-xs text-muted break-words"><%= (local_assigns[:error_response] || @pre_auth.error_response).body[:error_description] %></p>

@@ -1,0 +1,14 @@
+<li id="<%= dom_id(highlight) %>" class="group relative rounded-2xl bg-canvas ring-1 ring-line px-5 py-4 transition-colors" data-highlight-id="<%= highlight.id %>">
+  <%= link_to article_path(article, highlight: highlight.id), class: "block", data: { turbo_frame: "_top" } do %>
+    <blockquote class="font-serif text-[18px] leading-[1.6] text-ink"><span class="th-card-quote" data-color="<%= highlight.color %>"><%= highlight.text %></span></blockquote>
+    <% if highlight.comment.present? %>
+      <p class="mt-3 text-[15.5px] font-medium leading-normal text-ink whitespace-pre-line"><%= highlight.comment %></p>
+    <% end %>
+  <% end %>
+  <div class="mt-3 flex items-center gap-1 text-[13px] text-muted">
+    <span class="mr-auto"><%= time_ago(highlight.created_at) %></span>
+    <button type="button" class="button-quiet py-1 opacity-0 group-hover:opacity-100 focus:opacity-100" data-action="click->notes#share" data-notes-id-param="<%= highlight.id %>" data-notes-note-param="<%= highlight.comment.present? %>"><%= icon "image", class: "w-3.5 h-3.5" %> Image</button>
+    <button type="button" class="button-quiet py-1 opacity-0 group-hover:opacity-100 focus:opacity-100" data-controller="copy" data-action="copy#copy" data-copy-text-param="<%= "> #{highlight.text}#{"\n\n    #{highlight.comment}" if highlight.comment.present?}\n\n— #{article.display_title}, #{article.url}" %>"><%= icon "copy", class: "w-3.5 h-3.5" %> Copy</button>
+    <%= button_to highlight_path(highlight), method: :delete, class: "button-quiet py-1 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-red-600", form_class: "contents", form: { data: { turbo_confirm: "Delete this highlight?" } }, data: { turbo_stream: true } do %><%= icon "trash", class: "w-3.5 h-3.5" %> Delete<% end %>
+  </div>
+</li>

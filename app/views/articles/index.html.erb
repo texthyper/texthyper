@@ -1,0 +1,65 @@
+<% content_for :title, @list.title %>
+<div class="max-w-3xl mx-auto px-4 sm:px-8 pb-24" data-controller="list" data-list-selected-class="bg-selected">
+  <%= render "shared/header", title: @list.title, icon: @list.icon, count: @pagy.count do %>
+    <div class="flex items-center gap-1">
+      <button type="button" class="icon-button" aria-label="Sort" data-tooltip="Sort" data-tooltip-side="bottom" popovertarget="sort_menu">
+        <%= icon "sort" %>
+      </button>
+      <div id="sort_menu" popover class="menu" data-controller="popover">
+        <div class="menu-label">Sort by</div>
+        <% { "newest" => "Newest first", "oldest" => "Oldest first", "longest" => "Longest first" }.each do |sort, label| %>
+          <%= link_to @list.path(self, sort: sort), class: "menu-item justify-between" do %>
+            <span><%= label %></span>
+            <%= icon("check", class: "w-4 h-4 text-accent") if @sort == sort %>
+          <% end %>
+        <% end %>
+        <% if @list.failed? && @pagy.count.positive? %>
+          <% all = pluralize(number_with_delimiter(@pagy.count), "article") %>
+          <div class="menu-divider"></div>
+          <div class="menu-label">All <%= number_with_delimiter(@pagy.count) %></div>
+          <%= button_to bulk_path, params: { list: "failed", bulk_action: "retry" }, class: "menu-item", form_class: "contents", data: { turbo_confirm: "Try all #{all} again? They are tried one at a time, about three a minute." } do %><%= icon "refresh" %> Try all again<% end %>
+          <%= button_to bulk_path, params: { list: "failed", bulk_action: "archive" }, class: "menu-item", form_class: "contents", data: { turbo_confirm: "Archive all #{all} that couldn't be saved?" } do %><%= icon "archive" %> Archive all<% end %>
+          <%= button_to bulk_path, params: { list: "failed", bulk_action: "delete" }, class: "menu-item text-red-600", form_class: "contents", data: { turbo_confirm: "Delete all #{all} that couldn't be saved? This can't be undone." } do %><%= icon "trash" %> Delete all<% end %>
+        <% end %>
+        <% if @list.folder %>
+          <div class="menu-divider"></div>
+          <button type="button" class="menu-item" data-controller="dialog" data-dialog-id-value="rename_folder_dialog" data-action="dialog#open"><%= icon "pencil" %> Rename folder</button>
+          <%= button_to folder_path(@list.folder), method: :delete, class: "menu-item text-red-600", form_class: "contents", data: { turbo_confirm: "Delete the folder #{@list.folder.name}? Its articles stay in your library." } do %><%= icon "trash" %> Delete folder<% end %>
+        <% end %>
+        <% if @list.tag %>
+          <div class="menu-divider"></div>
+          <%= button_to tag_path(@list.tag), method: :delete, class: "menu-item text-red-600", form_class: "contents", data: { turbo_confirm: "Remove the tag #{@list.tag} from all articles?" } do %><%= icon "trash" %> Delete tag<% end %>
+        <% end %>
+      </div>
+      <button type="button" class="icon-button" aria-label="Add link" data-tooltip="Add link (⌘K)" data-tooltip-side="bottom" data-action="palette#open" data-palette-mode-param="add">
+        <%= icon "plus" %>
+      </button>
+    </div>
+  <% end %>
+
+  <%= render "articles/bulk_bar" %>
+
+  <%= render "articles/setup" if @list.home? %>
+
+  <div id="articles" class="mt-2">
+    <% if @articles.empty? && !(@list.home? && current_user.articles.none?) %>
+      <p class="empty-state" id="empty_list"><%= @list.empty_message %></p>
+    <% end %>
+    <%= render partial: "articles/article", collection: @articles %>
+  </div>
+
+  <%= render "articles/pagination", pagy: @pagy, list: @list %>
+
+  <% if @list.folder %>
+    <dialog id="rename_folder_dialog" class="dialog w-[22rem]" data-controller="modal" data-action="click->modal#backdrop">
+      <%= form_with model: @list.folder, class: "p-5", data: { turbo: false } do |form| %>
+        <h2 class="text-[18px] font-semibold tracking-[-0.02em] mb-3">Rename folder</h2>
+        <%= form.text_field :name, required: true, autofocus: true, class: "field", maxlength: 100 %>
+        <div class="mt-4 flex justify-end gap-2">
+          <button type="button" class="button-secondary" data-action="modal#close">Cancel</button>
+          <%= form.submit "Rename", class: "button-primary" %>
+        </div>
+      <% end %>
+    </dialog>
+  <% end %>
+</div>

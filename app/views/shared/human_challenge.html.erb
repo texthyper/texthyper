@@ -1,0 +1,22 @@
+<%# The interstitial HumanChallenge renders when a form posted without a
+    Turnstile token: a managed widget that resubmits the original request. %>
+<% content_for :title, "One quick check" %>
+<% auto_submitting = @challenge_retry_count < 2 %>
+
+<h1 class="card-title">One quick check</h1>
+<p class="card-text">
+  <% if auto_submitting %>
+    Making sure you're human. This should only take a second.
+  <% else %>
+    That didn't work. Complete the check below, then continue.
+  <% end %>
+</p>
+
+<%= form_with url: @challenge[:url], method: @challenge[:method] || :post, data: ({ controller: "timed-toggle", timed_toggle_time_in_seconds_value: 8 } if auto_submitting) do |form| %>
+  <% @challenge[:fields].each do |name, value| %>
+    <%= hidden_field_tag name, value, id: nil %>
+  <% end %>
+  <%= hidden_field_tag :retrying, @challenge_retry_count, id: nil %>
+  <%= human_verification_tag @challenge[:turnstile_action], auto_submit: auto_submitting, class: "flex justify-center empty:hidden" %>
+  <%= render "shared/human_verification_continue", form: form, auto_submitting: auto_submitting %>
+<% end %>

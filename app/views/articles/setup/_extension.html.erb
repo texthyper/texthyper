@@ -1,0 +1,14 @@
+<%# locals: (lead:, wide:) %>
+<% browser = detected_browser %>
+<% browser_name = SetupHelper::BROWSER_NAMES.fetch(browser, "your browser") %>
+<% store_url = extension_store_url(browser) %>
+<% size = "button-large" if lead %>
+<%= render "articles/setup_card", step: "extension", lead:, wide:, title: "Add Texthyper to #{browser_name}" do %>
+  <% if store_url %>
+    <p class="max-w-prose text-pretty">Then save any page you're on with one click, including pages behind a login.</p>
+    <%= link_to "Add to #{browser_name}", store_url, class: class_names("button-primary mt-5", size), target: "_blank", rel: "noopener" %>
+  <% else %>
+    <p class="max-w-prose text-pretty">The <%= browser ? "#{browser_name} extension" : "browser extension" %> is on its way to the store. Until then, drag this to your bookmarks bar and click it on any page.</p>
+    <a href="<%= bookmarklet_source %>" class="<%= class_names("button-primary mt-5", size) %>" data-controller="bookmarklet" data-action="bookmarklet#explain" title="Drag me to your bookmarks bar"><%= icon "plus" %> Save to Texthyper</a>
+  <% end %>
+<% end %>

@@ -1,0 +1,14 @@
+<%# Why there is a founding offer. What it promises is what the terms say. %>
+<% if User.signups_allowed? && User.founding_open? %>
+  <dialog id="why_free" class="dialog bg-canvas w-[min(27rem,calc(100vw-2rem))]" aria-labelledby="why_free_title" data-controller="modal" data-action="click->modal#backdrop">
+    <div class="space-y-4 p-7 text-[17px] font-medium leading-normal text-ink-soft text-pretty">
+      <h2 id="why_free_title" class="font-display text-[2.25rem] leading-none tracking-[-0.02em] text-ink">Why it's free</h2>
+      <p class="text-ink">I make Texthyper on my own, and I want feedback from people using it so I can make it better.</p>
+      <p>Paid plans will come later. If you're one of the first <%= number_with_delimiter User.founding_limit %> to sign up, everything that's free on the day they launch stays free for you. Features added after that may be paid.</p>
+      <div class="flex items-center justify-between gap-4 pt-2">
+        <%= link_to "Read the terms", terms_path, class: "text-ink underline underline-offset-4" %>
+        <button type="button" class="button-outline" data-action="modal#close" autofocus>Close</button>
+      </div>
+    </div>
+  </dialog>
+<% end %>

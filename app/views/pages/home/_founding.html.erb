@@ -1,0 +1,12 @@
+<%# The founding offer, under the sign-up button. "Why?" opens
+    pages/home/why_free. %>
+<% if User.signups_allowed? %>
+  <% limit = number_with_delimiter(User.founding_limit) %>
+  <p class="mt-6 text-[16px] font-medium text-ink-soft text-balance">
+    <% if User.founding_open? %>
+      Free for the first <%= limit %> accounts. <button type="button" class="cursor-pointer text-ink underline underline-offset-4" data-controller="dialog" data-dialog-id-value="why_free" data-action="dialog#open">Why?</button>
+    <% else %>
+      All <%= limit %> founding accounts are taken.
+    <% end %>
+  </p>
+<% end %>

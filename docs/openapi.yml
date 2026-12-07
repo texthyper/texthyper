@@ -1,0 +1,1495 @@
+openapi: 3.1.0
+
+info:
+  title: Texthyper API
+  version: 1.0.0
+  description: |
+    The JSON API the Texthyper apps and browser extensions use. Everything the
+    apps do goes through it, so you can build your own thing on top: save
+    articles, read them, highlight, organize, search and keep a local copy in
+    sync.
+
+    ## Basics
+
+    The base URL is `https://app.texthyper.com/api/v1`. Requests and responses
+    are JSON. Timestamps are ISO 8601 in UTC. IDs are integers.
+
+    Every request carries a bearer token, except the two that sign a device in
+    (`POST /login_codes` and `POST /tokens`):
+
+    ```
+    Authorization: Bearer th_…
+    Content-Type: application/json
+    ```
+
+    Create a token in Settings → Account → API tokens, or sign in with an email
+    code as the apps do (see Authentication). The same tokens work with the
+    [MCP server](https://texthyper.com/mcp) for AI assistants.
+
+    ## Errors
+
+    Errors are JSON too. Most are `{ "error": "Unauthorized" }` (400, 401, 404,
+    429). A record that fails validation gives 422 with its messages:
+    `{ "errors": ["Url is not a valid URL"] }`.
+
+    ## Pagination
+
+    Lists are keyset-paginated: pass `next_cursor` back as `cursor` until it is
+    `null`. Cursors are opaque. A bad one is ignored and starts from the top.
+
+servers:
+  - url: https://app.texthyper.com/api/v1
+
+security:
+  - BearerToken: []
+
+tags:
+  - name: Authentication
+    description: |
+      There are no passwords. Signing a device in takes two steps:
+      `POST /login_codes` with the email address, then `POST /tokens` with the
+      address and the six-digit code from the email.
+
+      The token is shown once. Store it somewhere safe, such as the keychain.
+      It does not expire, but the user can revoke it in Settings → API tokens,
+      where the device name is what they see.
+
+      On the code field use `autocomplete="one-time-code"` or
+      `textContentType = .oneTimeCode`: the email ends with
+      `@texthyper.com #123456`, which is what Apple's autofill keys on.
+  - name: Account
+    description: |
+      The signed-in account, its reading preferences and its counts.
+
+      Deleting the account takes two steps, so a token on its own can't do it:
+      `POST /me/deletion_code` emails a code, and `DELETE /me` with that code
+      deletes.
+  - name: Articles
+    description: |
+      Saved pages. Lists and sync return metadata only. `GET /articles/{id}`
+      adds the content and the highlights.
+
+      A new article starts as `pending` while the page is fetched and
+      extracted. Poll `GET /articles/{id}` or wait for sync until it is
+      `ready` or `failed`.
+  - name: Highlights
+    description: |
+      Highlighted passages with an optional comment.
+
+      `quote` and `position` are the W3C TextQuoteSelector and
+      TextPositionSelector that `reader/reader.js` `describeSelection()`
+      produces, with 32 characters of context on each side. Send both, along
+      with the `content_version` the selection was made on. At least one of
+      `quote.exact` or `position` is required.
+
+      Creating, changing or deleting a highlight also bumps the article's
+      `revision` and `highlights_count`.
+  - name: Folders
+    description: An article is in one folder or none. Folder names are unique per account.
+  - name: Tags
+    description: An article can have any number of tags. Tag names are unique per account, case-insensitively.
+  - name: Search
+    description: Full-text search over title, author and the article text.
+  - name: Sync
+    description: |
+      Keeps a local copy of the library up to date.
+
+      Every create, update and delete on the account's articles, highlights,
+      folders and tags takes the next number from one server-wide sequence and
+      stores it as `revision`. Deletes also write a tombstone with its own
+      revision. `GET /sync?since=N` returns every record with `revision > N`,
+      oldest first, across all five lists.
+
+      Client rules:
+
+      - Apply in order: upsert the records in `articles`, `highlights`,
+        `folders` and `tags`, then remove whatever is in `deletions`. Deleting
+        an article on the server tombstones its highlights too, so the client
+        can also cascade.
+      - A record's `revision` only ever grows. If a local copy has a higher
+        one you already have the newer state. That happens when you receive
+        the response to your own write before the next sync.
+      - Articles in sync carry metadata only. Fetch `GET /articles/{id}` for
+        the content when the user opens it, or in the background for offline
+        reading. Fetch again when `content_version` differs from the cached
+        one.
+      - `cursor` is the server's revision number, so it also works as an "is
+        anything new" check against the `revision` in `GET /me`.
+      - A write made while offline should be replayed as the matching `POST`,
+        `PATCH` or `DELETE`. For progress include `updated_at` so an older
+        device cannot rewind a newer one.
+
+paths:
+  /founding_offer:
+    get:
+      tags: [Authentication]
+      summary: The founding offer
+      operationId: showFoundingOffer
+      description: |
+        Whether new accounts still get the founding offer, for a sign-in
+        screen to show. No token needed.
+      security: []
+      responses:
+        "200":
+          description: The offer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [open, limit]
+                properties:
+                  open:
+                    type: boolean
+                    description: Sign-ups are open and places are left.
+                  limit:
+                    type: integer
+                    description: How many accounts get it in all.
+                    examples: [1000]
+
+  /login_codes:
+    post:
+      tags: [Authentication]
+      summary: Email a login code
+      operationId: createLoginCode
+      description: |
+        Emails a six-digit code to the address. The answer is the same whether
+        or not the address has an account: an unknown address gets an account
+        when sign-ups are open, and silently nothing when they are closed.
+
+        Codes expire after 10 minutes and a new one replaces the old. Limited
+        to 10 requests in 10 minutes per IP and 5 per hour per address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  examples: ["you@example.com"]
+      responses:
+        "202":
+          description: The code is on its way
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeSent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /tokens:
+    post:
+      tags: [Authentication]
+      summary: Exchange a login code for a token
+      operationId: createToken
+      description: |
+        The code is accepted as `123456` or as `123-456`, the way the email
+        shows it. Five wrong guesses burn the code. Limited to 10 attempts in
+        3 minutes per IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  examples: ["you@example.com"]
+                code:
+                  type: string
+                  examples: ["123456"]
+                device_name:
+                  type: string
+                  description: What the user sees in Settings → API tokens. Defaults to "Unnamed device".
+                  examples: ["Marc's iPhone"]
+                platform:
+                  type: string
+                  enum: [ios, android, extension, api]
+                  description: |
+                    What is signing in: `ios` (the iPhone and iPad app),
+                    `android`, `extension` (a browser extension) or `api`
+                    (anything else). Without it the server guesses from the
+                    User-Agent.
+      responses:
+        "201":
+          description: The token, shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token:
+                    type: string
+                    examples: ["th_3b9f…"]
+                  user:
+                    type: object
+                    required: [id, email_address]
+                    properties:
+                      id:
+                        type: integer
+                      email_address:
+                        type: string
+                        format: email
+        "401":
+          description: The code is wrong or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: That code didn't work
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /tokens/current:
+    delete:
+      tags: [Authentication]
+      summary: Revoke the current token
+      operationId: revokeCurrentToken
+      description: Revokes the token making the request. This is how a device signs out.
+      responses:
+        "204":
+          description: Revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /me:
+    get:
+      tags: [Account]
+      summary: Get the account
+      operationId: getMe
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, email_address, preferences, counts, revision, device_name]
+                properties:
+                  id:
+                    type: integer
+                  email_address:
+                    type: string
+                    format: email
+                  preferences:
+                    $ref: "#/components/schemas/Preferences"
+                  counts:
+                    type: object
+                    required: [unread, liked, archived, highlights]
+                    properties:
+                      unread:
+                        type: integer
+                      liked:
+                        type: integer
+                      archived:
+                        type: integer
+                      highlights:
+                        type: integer
+                  revision:
+                    type: integer
+                    description: The server's current revision. Compare it with your sync cursor to see if anything is new.
+                  device_name:
+                    type: string
+                    description: The name of the token making the request.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      tags: [Account]
+      summary: Update preferences
+      operationId: updateMe
+      description: |
+        Send only the keys that changed. Unknown keys are ignored, an unknown
+        `theme` or `font` falls back to the default, and `font_size` and
+        `width` are clamped to their range.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [preferences]
+              properties:
+                preferences:
+                  $ref: "#/components/schemas/PreferencesInput"
+      responses:
+        "200":
+          description: The effective preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      tags: [Account]
+      summary: Delete the account
+      operationId: deleteMe
+      description: |
+        Deletes the account and everything in it. Needs the code from
+        `POST /me/deletion_code`. On success every token and session is
+        revoked at once, so every device is signed out, and the library is
+        deleted in the background seconds later. There is no undo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  examples: ["123456"]
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          description: The code is wrong or expired. Nothing is deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: That code didn't work
+
+  /me/deletion_code:
+    post:
+      tags: [Account]
+      summary: Email an account deletion code
+      operationId: createDeletionCode
+      description: |
+        Emails a six-digit code to the account's address. It works like a
+        login code: ten minutes, five guesses, a new one replaces the old.
+        Limited to 5 requests an hour per account.
+      responses:
+        "202":
+          description: The code is on its way
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /articles:
+    get:
+      tags: [Articles]
+      summary: List articles
+      operationId: listArticles
+      description: Metadata only, newest saved first.
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [unread, liked, archived, all]
+            default: unread
+        - name: folder_id
+          in: query
+          schema:
+            type: integer
+        - name: tag
+          in: query
+          description: A tag name, matched case-insensitively.
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of articles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [articles, next_cursor]
+                properties:
+                  articles:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Article"
+                  next_cursor:
+                    type: [string, "null"]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Articles]
+      summary: Save an article
+      operationId: createArticle
+      description: |
+        Saves a URL. The article comes back `pending` and is extracted in the
+        background. If that URL is already saved, the existing article comes
+        back with `200`.
+
+        `html` is the page as the client rendered it (an extension, a share
+        sheet), which gets paywalled and logged-in pages right. Without it the
+        server fetches the URL.
+
+        URLs are normalized (scheme added, host lowercased, fragment and
+        `utm_*`, `fbclid`, `gclid`, `mc_cid`, `mc_eid` and `ref` parameters
+        dropped) and unique per account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  examples: ["https://standardebooks.org/ebooks/ralph-waldo-emerson/essays/text/self-reliance"]
+                html:
+                  type: string
+                  description: The page's HTML as the client rendered it.
+                title:
+                  type: string
+                folder_id:
+                  type: integer
+                tags:
+                  type: array
+                  description: Tag names, created as needed.
+                  items:
+                    type: string
+                archived:
+                  type: boolean
+                  description: Save straight to the archive.
+      responses:
+        "200":
+          description: That URL was already saved. This is the existing article.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+        "201":
+          description: The new article
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /articles/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Articles]
+      summary: Get an article
+      operationId: getArticle
+      description: The article with its content and highlights.
+      responses:
+        "200":
+          description: The article
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArticleWithContent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Articles]
+      summary: Update an article
+      operationId: updateArticle
+      description: |
+        Send only what changes. `tags` replaces the full set. Names are
+        matched case-insensitively and created as needed.
+
+        `progress.updated_at` lets a device that was offline send the time it
+        last read: an update older than the saved progress is ignored instead
+        of rewinding another device's place.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                excerpt:
+                  type: string
+                liked:
+                  type: boolean
+                archived:
+                  type: boolean
+                folder_id:
+                  type: [integer, "null"]
+                  description: "`null` takes the article out of its folder."
+                tags:
+                  type: array
+                  items:
+                    type: string
+                progress:
+                  type: object
+                  properties:
+                    fraction:
+                      type: number
+                      minimum: 0
+                      maximum: 1
+                    position:
+                      type: integer
+                    updated_at:
+                      type: string
+                      format: date-time
+      responses:
+        "200":
+          description: The article
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+    delete:
+      tags: [Articles]
+      summary: Delete an article
+      operationId: deleteArticle
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /articles/{id}.epub:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Articles]
+      summary: Download an article as EPUB
+      operationId: getArticleEpub
+      description: The article as an EPUB 3 with its archived images embedded.
+      responses:
+        "200":
+          description: The EPUB, as an attachment
+          content:
+            application/epub+zip:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /articles/{id}/reports:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Articles]
+      summary: Report a badly extracted article
+      operationId: createArticleReport
+      description: |
+        Tells us an article came out wrong, so we can fix how its site is
+        read. It changes nothing about the article. Limited to 10 an hour per
+        account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [problem]
+              properties:
+                problem:
+                  type: string
+                  enum: [formatting, images, missing_text, wrong_page, other]
+                comment:
+                  type: string
+                  maxLength: 2000
+                  description: Required when the problem is `other`.
+                app_version:
+                  type: string
+                  maxLength: 50
+      responses:
+        "201":
+          description: Reported
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /articles/{id}/highlights:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Highlights]
+      summary: List an article's highlights
+      operationId: listHighlights
+      description: Oldest first.
+      responses:
+        "200":
+          description: The highlights
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Highlight"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Highlights]
+      summary: Create a highlight
+      operationId: createHighlight
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quote:
+                  $ref: "#/components/schemas/Quote"
+                position:
+                  $ref: "#/components/schemas/Position"
+                content_version:
+                  type: string
+                  description: The `content_version` of the article HTML the selection was made on.
+                color:
+                  $ref: "#/components/schemas/HighlightColor"
+                comment:
+                  type: string
+                  maxLength: 10000
+      responses:
+        "201":
+          description: The highlight
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Highlight"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /highlights/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Highlights]
+      summary: Update a highlight
+      operationId: updateHighlight
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                color:
+                  $ref: "#/components/schemas/HighlightColor"
+                comment:
+                  type: [string, "null"]
+                  maxLength: 10000
+                  description: "`null` or an empty string clears the comment."
+      responses:
+        "200":
+          description: The highlight
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Highlight"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+    delete:
+      tags: [Highlights]
+      summary: Delete a highlight
+      operationId: deleteHighlight
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /highlights/{id}/card.png:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Highlights]
+      summary: Get a highlight as a quote card
+      operationId: getHighlightCard
+      description: The highlight as a share image.
+      parameters:
+        - name: size
+          in: query
+          description: "`square` is 1080×1080, `story` is 1080×1920, `wide` is 1200×630."
+          schema:
+            type: string
+            enum: [square, story, wide]
+            default: square
+        - name: theme
+          in: query
+          schema:
+            type: string
+            enum: [paper, ink]
+            default: paper
+        - name: note
+          in: query
+          description: Pass `0` to leave the comment off the card.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The card
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /folders:
+    get:
+      tags: [Folders]
+      summary: List folders
+      operationId: listFolders
+      description: In position order.
+      responses:
+        "200":
+          description: The folders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Folder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Folders]
+      summary: Create a folder
+      operationId: createFolder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                position:
+                  type: integer
+                  description: Defaults to the end of the list.
+      responses:
+        "201":
+          description: The folder
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /folders/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Folders]
+      summary: Update a folder
+      operationId: updateFolder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                position:
+                  type: integer
+      responses:
+        "200":
+          description: The folder
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+    delete:
+      tags: [Folders]
+      summary: Delete a folder
+      operationId: deleteFolder
+      description: Articles in it keep existing, with `folder_id` set to `null`.
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /tags:
+    get:
+      tags: [Tags]
+      summary: List tags
+      operationId: listTags
+      responses:
+        "200":
+          description: The tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tag"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Tags]
+      summary: Create a tag
+      operationId: createTag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                  description: A leading `#` is stripped.
+      responses:
+        "201":
+          description: The tag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /tags/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Tags]
+      summary: Rename a tag
+      operationId: updateTag
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+      responses:
+        "200":
+          description: The tag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+    delete:
+      tags: [Tags]
+      summary: Delete a tag
+      operationId: deleteTag
+      description: The tag is removed from every article.
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /search:
+    get:
+      tags: [Search]
+      summary: Search articles
+      operationId: search
+      description: |
+        Ranked full-text search. Each article carries a `snippet`: HTML with
+        the hits wrapped in `<mark>`. Strip the tags or render them. An empty
+        `q` gives an empty list.
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [articles, next_cursor]
+                properties:
+                  articles:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: "#/components/schemas/Article"
+                        - type: object
+                          properties:
+                            snippet:
+                              type: [string, "null"]
+                  next_cursor:
+                    type: [string, "null"]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /sync:
+    get:
+      tags: [Sync]
+      summary: Get everything that changed
+      operationId: sync
+      description: |
+        Every record with a `revision` above `since`, oldest first, at most
+        `limit` records in total across the five lists. `cursor` is the
+        highest revision included. Keep going while `has_more` is true, then
+        poll (or sync when the app comes to the foreground) with the last
+        `cursor`.
+      parameters:
+        - name: since
+          in: query
+          description: The `cursor` from the last sync. `0` or nothing is a full download.
+          schema:
+            type: integer
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        "200":
+          description: A page of changes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [articles, highlights, folders, tags, deletions, cursor, has_more]
+                properties:
+                  articles:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Article"
+                  highlights:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Highlight"
+                  folders:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Folder"
+                  tags:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Tag"
+                  deletions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Deletion"
+                  cursor:
+                    type: integer
+                  has_more:
+                    type: boolean
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+components:
+  securitySchemes:
+    BearerToken:
+      type: http
+      scheme: bearer
+      description: An API token from Settings → Account → API tokens, or from `POST /tokens`. Tokens start with `th_`.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    Cursor:
+      name: cursor
+      in: query
+      description: The `next_cursor` of the previous page.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+
+  responses:
+    BadRequest:
+      description: A required parameter is missing or malformed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: "param is missing or the value is empty or invalid: url"
+    Unauthorized:
+      description: The token is missing, wrong or revoked
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Unauthorized
+    NotFound:
+      description: No such record in this account
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Not found
+    ValidationFailed:
+      description: The record is not valid
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationErrors"
+          example:
+            errors: ["Url is not a valid URL"]
+    RateLimited:
+      description: Too many requests
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Too many attempts, try again later
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    ValidationErrors:
+      type: object
+      required: [errors]
+      properties:
+        errors:
+          type: array
+          items:
+            type: string
+
+    CodeSent:
+      type: object
+      required: [sent, expires_in]
+      properties:
+        sent:
+          type: boolean
+        expires_in:
+          type: integer
+          description: Seconds until the code expires.
+          examples: [600]
+
+    Preferences:
+      type: object
+      description: The reading settings shared with the web app.
+      required: [theme, auto_dark, condensed, thumbnails, font, font_size, width, justify]
+      properties:
+        theme:
+          type: string
+          enum: [light, sepia, dark, black]
+        auto_dark:
+          type: boolean
+        condensed:
+          type: boolean
+        thumbnails:
+          type: boolean
+        font:
+          type: string
+          enum: [literata, georgia, charter, system, helvetica, atkinson]
+        font_size:
+          type: integer
+          minimum: 1
+          maximum: 7
+        width:
+          type: integer
+          minimum: 1
+          maximum: 3
+        justify:
+          type: boolean
+
+    PreferencesInput:
+      type: object
+      properties:
+        theme:
+          type: string
+          enum: [light, sepia, dark, black]
+        auto_dark:
+          type: boolean
+        condensed:
+          type: boolean
+        thumbnails:
+          type: boolean
+        font:
+          type: string
+          enum: [literata, georgia, charter, system, helvetica, atkinson]
+        font_size:
+          type: integer
+          minimum: 1
+          maximum: 7
+        width:
+          type: integer
+          minimum: 1
+          maximum: 3
+        justify:
+          type: boolean
+
+    Article:
+      type: object
+      required:
+        - id
+        - url
+        - title
+        - author
+        - site_name
+        - domain
+        - excerpt
+        - word_count
+        - reading_time
+        - lead_image_url
+        - favicon_url
+        - status
+        - error_message
+        - liked
+        - liked_at
+        - archived
+        - archived_at
+        - folder_id
+        - tags
+        - highlights_count
+        - progress
+        - saved_at
+        - published_at
+        - revision
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: integer
+          examples: [42]
+        url:
+          type: string
+          examples: ["https://standardebooks.org/ebooks/ralph-waldo-emerson/essays/text/self-reliance"]
+        title:
+          type: [string, "null"]
+          examples: ["Self-Reliance"]
+        author:
+          type: [string, "null"]
+          examples: ["Ralph Waldo Emerson"]
+        site_name:
+          type: [string, "null"]
+          examples: ["standardebooks.org"]
+        domain:
+          type: [string, "null"]
+          examples: ["standardebooks.org"]
+        excerpt:
+          type: [string, "null"]
+          examples: ["I read the other day some verses written by an eminent painter which were original and not conventional."]
+        word_count:
+          type: [integer, "null"]
+          examples: [11000]
+        reading_time:
+          type: [integer, "null"]
+          description: Minutes.
+          examples: [44]
+        lead_image_url:
+          type: [string, "null"]
+          description: The archived copy when there is one, else the publisher's URL.
+        favicon_url:
+          type: [string, "null"]
+          description: The site's icon, archived when the article was extracted.
+        status:
+          type: string
+          enum: [pending, ready, failed]
+          description: |
+            `pending` while extraction is queued, then `ready` or `failed`.
+            When it failed, `error_message` says why.
+        error_message:
+          type: [string, "null"]
+        liked:
+          type: boolean
+        liked_at:
+          type: [string, "null"]
+          format: date-time
+        archived:
+          type: boolean
+        archived_at:
+          type: [string, "null"]
+          format: date-time
+        folder_id:
+          type: [integer, "null"]
+        tags:
+          type: array
+          description: Tag names.
+          items:
+            type: string
+          examples: [["management"]]
+        highlights_count:
+          type: integer
+        progress:
+          type: object
+          required: [fraction, position, updated_at]
+          properties:
+            fraction:
+              type: number
+              description: How far through the article, from 0 to 1. For the progress bar.
+              examples: [0.4]
+            position:
+              type: [integer, "null"]
+              description: |
+                The normalized text offset of the first visible character, so
+                the same position opens the same paragraph on every device.
+              examples: [120]
+            updated_at:
+              type: [string, "null"]
+              format: date-time
+        saved_at:
+          type: string
+          format: date-time
+        published_at:
+          type: [string, "null"]
+          format: date-time
+        revision:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ArticleWithContent:
+      allOf:
+        - $ref: "#/components/schemas/Article"
+        - type: object
+          required: [content_html, content_version, highlights]
+          properties:
+            content_html:
+              type: [string, "null"]
+              description: |
+                Sanitized, archived HTML: images point at this server with
+                absolute URLs, scripts and styles are gone. Render it with
+                `reader/reader.js` and its `reader.css`.
+            content_version:
+              type: [string, "null"]
+              description: |
+                A SHA-256 of `content_html`. Highlights anchor to the
+                normalized text of this exact HTML. If a re-extraction
+                changes the HTML, `content_version` changes and highlights
+                made on the old version may need re-anchoring by quote, which
+                the reader module does.
+            highlights:
+              type: array
+              items:
+                $ref: "#/components/schemas/Highlight"
+
+    Quote:
+      type: object
+      description: A W3C TextQuoteSelector.
+      properties:
+        exact:
+          type: string
+          examples: ["The sentiment they instil is of more value than any thought they may contain."]
+        prefix:
+          type: string
+          examples: ["move projects forward. "]
+        suffix:
+          type: string
+          examples: [""]
+
+    Position:
+      type: object
+      description: A W3C TextPositionSelector, in the article's normalized text.
+      properties:
+        start:
+          type: integer
+          examples: [220]
+        end:
+          type: integer
+          examples: [257]
+
+    HighlightColor:
+      type: string
+      enum: [yellow, green, blue, pink, purple]
+
+    Highlight:
+      type: object
+      required: [id, article_id, quote, position, content_version, color, comment, revision, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+          examples: [7]
+        article_id:
+          type: integer
+          examples: [42]
+        quote:
+          allOf:
+            - $ref: "#/components/schemas/Quote"
+            - type: object
+              required: [exact, prefix, suffix]
+        position:
+          allOf:
+            - $ref: "#/components/schemas/Position"
+            - type: object
+              required: [start, end]
+        content_version:
+          type: [string, "null"]
+        color:
+          $ref: "#/components/schemas/HighlightColor"
+        comment:
+          type: [string, "null"]
+          examples: ["The whole chapter in one line."]
+        revision:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Folder:
+      type: object
+      required: [id, name, position, article_count, revision, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        position:
+          type: integer
+        article_count:
+          type: integer
+        revision:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Tag:
+      type: object
+      required: [id, name, article_count, revision, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        article_count:
+          type: integer
+        revision:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Deletion:
+      type: object
+      description: A tombstone for a deleted record.
+      required: [record_type, record_id, revision, deleted_at]
+      properties:
+        record_type:
+          type: string
+          enum: [article, highlight, folder, tag]
+        record_id:
+          type: integer
+        revision:
+          type: integer
+        deleted_at:
+          type: string
+          format: date-time

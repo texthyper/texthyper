@@ -1,0 +1,31 @@
+<% name = @pre_auth.client.name %>
+<% redirect_uri = URI.parse(@pre_auth.redirect_uri) %>
+<% local = redirect_uri.host == "localhost" || Doorkeeper::OAuth::Helpers::URIChecker.loopback_uri?(redirect_uri) %>
+<% content_for :title, "Connect #{name}" %>
+
+<h1 class="card-title">Connect <%= name %> to Texthyper?</h1>
+<p class="card-text">It will be able to find, read and search the articles you saved and your highlights, save links and highlight passages. It can't delete or archive anything.</p>
+
+<%# The name is whatever the app registered itself with; where the code goes
+    is what identifies it. Anything on a loopback address could be any
+    program on this computer. %>
+<p class="mb-5 rounded-xl ring-1 ring-inset ring-line px-4 py-3 text-[15px] leading-normal">
+  <% if local %>
+    Sends you back to an app on this computer. Only continue if you just started connecting from it.
+  <% else %>
+    Sends you back to <span class="font-medium"><%= redirect_uri.host || @pre_auth.redirect_uri %></span>. Only continue if you just started connecting from there.
+  <% end %>
+</p>
+
+<div class="space-y-2">
+  <%= form_tag oauth_authorization_path, method: :post, data: { turbo: false } do %>
+    <%= render "fields", pre_auth: @pre_auth %>
+    <%= submit_tag "Connect", class: "button-primary button-large w-full" %>
+  <% end %>
+  <%= form_tag oauth_authorization_path, method: :delete, data: { turbo: false } do %>
+    <%= render "fields", pre_auth: @pre_auth %>
+    <%= submit_tag "Cancel", class: "button-outline button-large w-full" %>
+  <% end %>
+</div>
+
+<p class="mt-6 text-[15px] text-ink-soft leading-normal text-pretty">Logged in as <span class="text-ink"><%= Current.user.email_address %></span>. You can disconnect <%= name %> at any time in <%= link_to "Settings", settings_root_path(anchor: "connected_apps"), class: "underline hover:text-ink" %>.</p>

@@ -1,0 +1,549 @@
+import SwiftData
+import SwiftUI
+import TexthyperKit
+
+struct ReaderView: View {
+    let articleID: String
+    /// An article saved offline has its server id now.
+    private let onReplaced: (String) -> Void
+
+    @Environment(AppModel.self) private var model
+    @Environment(ReaderSettings.self) private var settings
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.openURL) private var openURL
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @Query private var articles: [Article]
+    @Query private var highlights: [Highlight]
+
+    @State private var controller = ReaderController()
+    /// The full document, built once per load. Not derived in `body`: every
+    /// progress save while scrolling re-evaluates the view, and rebuilding the
+    /// page there (disk read, image rewriting over the whole article) made the
+    /// scroll stutter. Later settings changes go through `pushSettings`.
+    @State private var pageHTML: String?
+    @State private var loadError: String?
+    @State private var paintResults: [String: ReaderController.PaintResult] = [:]
+    @State private var paintedIDs: Set<String> = []
+    @State private var paintedSignature: [String]?
+    /// The passage being selected with a long press and the handles. It is a
+    /// highlight in all but name: it shows in the highlight colour and is
+    /// stored as one when the selection ends. (Not sooner, because painting the mark under
+    /// a live selection would take the selection handles away.)
+    @State private var pendingSelection: ReaderController.Selection?
+    /// The highlight that was tapped.
+    @State private var focusedHighlight: Highlight?
+    /// Where the tapped highlight is on screen, for its toolbar.
+    @State private var toolbarAnchor: CGRect?
+    @State private var isScrolling = false
+    @State private var selectionEndedAt = Date.distantPast
+    @State private var touchedAt = Date.distantPast
+    /// A double tap that was let go still reports its taps; they are not a
+    /// request to show or hide the bar.
+    @State private var ignoreTapsUntil = Date.distantPast
+    /// The colour of the next highlight: the last one picked.
+    @AppStorage("reader.highlightColor") private var highlightColor = "yellow"
+    /// The bottom bar steps aside while reading down and comes back with a
+    /// tap, a scroll back up, or the end of the article.
+    @State private var barHidden = false
+    @State private var lookingUp: LookUpTerm?
+    /// The highlight whose note is being written. Wrapped so the sheet keeps
+    /// its identity when a sync gives a new highlight its server id; keyed on
+    /// the highlight itself, the editor closed and reopened empty mid-sentence.
+    @State private var editingNote: NoteTarget?
+    @State private var showingTextSettings = false
+    @State private var showingHighlights = false
+    @State private var sheet: ArticleSheet?
+    @State private var restoredPosition = false
+    @State private var shownID: PersistentIdentifier?
+    @State private var shownURL: String?
+    /// The room the reader has, bars and panels aside.
+    @State private var size = CGSize.zero
+
+    init(articleID: String, onReplaced: @escaping (String) -> Void = { _ in }) {
+        self.articleID = articleID
+        self.onReplaced = onReplaced
+        _articles = Query(filter: #Predicate<Article> { $0.id == articleID })
+        _highlights = Query(filter: #Predicate<Highlight> { $0.articleID == articleID }, sort: \Highlight.positionStart)
+    }
+
+    private var article: Article? { articles.first }
+
+    /// Where an article saved offline went when its upload gave it another
+    /// id: the same record, or the one the server already had for its address.
+    private var replacement: Article? {
+        guard articleID.hasPrefix(Highlight.localIDPrefix), let shownID, let shownURL else { return nil }
+        let same = FetchDescriptor<Article>(predicate: #Predicate { $0.persistentModelID == shownID })
+        let known = FetchDescriptor<Article>(predicate: #Predicate { $0.url == shownURL })
+        return (try? context.fetch(same))?.first ?? (try? context.fetch(known))?.first
+    }
+    private var theme: ReaderSettings.Theme { settings.resolvedTheme(colorScheme: colorScheme) }
+    /// Two pages side by side: when asked for and the reader has the width
+    /// (not with the list or the highlights column beside it on an iPhone Duo).
+    private var twoPages: Bool { settings.twoPages && ReaderSettings.fitsTwoPages(size) }
+
+    /// The flag, but only true in the given width, so the two presentations
+    /// of a panel (inspector or popover where there is room, sheet on a
+    /// compact screen) never show at the same time.
+    private func presented(_ flag: Binding<Bool>, inSizeClass wanted: UserInterfaceSizeClass) -> Binding<Bool> {
+        Binding(
+            get: { flag.wrappedValue && (sizeClass == .compact) == (wanted == .compact) },
+            set: { flag.wrappedValue = $0 }
+        )
+    }
+
+    private var highlightsPanel: some View {
+        HighlightsPanel(highlights: highlights, results: paintResults) { highlight in
+            controller.scrollToHighlight(highlight.id)
+            if sizeClass == .compact { showingHighlights = false }
+        } onEdit: { highlight in
+            editingNote = NoteTarget(highlight: highlight)
+        } onDelete: { highlight in
+            model.delete(highlight)
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            theme.background.ignoresSafeArea()
+            if let article {
+                content(for: article)
+            } else {
+                ContentUnavailableView("Article removed", systemImage: "trash")
+            }
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbar }
+        .toolbar(sizeClass == .compact && !barHidden ? .visible : .hidden, for: .bottomBar)
+        .background(BackSwipeDisabler())
+        // Highlights: a side column where there is room (iPad, iPhone Duo
+        // open). On a compact screen the inspector would become a sheet with
+        // no bar of its own, its title landing in the reader's bar, so there
+        // it is a plain sheet with a title and Done, half height by default.
+        .inspector(isPresented: presented($showingHighlights, inSizeClass: .regular)) {
+            // Built only while shown, so its title and toolbar never leak into
+            // the reader's bar (the inspector keeps its content around even
+            // when it is closed, or when the sheet is the one showing).
+            if presented($showingHighlights, inSizeClass: .regular).wrappedValue {
+                NavigationStack { highlightsPanel }
+                    .inspectorColumnWidth(min: 280, ideal: 340, max: 420)
+            }
+        }
+        .sheet(isPresented: presented($showingHighlights, inSizeClass: .compact)) {
+            NavigationStack {
+                highlightsPanel
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingHighlights = false }
+                        }
+                    }
+            }
+            .presentationDetents([.medium, .large])
+            .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
+        // Text Settings on a compact screen: a half-height sheet that leaves
+        // the article visible so changes show as they're made. (The popover
+        // version is on the toolbar button; letting it adapt to a sheet gave
+        // a content-sized sliver in landscape.)
+        .sheet(isPresented: presented($showingTextSettings, inSizeClass: .compact)) {
+            TextSettingsView(settings: settings)
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
+        .sheet(item: $editingNote) { target in
+            NoteEditorView(highlight: target.highlight)
+                .presentationDetents([.medium, .large])
+        }
+        .sheet(item: $sheet) { sheet in
+            ArticleSheetView(sheet: sheet)
+        }
+        .sheet(item: $lookingUp) { term in
+            LookUpView(term: term.id).ignoresSafeArea()
+        }
+        .task(id: articleID) {
+            await loadContent()
+        }
+        .onChange(of: article?.contentVersion) { old, _ in
+            // A sync replaced the text while reading; show the new copy.
+            if old != nil { Task { await loadContent() } }
+        }
+        .onChange(of: article, initial: true) { _, article in
+            if let article {
+                shownID = article.persistentModelID
+                shownURL = article.url
+            } else if let replacement {
+                onReplaced(replacement.id)
+            }
+        }
+        .onChange(of: article?.status) { _, _ in
+            // The server finished extracting it.
+            if pageHTML == nil { Task { await loadContent() } }
+        }
+        .onChange(of: paintSignature) { _, _ in
+            Task { await repaint() }
+        }
+        .onChange(of: settings.theme) { _, _ in pushSettings() }
+        .onChange(of: settings.fontID) { _, _ in pushSettings() }
+        .onChange(of: settings.fontSize) { _, _ in pushSettings() }
+        .onChange(of: settings.lineHeight) { _, _ in pushSettings() }
+        .onChange(of: settings.width) { _, _ in pushSettings() }
+        .onChange(of: settings.justify) { _, _ in pushSettings() }
+        .onChange(of: colorScheme) { _, _ in pushSettings() }
+        .onChange(of: highlightColor, initial: true) { _, color in
+            controller.setHighlightColor(color, tint: UIColor(HighlightColor(color).tint))
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { controller.flushProgress() }
+        }
+        .onAppear(perform: wireController)
+        .onDisappear {
+            commitSelection()
+            controller.flushProgress()
+        }
+    }
+
+    @ViewBuilder
+    private func content(for article: Article) -> some View {
+        if let pageHTML {
+            GeometryReader { geometry in
+                ReaderWebView(
+                    html: pageHTML,
+                    baseURL: ReaderPage.baseURL(articleID: article.id),
+                    storage: model.storage,
+                    controller: controller,
+                    backgroundColor: UIColor(theme.background),
+                    insets: geometry.safeAreaInsets,
+                    twoPages: twoPages,
+                    pageTurns: settings.pageTurns && !reduceMotion
+                )
+                // Text scrolls under the top and bottom bars; the sides stay
+                // clear so a vertical rail (iPhone Duo) or a notch never covers it.
+                .ignoresSafeArea(edges: .vertical)
+                .overlay(alignment: .topLeading) {
+                    highlightToolbar(insets: geometry.safeAreaInsets)
+                }
+                .animation(.easeOut(duration: 0.15), value: toolbarAnchor != nil)
+            }
+        } else if let loadError {
+            ContentUnavailableView {
+                Label("Not available offline", systemImage: "wifi.slash")
+            } description: {
+                Text(loadError)
+            } actions: {
+                Button("Try Again") { Task { await loadContent() } }
+                if let url = URL(string: article.url) {
+                    Button("Open Original") { openURL(url) }
+                }
+            }
+        } else if article.isPending {
+            PendingArticleView(article: article)
+        } else if article.isFailed {
+            ContentUnavailableView {
+                Label("Couldn't extract this page", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text("The server could not find an article at this address.")
+            } actions: {
+                if let url = URL(string: article.url) {
+                    Button("Open Original") { openURL(url) }
+                }
+            }
+        } else {
+            ProgressView()
+        }
+    }
+
+    @ViewBuilder
+    private func highlightToolbar(insets: EdgeInsets) -> some View {
+        if let anchor = toolbarAnchor {
+            if let highlight = focusedHighlight, highlights.contains(where: { $0 === highlight }) {
+                HighlightToolbar(quote: highlight.quoteExact, color: highlight.color, comment: highlight.comment, anchor: anchor, insets: insets) { color in
+                    highlightColor = color
+                    model.setColor(highlight, color)
+                } onNote: {
+                    unfocus()
+                    editingNote = NoteTarget(highlight: highlight)
+                } onLookUp: {
+                    lookingUp = LookUpTerm(id: highlight.quoteExact)
+                } onDelete: {
+                    unfocus()
+                    model.delete(highlight)
+                }
+            }
+        }
+    }
+
+    // MARK: Toolbar
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        if let article {
+            let placement: ToolbarItemPlacement = sizeClass == .compact ? .bottomBar : .topBarTrailing
+            ToolbarItemGroup(placement: placement) {
+                Button {
+                    model.toggleLike(article)
+                } label: {
+                    Label(article.liked ? "Unlike" : "Like", systemImage: article.liked ? "heart.fill" : "heart")
+                }
+                if sizeClass == .compact { Spacer() }
+                Button {
+                    model.toggleArchived(article)
+                    if sizeClass == .compact { dismiss() }
+                } label: {
+                    Label(article.archived ? "Unarchive" : "Archive", systemImage: article.archived ? "tray.and.arrow.up" : "archivebox")
+                }
+                if sizeClass == .compact { Spacer() }
+                Button {
+                    showingTextSettings = true
+                } label: {
+                    Label("Text Settings", systemImage: "textformat.size")
+                }
+                // A popover from the button where there is room (iPad, iPhone
+                // Duo open); the compact-screen sheet is on the reader body.
+                .popover(isPresented: presented($showingTextSettings, inSizeClass: .regular)) {
+                    TextSettingsView(settings: settings)
+                        .frame(minWidth: 360, minHeight: 560)
+                }
+                if sizeClass == .compact { Spacer() }
+                Button {
+                    showingHighlights.toggle()
+                } label: {
+                    // A Label with one image: a custom view is left out of the
+                    // iPhone Duo's vertical bar, and an overlay isn't drawn.
+                    Label {
+                        Text("Highlights")
+                    } icon: {
+                        Image(uiImage: HighlightsIcon.image(count: highlights.count, dark: theme.isDark))
+                    }
+                }
+                .accessibilityValue(highlights.isEmpty ? "" : "\(highlights.count)")
+                if sizeClass == .compact { Spacer() }
+                Menu {
+                    Button {
+                        showingHighlights.toggle()
+                    } label: {
+                        Label("^[\(highlights.count) Highlight](inflect: true)", systemImage: "highlighter")
+                    }
+                    Divider()
+                    ArticleMenu(article: article, sheet: $sheet)
+                } label: {
+                    Label("More", systemImage: "ellipsis")
+                }
+            }
+        }
+    }
+
+    // MARK: Loading
+
+    private func loadContent() async {
+        guard let article else { return }
+        loadError = nil
+        if let html = model.storage.content(articleID: article.id), !article.needsContentDownload || !isOnlineLikely {
+            showPage(article, contentHTML: html)
+            return
+        }
+        guard article.isReady else { return }
+        do {
+            try await model.downloadContent(articleID: article.id)
+            if let html = model.storage.content(articleID: article.id) {
+                showPage(article, contentHTML: html)
+            } else {
+                loadError = "The server has no text for this article yet."
+            }
+        } catch {
+            if let html = model.storage.content(articleID: article.id) {
+                showPage(article, contentHTML: html)
+            } else {
+                loadError = error.localizedDescription
+            }
+        }
+    }
+
+    private func showPage(_ article: Article, contentHTML: String) {
+        var page = settings.pageSettings(colorScheme: colorScheme)
+        page["spread"] = twoPages
+        pageHTML = ReaderPage.html(for: article, contentHTML: contentHTML, storage: model.storage, settings: page)
+    }
+
+    /// Prefer the offline copy when it's current; only refetch stale copies.
+    private var isOnlineLikely: Bool { true }
+
+    private func wireController() {
+        controller.onReady = {
+            // A new page (first load or new text): nothing is painted yet.
+            paintedSignature = nil
+            paintedIDs = []
+            Task {
+                await repaint()
+                await restorePosition()
+            }
+        }
+        controller.onProgress = { fraction, position in
+            guard restoredPosition, let article else { return }
+            model.saveProgress(article, fraction: fraction, position: position)
+        }
+        controller.onOpenLink = { url in
+            openURL(url)
+        }
+        controller.onHighlightTapped = { id, rect in
+            guard let highlight = highlights.first(where: { $0.id == id }) else { return }
+            controller.setActive(id)
+            focusedHighlight = highlight
+            toolbarAnchor = rect
+        }
+        controller.onTouchDown = {
+            touchedAt = .now
+        }
+        controller.onTouchesEnded = { held in
+            Task {
+                // The long press only reports its selection after the lift.
+                try? await Task.sleep(for: .milliseconds(150))
+                await followSelection(held: held)
+            }
+        }
+        controller.onSlideEnded = {
+            Task {
+                guard let passage = await controller.endSlide() else { return }
+                if focusedHighlight != nil { unfocus() }
+                store(passage)
+                await repaint()
+                controller.remove(id: ReaderController.slideID)
+            }
+        }
+        controller.onSelectionCleared = {
+            selectionEndedAt = .now
+            commitSelection()
+        }
+        controller.onScrollStart = {
+            isScrolling = true
+            toolbarAnchor = nil
+            if focusedHighlight != nil { unfocus() }
+        }
+        controller.onScrollEnd = {
+            isScrolling = false
+            Task { await followSelection() }
+        }
+        controller.onScrollDirection = { down in
+            guard restoredPosition else { return }
+            withAnimation { barHidden = down }
+        }
+        controller.onTap = {
+            if focusedHighlight != nil {
+                unfocus()
+            } else if isPlainTap(at: .now) {
+                // Wait out a double tap, which selects a word instead.
+                let tappedAt = Date.now
+                Task {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    guard touchedAt <= tappedAt, isPlainTap(at: tappedAt) else { return }
+                    withAnimation { barHidden.toggle() }
+                }
+            }
+        }
+    }
+
+    private func restorePosition() async {
+        guard let article else { return }
+        if let position = article.progressPosition, position > 0, await controller.scrollToPosition(position) {
+            // scrolled to the exact passage
+        } else if article.progressFraction > 0.01, article.progressFraction < 0.99 {
+            controller.scrollToFraction(article.progressFraction)
+        }
+        controller.showPages()
+        try? await Task.sleep(for: .milliseconds(300))
+        restoredPosition = true
+    }
+
+    private func pushSettings() {
+        controller.applySettings(settings.pageSettings(colorScheme: colorScheme))
+    }
+
+    // MARK: Highlights
+
+    /// Everything about the highlights that shows in the page.
+    private var paintSignature: [String] {
+        highlights.map { "\($0.id):\($0.comment ?? ""):\($0.color)" }
+    }
+
+    /// Repaints every highlight (re-anchoring each one walks the article), so
+    /// it only runs when what's painted would change: creating a highlight
+    /// used to repaint three times.
+    private func repaint() async {
+        guard controller.isReady else { return }
+        let signature = paintSignature
+        guard signature != paintedSignature else { return }
+        paintedSignature = signature
+        let current = Set(highlights.map(\.id))
+        for id in paintedIDs.subtracting(current) {
+            controller.remove(id: id)
+        }
+        paintResults = await controller.paintAll(highlights.map(\.dto))
+        paintedIDs = current
+    }
+
+    /// Shows the toolbar by the current selection, once it has settled.
+    /// A single word picked up by a quick touch (a double tap) is taken for
+    /// an accident and let go; a long press on a word, or any touch that
+    /// leaves more than one word selected, is meant.
+    private func followSelection(held: TimeInterval? = nil) async {
+        guard controller.hasSelection, !isScrolling, let selection = await controller.currentSelection() else { return }
+        guard controller.hasSelection, !isScrolling else { return }
+        if pendingSelection == nil, let held, held < 0.35, !selection.quote.exact.contains(" ") {
+            ignoreTapsUntil = .now.addingTimeInterval(1)
+            controller.clearSelection()
+            return
+        }
+        if focusedHighlight != nil { unfocus() }
+        pendingSelection = selection
+    }
+
+    /// Stores the selected passage as a highlight when the selection ends.
+    private func commitSelection() {
+        guard let selection = pendingSelection else { return }
+        pendingSelection = nil
+        store(selection)
+    }
+
+    /// A new highlight over a passage, in the colour last picked.
+    @discardableResult
+    private func store(_ selection: ReaderController.Selection) -> Highlight? {
+        guard let article else { return nil }
+        if let existing = highlights.first(where: { $0.positionStart == selection.position.start && $0.positionEnd == selection.position.end }) {
+            return existing
+        }
+        let input = HighlightInput(
+            quote: selection.quote,
+            position: selection.position,
+            contentVersion: article.downloadedContentVersion ?? article.contentVersion ?? "",
+            color: highlightColor
+        )
+        return model.createHighlight(articleID: article.id, input)
+    }
+
+    /// A tap that neither ended a selection nor started one. (The page
+    /// reports the tap and the selection going away in either order.)
+    private func isPlainTap(at time: Date) -> Bool {
+        pendingSelection == nil && !controller.hasSelection && abs(time.timeIntervalSince(selectionEndedAt)) > 0.5
+            && Date.now > ignoreTapsUntil
+    }
+
+    private func unfocus() {
+        focusedHighlight = nil
+        toolbarAnchor = nil
+        controller.setActive(nil)
+    }
+}
+
+private struct NoteTarget: Identifiable {
+    let id = UUID()
+    let highlight: Highlight
+}
+
+private struct LookUpTerm: Identifiable {
+    let id: String
+}

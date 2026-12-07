@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Texthyper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header>
+      <span class="logo-word">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="12 278 1000 312" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <g transform="translate(0,1024) scale(1,-1)"><path d="M829 745 c-22 -1 -703 -58 -708 -59 -32 -5 -61 -23 -75 -44 -2 -3 -5 -6 -6 -7 -4 -2 -19 -12 -23 -16 l-5 -4 0 -55 0 -56 10 -7 c5 -4 12 -8 15 -10 4 -2 6 -5 8 -7 3 -6 16 -19 26 -26 23 -16 46 -22 74 -18 38 6 44 7 64 8 14 0 25 0 42 -1 25 -3 58 -2 83 0 10 1 33 2 64 3 47 1 171 7 191 9 5 1 19 2 30 4 11 2 29 4 42 6 12 1 29 3 39 4 25 4 32 5 58 7 30 3 42 4 65 9 35 8 40 8 72 8 27 1 29 1 36 3 19 6 38 21 48 37 2 3 4 5 4 5 1 0 19 12 24 16 l5 4 0 55 0 56 -3 2 c-4 4 -17 13 -23 17 -3 1 -6 4 -7 7 -5 7 -19 20 -28 26 -30 20 -68 28 -122 24z"/></g>
+        </svg>
+        <span>Texthyper</span>
+      </span>
+    </header>
+
+    <section id="signed-out" hidden>
+      <h1>Your library of good ideas.</h1>
+      <form id="email-form">
+        <p class="lead">Log in or sign up with your email. We'll send you a code, no password needed.</p>
+        <input type="email" name="email" required autocomplete="email" placeholder="Email address" aria-label="Email address">
+        <input type="text" name="server" hidden inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Server" aria-label="Server">
+        <button type="submit">Continue</button>
+        <p class="note">New here? The same form makes your account.<span id="founding-offer"></span></p>
+        <p class="small">By continuing, you agree to the <a href="https://texthyper.com/terms" target="_blank" rel="noopener">Terms</a> and <a href="https://texthyper.com/privacy" target="_blank" rel="noopener">Privacy Policy</a>. This browser keeps a token, which you can revoke from Settings in Texthyper.</p>
+        <button type="button" id="change-server" class="plain">Server: <span id="server-host"></span></button>
+      </form>
+      <form id="code-form" hidden>
+        <p class="lead">Enter the six-digit code we sent to <strong id="code-email"></strong>. It works for ten minutes; check your spam folder if it is slow to arrive.</p>
+        <input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="\d{3}[\- ]?\d{3}" placeholder="Code" aria-label="Code">
+        <button type="submit">Log in</button>
+        <button type="button" id="use-another-email" class="quiet">Use another email</button>
+      </form>
+      <p class="error" id="error" role="alert" hidden></p>
+    </section>
+
+    <section id="signed-in" hidden>
+      <h1>Ready to save.</h1>
+      <p class="lead" id="how-to-save">Click the toolbar button (or press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd>) on any page to save it. Right-click a link to save it without opening it.</p>
+      <p class="note">Logged in as <strong id="email"></strong> on <a id="server-link" target="_blank" rel="noopener"></a>.</p>
+      <p class="small" id="from-app" hidden>This is the Texthyper app's login; logging out here leaves the app logged in.</p>
+      <button type="button" id="sign-out" class="outline">Log out</button>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

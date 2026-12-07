@@ -1,0 +1,70 @@
+<%= render layout: "pages/legal", locals: { title: "Terms of Service", updated: "November 24, 2026", description: "The terms for using Texthyper: your account and library, fair use, the founding accounts and future paid plans, and what happens if things end." } do %>
+  <p>These terms are an agreement between you and Killbridge&nbsp;Ventures&nbsp;Pte.&nbsp;Ltd., a company registered in Singapore ("we", "us"), which runs Texthyper: texthyper.com, app.texthyper.com, the browser extension, the iPhone and iPad app, and the API. By creating an account or using Texthyper, you agree to these terms and to our <%= link_to "Privacy Policy", privacy_path %>.</p>
+
+  <h2>The short version</h2>
+  <ul>
+    <li>What you save stays yours. We store it to show it back to you, and we don't publish it.</li>
+    <li>Texthyper is free today. Paid plans will come later. The first 1,000 accounts keep everything that is free when paid plans launch.</li>
+    <li>Use it for your own reading, within the law, and don't abuse the service.</li>
+    <li>You can export everything and delete your account whenever you like. If we ever shut down, you get 60 days' notice to take your library with you.</li>
+  </ul>
+
+  <h2>Your account</h2>
+  <p>You log in with a code sent to your email address, so keep that email account secure. You are responsible for what happens in your Texthyper account, including through the API tokens you create; revoke a token in Settings if a device is lost. An account is for one person. You must be at least 13 years old, or older if the law where you live requires it, to use Texthyper.</p>
+
+  <h2>Your library</h2>
+  <p>The pages you save, and your highlights and notes, remain yours or their authors'. You give us permission to store them, process them (clean up pages, archive their images, index them for search) and show them to you and to the apps and tools you connect to your account, only so we can run Texthyper for you. We don't publish your library or share it with other users.</p>
+  <p>Texthyper keeps private copies of pages for your own reading. Only save pages you are allowed to access, and don't use Texthyper to republish or distribute other people's work. If you share something from Texthyper, such as a quote card or an export, you are responsible for sharing it. If you believe something on Texthyper infringes your copyright, email <%= mail_to "legal@killbridge.com" %> with the details and we'll look into it.</p>
+
+  <h2>Acceptable use</h2>
+  <p>Don't use Texthyper to:</p>
+  <ul>
+    <li>break the law, or store or share content that is illegal;</li>
+    <li>attack, overload or probe the service, or get around its rate limits and security;</li>
+    <li>crawl or scrape websites at scale, or act as a fetching service for others;</li>
+    <li>create accounts in bulk, or sell or share access to your account.</li>
+  </ul>
+  <p>Using the API with your own tokens for your own tools is welcome, within the same limits.</p>
+
+  <h2>Fair use</h2>
+  <p>Texthyper is built for personal reading. To keep it running well for everyone, we may set reasonable limits on storage, saves, imports or API requests. We'll tell you before a limit applies to your account, and a limit never removes anything you have already saved.</p>
+
+  <h2>Price, paid plans and founding accounts</h2>
+  <p>Texthyper is free today. We plan to introduce paid plans later.</p>
+  <ul>
+    <li><strong>Founding accounts.</strong> The first 1,000 accounts created on Texthyper are founding accounts. Everything that is free on Texthyper on the day paid plans launch stays free for founding accounts, for as long as the account exists and Texthyper runs. Features added after that day may be part of a paid plan.</li>
+    <li><strong>Founding status belongs to the account.</strong> It can't be transferred, and it ends if the account is deleted or closed under these terms. A new account created later is not a founding account.</li>
+    <li><strong>Everyone else.</strong> When paid plans launch, we'll tell you by email what stays free and what costs money. Nothing is ever charged unless you choose a paid plan.</li>
+    <li><strong>Paid plans</strong> will have their own price and billing terms, which we'll show you before you pay.</li>
+  </ul>
+
+  <h2>Ending your account</h2>
+  <p>You can delete your account at any time in Settings. Deletion is immediate and permanent, so export anything you want to keep first.</p>
+  <p>We may suspend or close an account that breaks these terms. Where it's reasonable, we'll tell you why and give you a chance to export your library first, unless the law or the safety of others prevents it.</p>
+  <p>If we ever shut Texthyper down, we'll email you at least 60 days before, and export will keep working until the end.</p>
+
+  <h2>The service</h2>
+  <p>We work hard to keep Texthyper running and your archive safe, and we may add, change or remove features over time. Cleaning up pages is not perfect, and some pages won't come through well. Keep your own export of anything you can't afford to lose.</p>
+
+  <h2>No warranties</h2>
+  <p>Texthyper is provided "as is" and "as available", without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose and non-infringement. We don't promise that it will always be available or free of errors.</p>
+
+  <h2>Limitation of liability</h2>
+  <p>To the fullest extent the law allows, we are not liable for any indirect, incidental, special, consequential or punitive damages, or for lost profits or lost data, arising from your use of Texthyper. Our total liability for any claim relating to Texthyper is limited to the greater of the amount you paid us in the 12 months before the claim and 100 US dollars.</p>
+  <p>Nothing in these terms limits rights you have under consumer protection law that cannot be waived.</p>
+
+  <h2>Indemnity</h2>
+  <p>You agree to cover our costs if someone makes a claim against us because of what you saved or shared, or because you broke these terms.</p>
+
+  <h2>The iPhone and iPad app</h2>
+  <p>If you downloaded the app from Apple's App Store, Apple's standard <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Licensed Application End User License Agreement</a> also applies to it. These terms are between you and us, not Apple, and Apple is not responsible for the app or its content.</p>
+
+  <h2>Changes to these terms</h2>
+  <p>If we change these terms, we'll post the new version here and update the date at the top. For changes that matter, we'll email you before they take effect. Using Texthyper after a change takes effect means you accept the new terms; if you don't, you can export your library and delete your account.</p>
+
+  <h2>Governing law</h2>
+  <p>These terms are governed by the laws of Singapore, and disputes go to the courts of Singapore, except where the law of the country you live in gives you the right to bring them there.</p>
+
+  <h2>Contact</h2>
+  <p>Killbridge Ventures Pte. Ltd., Singapore. Email <%= mail_to "legal@killbridge.com" %>.</p>
+<% end %>

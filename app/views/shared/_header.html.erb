@@ -1,0 +1,17 @@
+<header class="flex items-center gap-3 pt-8 pb-4 mb-1 sticky top-0 bg-canvas/85 backdrop-blur-xl backdrop-saturate-150 z-10">
+  <button type="button" class="icon-button md:hidden" data-action="sidebar#toggle" aria-label="Menu"><%= icon "menu" %></button>
+  <h1 class="font-serif text-[30px] leading-tight font-semibold tracking-[-0.025em] flex items-baseline gap-3 min-w-0">
+    <span class="truncate"><%= title %></span>
+    <% if local_assigns[:count] %>
+      <span class="text-[15px] font-sans font-medium tracking-normal text-muted tabular-nums"><%= number_with_delimiter(count) %></span>
+    <% end %>
+  </h1>
+  <div class="ml-auto flex items-center gap-1">
+    <button type="button" class="button-quiet hidden sm:inline-flex" data-action="palette#open" data-palette-mode-param="search" title="Search (/)">
+      <%= icon "search", class: "w-4 h-4" %>
+      <span>Search</span>
+      <kbd class="kbd ml-1">⌘K</kbd>
+    </button>
+    <%= yield %>
+  </div>
+</header>

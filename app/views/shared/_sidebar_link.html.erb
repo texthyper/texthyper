@@ -1,0 +1,9 @@
+<%# drop: the bulk fields sent when articles are dragged onto the link. %>
+<% drop = local_assigns[:drop] ? { controller: "drop", drop_url_value: bulk_path, drop_fields_value: local_assigns[:drop].to_json, action: "dragover->drop#over dragleave->drop#leave drop->drop#drop" } : {} %>
+<%= link_to path, class: "nav-item", aria: { current: (active ? "page" : nil) }, data: drop do %>
+  <%= icon icon %>
+  <span class="truncate flex-1"><%= label %></span>
+  <% if count.to_i > 0 %>
+    <span class="text-[13px] font-medium text-muted tabular-nums"><%= compact_number(count) %></span>
+  <% end %>
+<% end %>

@@ -1,0 +1,11 @@
+<%# locals: (lead:, wide:) %>
+<% content_for :setup_app_card, "shown" %>
+<% on_android = android? && android_app_url %>
+<%= render "articles/setup_card", step: "app", lead:, wide:, title: on_android ? "Get the Android app" : "Get the iPhone app" do %>
+  <p class="max-w-prose text-pretty">Save from the share sheet, read offline, and pick up where you left off.<%= " Also on iPad." unless on_android %></p>
+  <% if on_android %>
+    <%= link_to "Get it on Google Play", android_app_url, class: class_names(lead ? "button-primary button-large mt-5" : "button-outline mt-4"), target: "_blank", rel: "noopener" %>
+  <% else %>
+    <%= link_to iphone_app_in_store? ? "Download on the App Store" : "Join the TestFlight beta", iphone_app_url, class: class_names(lead ? "button-primary button-large mt-5" : "button-outline mt-4"), target: "_blank", rel: "noopener" %>
+  <% end %>
+<% end %>

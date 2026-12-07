@@ -1,0 +1,279 @@
+require "test_helper"
+
+class Article::ExtractionTest < ActiveSupport::TestCase
+  setup do
+    @article = Article.save_url(users(:marc), url: "https://example.com/essay")
+  end
+
+  test "fetches, extracts, sanitizes, archives images and marks the article ready" do
+    stub_page("https://example.com/essay")
+    stub_image("https://example.com/images/figure.png", content_type: "image/png")
+    stub_image("https://example.com/images/lead.gif")
+
+    extract(@article)
+    @article.reload
+
+    assert_equal "ready", @article.status
+    assert_nil @article.error_message
+    assert_equal "Walking", @article.title
+    assert_equal "Henry David Thoreau", @article.author
+    assert_equal "Standard Ebooks", @article.site_name
+    assert_equal Time.utc(2023, 7, 1), @article.published_at
+    assert_equal "For this is the secret of successful sauntering.", @article.excerpt
+    assert_equal 16, @article.word_count
+    assert_equal Digest::SHA256.hexdigest(@article.content_html), @article.content_version
+    assert_includes @article.content_text, "Half the walk is but retracing our steps."
+    assert_includes @article.original_html, "<title>Walking</title>"
+    assert_equal "fetched", @article.original_source
+
+    assert_equal 1, @article.images.count
+    assert_match %r{<img src="/rails/active_storage/blobs/proxy/[^"]+/figure\.png" alt="A figure" loading="lazy">}, @article.content_html
+    assert @article.lead_image.attached?
+    assert_equal "lead.gif", @article.lead_image.filename.to_s
+  end
+
+  test "uses the html the client sent instead of fetching" do
+    article = Article.save_url(users(:marc), url: "https://example.com/paywalled", html: PAGE_HTML)
+    stub_image("https://example.com/images/figure.png", content_type: "image/png")
+    stub_image("https://example.com/images/lead.gif")
+
+    extract(article)
+
+    assert_equal "ready", article.reload.status
+    assert_equal "client", article.original_source
+    assert_not_requested :get, "https://example.com/paywalled"
+  end
+
+  test "keeps a title the user gave" do
+    article = Article.save_url(users(:marc), url: "https://example.com/titled", title: "My title")
+    stub_page("https://example.com/titled")
+    extract(article, extractor_result(lead_image_url: "", content_html: "<p>Body</p>"))
+    assert_equal "My title", article.reload.title
+  end
+
+  test "an image that fails to download keeps its original url" do
+    stub_page("https://example.com/essay")
+    stub_request(:get, "https://example.com/images/figure.png").to_return(status: 404)
+    stub_request(:get, "https://example.com/images/lead.gif").to_return(status: 500)
+
+    extract(@article)
+
+    assert_equal "ready", @article.reload.status
+    assert_includes @article.content_html, 'src="https://example.com/images/figure.png"'
+    assert_not @article.lead_image.attached?
+  end
+
+  test "a missing page comes from the Wayback Machine, with its lead image only" do
+    @article.update!(saved_at: Time.utc(2012, 3, 4, 5, 6, 7))
+    stub_page("https://example.com/essay", status: 404, body: "gone")
+    stub_page("https://web.archive.org/web/20120304050607id_/https://example.com/essay")
+    stub_image("https://web.archive.org/web/20120304050607im_/https://example.com/images/lead.gif")
+
+    extract(@article, extractor_result(favicon_url: "https://example.com/favicon.ico"))
+    @article.reload
+
+    assert_equal "ready", @article.status
+    assert_equal "wayback", @article.original_source
+    assert_equal "https://example.com/essay", @article.url
+    assert @article.lead_image.attached?
+    assert_equal 0, @article.images.count
+    assert_includes @article.content_html, 'src="https://example.com/images/figure.png"'
+    assert_not_requested :get, %r{figure\.png|favicon\.ico}
+  end
+
+  test "a page that's gone with no Wayback copy fails the article with both reasons" do
+    stub_page("https://example.com/essay", status: 404, body: "gone")
+    stub_request(:get, %r{\Ahttps://web\.archive\.org/web/\d{14}id_/https://example\.com/essay\z}).to_return(status: 404)
+    Article::Extraction.new(@article).run
+
+    assert_equal "failed", @article.reload.status
+    assert_equal "The page was not found (404), and the Wayback Machine has no copy", @article.error_message
+    assert_equal "Page no longer exists", @article.failure_reason
+    assert_not @article.wayback_worth_trying?
+  end
+
+  test "keeps the site's reason when the Wayback Machine doesn't answer" do
+    stub_page("https://example.com/essay", status: 403, body: "denied")
+    stub_request(:get, %r{\Ahttps://web\.archive\.org/}).to_timeout
+    Article::Extraction.new(@article).run
+
+    assert_equal "failed", @article.reload.status
+    assert_equal "The site answered 403", @article.error_message
+    assert @article.wayback_worth_trying?
+  end
+
+  test "a busy Wayback Machine keeps the article pending and tries again later" do
+    stub_page("https://example.com/essay", status: 404, body: "gone")
+    stub_request(:get, %r{\Ahttps://web\.archive\.org/}).to_return(status: 429)
+
+    assert_enqueued_with(job: ArticleExtractionJob) { ArticleExtractionJob.perform_now(@article) }
+    assert_equal "pending", @article.reload.status
+  end
+
+  test "a Wayback Machine that stays busy fails the article with the site's reason" do
+    stub_page("https://example.com/essay", status: 404, body: "gone")
+    stub_request(:get, %r{\Ahttps://web\.archive\.org/}).to_return(status: 429)
+
+    job = ArticleExtractionJob.new(@article)
+    job.exception_executions = { "[Article::Wayback::Busy]" => 9 }
+    job.perform_now
+
+    assert_equal "failed", @article.reload.status
+    assert_equal "The page was not found (404)", @article.error_message
+    assert @article.wayback_worth_trying?
+  end
+
+  test "a non-html response fails the article without asking the Wayback Machine" do
+    stub_page("https://example.com/essay", body: "%PDF-1.4", content_type: "application/pdf")
+    Article::Extraction.new(@article).run
+
+    assert_equal "failed", @article.reload.status
+    assert_equal "Not a web page (application/pdf)", @article.error_message
+    assert_not_requested :get, %r{web\.archive\.org}
+  end
+
+  test "an extractor error fails the article and retry puts it back to pending" do
+    stub_page("https://example.com/essay")
+    Article::Extraction.new(@article, extractor: ->(*) { raise Article::Extractor::Error, "Nothing extractable" }).run
+    assert_equal "failed", @article.reload.status
+    assert_equal "Nothing extractable", @article.error_message
+
+    assert_enqueued_with(job: ArticleExtractionJob) { @article.retry_extraction }
+    assert_equal "pending", @article.reload.status
+  end
+
+  test "a page too long to store fails the article instead of raising" do
+    stub_page("https://example.com/essay")
+    words = (1..200_000).map { "word#{it}" }.join(" ")
+    extract(@article, extractor_result(lead_image_url: "", content_html: "<p>#{words}</p>"))
+
+    assert_equal "failed", @article.reload.status
+    assert_match "string is too long for tsvector", @article.error_message
+    assert_nil @article.content_html
+    assert_not @article.wayback_worth_trying?
+  end
+
+  test "the real extractor turns the fixture page into an article" do
+    skip "node is not installed" unless system("node --version > /dev/null 2>&1")
+
+    result = Article::Extractor.call(PAGE_HTML, "https://example.com/essay")
+    assert_equal "Walking", result["title"]
+    assert_equal "Henry David Thoreau", result["author"]
+    assert_includes result["content_html"], "then you are ready for a walk"
+    assert_includes result["content_html"], "<pre>"
+    assert_not_includes result["content_html"], "Copyright"
+    assert_operator result["word_count"], :>, 150
+  end
+
+  test "the real extractor keeps what a Pandoc page loses in Defuddle: table headings and short link sections" do
+    skip "node is not installed" unless system("node --version > /dev/null 2>&1")
+
+    content = Article::Extractor.call(pandoc_page, "https://example.com/essay")["content_html"]
+    assert_match %r{<th>\s*<p>Metric</p>\s*</th>}, content
+    assert_includes content, "Editions"
+    assert_includes content, "the Standard Ebooks edition"
+    assert_includes content, "<sub>", "gwern.net's rules stay on gwern.net"
+  end
+
+  test "the real extractor drops gwern.net's years-ago and inflation annotations and its script-loaded sections" do
+    skip "node is not installed" unless system("node --version > /dev/null 2>&1")
+
+    text = Article::Sanitizer.text_of(Article::Extractor.call(pandoc_page, "https://gwern.net/essay")["content_html"])
+    assert_includes text, "A notebook of 1862 held the lectures of 1851–1862 and cost $3."
+    assert_not_includes text, "Backlinks"
+  end
+
+  test "the real extractor keeps a formula's alignment and its empty cells and spacers" do
+    skip "node is not installed" unless system("node --version > /dev/null 2>&1")
+
+    formula = '<math display="block"><mtable><mtr><mtd class="mwe-math-columnalign-r"><mi>s</mi></mtd><mtd class="mwe-math-columnalign-l"><mo>=</mo><mi>a</mi><mspace width="1em"></mspace><mi>b</mi></mtd></mtr>' \
+      '<mtr><mtd class="mwe-math-columnalign-r"></mtd><mtd class="mwe-math-columnalign-l"><mo>=</mo><mi>c</mi></mtd></mtr></mtable></math>'
+    page = pandoc_page.sub("<p>A notebook", "<p>The distance is #{formula}</p><p>A notebook")
+    content = Article::Sanitizer.sanitize(Article::Extractor.call(page, "https://example.com/essay")["content_html"]).gsub(/>\s+</, "><")
+    assert_includes content, '<mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo>=</mo><mi>c</mi></mtd></mtr>'
+    assert_includes content, '<mspace width="1em"></mspace>'
+    assert_no_match(/\p{Co}/, content)
+  end
+
+  test "the real extractor typesets TeX a page leaves for MathJax, and keeps what it cannot read as text" do
+    skip "node is not installed" unless system("node --version > /dev/null 2>&1")
+
+    page = pandoc_page.sub("<title>", '<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script><title>')
+      .sub("<p>A notebook", '<p>The area is $a^2 + b^2$ and \\(\\frac{1}{0\\) is not. Aligned: $$\\begin{align}a&=b\\\\\\\\c&=d\\end{align}$$ here.</p><p>A notebook')
+    content = Article::Sanitizer.sanitize(Article::Extractor.call(page, "https://example.com/essay")["content_html"])
+    assert_includes content, "<msup><mi>a</mi><mn>2</mn></msup><mo>+</mo>"
+    assert_includes content, '\frac{1}{0 is not.'
+    assert_includes content, '<mtd columnalign="right"><mi>a</mi></mtd>'
+  end
+
+  test "the job leaves an article alone that another job finished" do
+    @article.update!(status: "ready")
+    ArticleExtractionJob.perform_now(@article)
+    assert_equal "ready", @article.reload.status
+    assert_not_requested :get, "https://example.com/essay"
+  end
+
+  test "the job runs the extraction" do
+    skip "node is not installed" unless system("node --version > /dev/null 2>&1")
+    stub_page("https://example.com/essay")
+    stub_image("https://example.com/images/figure.png", content_type: "image/png")
+    stub_image("https://example.com/images/lead.gif")
+    stub_image("https://example.com/favicon.ico", content_type: "image/png")
+    ArticleExtractionJob.perform_now(@article)
+    assert_equal "ready", @article.reload.status
+    assert_equal "Walking", @article.title
+    assert @article.favicon.attached?
+  end
+
+  private
+    # A page as Pandoc writes it (sections around headings, a "header" row
+    # in tables), with the annotations gwern.net adds to its text.
+    def pandoc_page
+      <<~HTML
+        <!doctype html>
+        <html lang="en">
+          <head><title>Walking</title></head>
+          <body>
+            <main>
+              <article>
+                <div id="markdownBody">
+                  <p>I wish to speak a word for Nature, for absolute freedom and wildness, as contrasted with a freedom and culture merely civil, to regard man as an inhabitant, or a part and parcel of Nature, rather than a member of society.</p>
+                  <p>A notebook of <span class="date-range">1862<sub><span title="1862 was 164 years ago.">164ya</span></sub></span> held the lectures of <span class="date-range" title="The date range 1851–1862 lasted 11 years.">1851<span class="subsup"><sup>–</sup><sub>11</sub></span>1862<sub><span title="1862 was 164 years ago.">164ya</span></sub></span> and cost <span class="inflation-adjusted" title="from nominal $3 in 1862">$94.10<span class="subsup"><sup>$3</sup><sub>1862</sub></span></span>.</p>
+                  <section id="sauntering" class="level1">
+                    <h1><a href="#sauntering">Sauntering</a></h1>
+                    <p>I have met with but one or two persons in the course of my life who understood the art of Walking, that is, of taking walks, who had a genius, so to speak, for sauntering. If you are ready to leave father and mother, and brother and sister, and wife and child and friends, and never see them again, then you are ready for a walk.</p>
+                    <section id="editions" class="level2">
+                      <h2><a href="#editions">Editions</a></h2>
+                      <ul>
+                        <li><p><a href="https://standardebooks.org/ebooks/henry-david-thoreau/essays">the Standard Ebooks edition</a></p></li>
+                        <li><p><a href="https://www.gutenberg.org/ebooks/1022">Project Gutenberg</a></p></li>
+                        <li><p><a href="https://en.wikisource.org/wiki/Walking">Wikisource</a></p></li>
+                        <li><p><a href="https://archive.org/details/walking00thor">Internet Archive</a></p></li>
+                      </ul>
+                    </section>
+                  </section>
+                  <section id="vicinity" class="level1">
+                    <h1><a href="#vicinity">My Vicinity</a></h1>
+                    <p>My vicinity affords many good walks; and though for so many years I have walked almost every day, and sometimes for several days together, I have not yet exhausted them. An absolutely new prospect is a great happiness, and I can still get this any afternoon.</p>
+                    <table>
+                      <thead>
+                        <tr class="header"><th style="text-align: left;"><p>Metric</p></th><th><p>Afternoon</p></th></tr>
+                      </thead>
+                      <tbody>
+                        <tr class="odd"><td><p>Miles walked</p></td><td><p>Ten</p></td></tr>
+                        <tr class="even"><td><p>Hours out of doors</p></td><td><p>Four</p></td></tr>
+                      </tbody>
+                    </table>
+                  </section>
+                  <section id="backlinks-section" class="level1">
+                    <h1><a href="#backlinks-section">Backlinks</a></h1>
+                    <a id="backlinks" href="/metadata/annotation/backlink/walking.html">[Backlinks (what links here)]</a>
+                  </section>
+                </div>
+              </article>
+            </main>
+          </body>
+        </html>
+      HTML
+    end
+end

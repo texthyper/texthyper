@@ -1,0 +1,47 @@
+<% archive = @state == "archived" ? "unarchive" : "archive" %>
+<% like = @state == "liked" ? "unlike" : "like" %>
+<%= form_with url: bulk_path, id: "bulk_form", class: "bulk-bar hidden", data: { list_target: "bulkBar", turbo: false } do |form| %>
+  <%= form.hidden_field :bulk_action, data: { list_target: "bulkAction" } %>
+  <%= form.hidden_field :folder_id, data: { list_target: "bulkFolder" } %>
+  <%= form.hidden_field :name, data: { list_target: "bulkName" } %>
+  <span class="font-medium tabular-nums mr-3" data-list-target="count">0 selected</span>
+  <button type="button" class="icon-button" aria-label="<%= archive.capitalize %>" data-tooltip="<%= archive.capitalize %> (a)" data-action="list#bulk" data-list-action-param="<%= archive %>"><%= icon archive == "archive" ? "archive" : "inbox" %></button>
+  <button type="button" class="icon-button" aria-label="<%= like.capitalize %>" data-tooltip="<%= like.capitalize %> (l)" data-action="list#bulk" data-list-action-param="<%= like %>"><%= icon "heart" %></button>
+  <button type="button" class="icon-button" aria-label="Move to folder" data-tooltip="Move to folder (m)" popovertarget="bulk_move_menu"><%= icon "folder" %></button>
+  <div id="bulk_move_menu" popover class="menu w-60" data-controller="popover" data-popover-placement-value="top-start">
+    <div class="max-h-64 overflow-y-auto">
+      <% current_user.folders.each do |folder| %>
+        <button type="button" class="menu-item" data-action="list#bulk" data-list-action-param="move" data-list-folder-param="<%= folder.id %>"><%= icon "folder" %> <span class="truncate"><%= folder.name %></span></button>
+      <% end %>
+      <button type="button" class="menu-item" data-action="list#bulk" data-list-action-param="move" data-list-folder-param=""><%= icon "home" %> Home (no folder)</button>
+    </div>
+    <div class="menu-divider"></div>
+    <label class="menu-item cursor-text">
+      <%= icon "folder-plus" %>
+      <input type="text" name="folder_name" placeholder="New folder…" maxlength="100" autocomplete="off" aria-label="New folder" class="menu-input" data-list-target="bulkNewFolder" data-action="keydown.enter->list#bulkNewFolder">
+      <kbd class="kbd">↵</kbd>
+    </label>
+  </div>
+  <button type="button" class="icon-button" aria-label="Tag" data-tooltip="Tag (t)" data-action="list#bulkTag"><%= icon "tag" %></button>
+  <% if @state == "failed" %>
+    <button type="button" class="icon-button" aria-label="Try again" data-tooltip="Try again" data-action="list#bulk" data-list-action-param="retry"><%= icon "refresh" %></button>
+  <% end %>
+  <button type="button" class="icon-button" aria-label="Download as one EPUB" data-tooltip="Download as one EPUB" data-action="list#bulk" data-list-action-param="epub"><%= icon "download" %></button>
+  <button type="button" class="icon-button" aria-label="Delete" data-tooltip="Delete (d)" data-action="list#bulk" data-list-action-param="delete" data-list-confirm-param="Delete the selected articles?"><%= icon "trash" %></button>
+  <span class="w-px h-5 bg-canvas/25 mx-1"></span>
+  <button type="button" class="icon-button" data-action="list#clearSelection" aria-label="Clear selection" data-tooltip="Clear selection (Esc)"><%= icon "x" %></button>
+
+  <%# The same actions as a context menu: right-click on a selected row. %>
+  <div id="bulk_menu" popover class="menu w-56" data-controller="popover" data-list-target="bulkMenu">
+    <button type="button" class="menu-item justify-between" data-action="list#bulk" data-list-action-param="<%= archive %>"><span class="flex items-center"><%= icon archive == "archive" ? "archive" : "inbox" %> <%= archive.capitalize %></span><kbd class="kbd">a</kbd></button>
+    <button type="button" class="menu-item justify-between" data-action="list#bulk" data-list-action-param="<%= like %>"><span class="flex items-center"><%= icon "heart" %> <%= like.capitalize %></span><kbd class="kbd">l</kbd></button>
+    <button type="button" class="menu-item justify-between" data-action="list#bulkMove"><span class="flex items-center"><%= icon "folder" %> Move to folder</span><kbd class="kbd">m</kbd></button>
+    <button type="button" class="menu-item justify-between" data-action="list#bulkTag"><span class="flex items-center"><%= icon "tag" %> Tag</span><kbd class="kbd">t</kbd></button>
+    <% if @state == "failed" %>
+      <button type="button" class="menu-item" data-action="list#bulk" data-list-action-param="retry"><%= icon "refresh" %> Try again</button>
+    <% end %>
+    <button type="button" class="menu-item" data-action="list#bulk" data-list-action-param="epub"><%= icon "download" %> Download as one EPUB</button>
+    <div class="menu-divider"></div>
+    <button type="button" class="menu-item justify-between text-red-600" data-action="list#bulk" data-list-action-param="delete" data-list-confirm-param="Delete the selected articles?"><span class="flex items-center"><%= icon "trash" %> Delete</span><kbd class="kbd">d</kbd></button>
+  </div>
+<% end %>

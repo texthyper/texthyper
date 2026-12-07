@@ -1,0 +1,16 @@
+<footer class="mx-auto max-w-6xl px-6 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[15px] font-medium text-ink-soft">
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+    <span>© <%= Date.current.year %> Texthyper</span>
+    <%= link_to "https://x.com/marckohlbrugge", class: "inline-flex items-center gap-2 hover:text-ink" do %>Made by <%= image_tag "marc.jpg", alt: "", width: 28, height: 28, loading: "lazy", class: "size-7 rounded-full" %> Marc Köhlbrugge<% end %>
+  </div>
+  <nav class="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <%= link_to "How it works", landing_path(anchor: "how"), class: "hover:text-ink" %>
+    <%= link_to "Help", help_path, class: "hover:text-ink" %>
+    <%= link_to "API", api_docs_path, class: "hover:text-ink" %>
+    <%= link_to "Privacy", privacy_path, class: "hover:text-ink" %>
+    <%= link_to "Terms", terms_path, class: "hover:text-ink" %>
+    <%= link_to "AI assistants", mcp_docs_path, class: "hover:text-ink" %>
+    <%= link_to authenticated? ? "Open app" : "Log in", authenticated? ? root_url(subdomain: "app") : login_url(subdomain: "app"), class: "hover:text-ink" %>
+    <%= link_to "Blog", "https://marc.io", class: "hover:text-ink" %>
+  </nav>
+</footer>

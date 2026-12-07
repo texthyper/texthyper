@@ -1,0 +1,23 @@
+<% content_for :title, "Log in" %>
+<% content_for :head, tag.meta(name: "robots", content: "noindex") %>
+
+<h1 class="card-title"><%= @auto_submit ? "Logging you in…" : "Switch account?" %></h1>
+
+<% unless @auto_submit %>
+  <p class="card-text">
+    You're logged in as <span class="text-ink"><%= Current.user.email_address %></span>.
+    Continue to log in as <span class="text-ink"><%= @user.email_address %></span> instead?
+  </p>
+<% end %>
+
+<%# Submits itself: through the Turnstile widget once it has a token, or
+    straight away when Turnstile isn't configured. The Continue button stays
+    hidden unless that stalls (timed-toggle). %>
+<% form_controllers = [ ("autosubmit" unless human_verification_enabled?), "timed-toggle" ].compact.join(" ") if @auto_submit %>
+
+<%= form_with url: login_link_path, method: :patch, data: { turbo: false, **({ controller: form_controllers, timed_toggle_time_in_seconds_value: 8 } if @auto_submit).to_h } do |form| %>
+  <%= hidden_field_tag :sid, params[:sid].to_s, id: nil %>
+  <%= human_verification_tag "sign_in_link", invisible: true, auto_submit: @auto_submit, class: "absolute size-0 overflow-hidden" %>
+  <%= render "shared/human_verification_continue", form: form, auto_submitting: @auto_submit,
+        noscript_message: "JavaScript is required to log in. Please enable it and reload this page." %>
+<% end %>

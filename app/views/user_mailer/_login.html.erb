@@ -1,0 +1,14 @@
+<%# locals: (code:, url:, heading:, intro: nil) %>
+<h1 style="margin: 0 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em;"><%= heading %></h1>
+<% if intro %><p style="margin: 0 0 16px; color: #4b4b4b;"><%= intro %></p><% end %>
+<p style="margin: 0 0 12px;">Enter this code on the login page:</p>
+<p style="margin: 0 0 24px; font-size: 32px; font-weight: 600; letter-spacing: 0.12em; font-variant-numeric: tabular-nums;"><%= LoginCode.format_display(code) %></p>
+<p style="margin: 0 0 12px;">Or log in with one click:</p>
+<p style="margin: 0 0 28px;">
+  <%= link_to "Log in to Texthyper", url, target: "_blank", style: "display: inline-block; background: #1a1a1a; color: #ffffff; text-decoration: none; font-weight: 500; font-size: 15px; padding: 11px 20px; border-radius: 999px;" %>
+</p>
+<%= yield %>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #7a7a7a;">The code expires in <%= LoginCode::EXPIRATION.inspect %>. If you didn't ask for it, you can ignore this email.</p>
+<%# Tells Apple Mail which site the code is for, so Safari's one-time-code
+    autofill offers it only on texthyper.com. Hidden; must stay the last line. %>
+<div style="display: none;">@texthyper.com #<%= code %></div>
