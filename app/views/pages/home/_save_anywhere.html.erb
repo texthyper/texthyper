@@ -67,6 +67,8 @@
           <div class="my-1 border-t border-line"></div>
           <p class="flex items-center gap-2 rounded-lg bg-(--marker) px-2.5 py-1.5"><%= render "shared/logo_mark", class: "h-3 w-auto shrink-0" %>Save link to Texthyper</p>
         </div>
+        <%# The card's outline again, over the menu that runs off its bottom edge %>
+        <span class="pointer-events-none absolute inset-0 rounded-[1.5rem] ring-[1.5px] ring-inset ring-ink"></span>
       </div>
       <h3 class="mt-6 text-[22px] font-semibold tracking-[-0.02em] text-ink">From a post on X</h3>
       <p class="mt-2 text-[17px] font-medium leading-normal text-ink-soft text-pretty">Right-click a link to save it without opening it. Long posts on X are saved as articles too.</p>
@@ -85,13 +87,13 @@
             </div>
           </div>
           <div class="mt-4 grid grid-cols-4 gap-2 text-center text-[10px] font-medium text-ink-soft">
-            <% [ "Messages", "Mail", "Texthyper", "Notes" ].each do |app| %>
+            <% [ [ "Messages", "comment" ], [ "Mail", "mail" ], [ "Texthyper" ], [ "Notes", "text" ] ].each do |app, glyph| %>
               <span class="flex flex-col items-center gap-1.5">
                 <% if app == "Texthyper" %>
                   <span class="inline-flex size-11 items-center justify-center rounded-[0.8rem] bg-(--marker) text-ink ring-2 ring-ink"><%= render "shared/logo_mark", class: "h-4 w-auto" %></span>
                   <span class="font-semibold text-ink"><%= app %></span>
                 <% else %>
-                  <span class="size-11 rounded-[0.8rem] bg-hover"></span><%= app %>
+                  <span class="inline-flex size-11 items-center justify-center rounded-[0.8rem] bg-hover text-ink/40"><%= icon glyph, class: "size-5" %></span><%= app %>
                 <% end %>
               </span>
             <% end %>
