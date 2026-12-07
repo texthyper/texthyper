@@ -192,12 +192,14 @@ class PagesTest < ActionDispatch::IntegrationTest
 
   test "the marketing page says Texthyper is open source once there is a repository to link" do
     host! "localhost"
-    get "/"
-    assert_select "main a", text: "open source", count: 0
-
-    with_stores source_url: "https://github.com/killbridge/texthyper" do
+    with_stores source_url: nil do
       get "/"
-      assert_select "main a[href='https://github.com/killbridge/texthyper']", text: "open source"
+      assert_select "main a", text: "open source", count: 0
+    end
+
+    with_stores source_url: "https://github.com/texthyper/texthyper" do
+      get "/"
+      assert_select "main a[href='https://github.com/texthyper/texthyper']", text: "open source"
     end
   end
 

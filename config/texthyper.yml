@@ -10,6 +10,6 @@ shared:
   raycast_store_url: https://www.raycast.com/marckohlbrugge/texthyper
   claude_directory_url: https://claude.ai/directory/texthyper
   chatgpt_plugin_url: https://chatgpt.com/plugins/plugin_asdk_app_6af9dcaa4a188191a0312135b9ae3a9e
-  source_url:
+  source_url: https://github.com/texthyper/texthyper
   testflight_url: https://testflight.apple.com/join/A8gkPXsg
   founding_limit: 1000
