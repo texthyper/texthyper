@@ -32,6 +32,13 @@ module Article::Archive
     self.original_html_gz = html.present? ? ActiveSupport::Gzip.compress(html.to_s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)) : nil
   end
 
+  # content_html's digest without the archived images' addresses, which
+  # are new with every extraction: an article extracted twice the same way
+  # keeps its digest. content_version changes either way.
+  def content_digest
+    Digest::SHA256.hexdigest(content_html.to_s.gsub(%r{/rails/active_storage/blobs/[^"\s]+}, ""))
+  end
+
   def set_content(html)
     self.content_html = html
     self.content_version = html.present? ? Digest::SHA256.hexdigest(html) : nil

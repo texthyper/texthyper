@@ -1,6 +1,8 @@
 # A reader telling us an article came out wrong. Each report is filed in
 # Linear: one issue per domain while it's open, each later report a
 # comment on it, so a site that breaks for many readers is one issue.
+# Once the fix is deployed, resolving the issue's reports extracts their
+# articles again and thanks each reader with a link to theirs.
 class Article::Report < ApplicationRecord
   PROBLEMS = {
     "formatting" => "Formatting looks wrong",
@@ -21,6 +23,42 @@ class Article::Report < ApplicationRecord
 
   before_create :snapshot_article
   after_create_commit :file_later
+
+  scope :filed_as, ->(identifier) {
+    raise ArgumentError, "Not a Linear issue identifier: #{identifier.inspect}" unless identifier.to_s.match?(/\A[a-z]+-\d+\z/i)
+    where("linear_issue_url ~* ?", "/issue/#{identifier}(/|$)")
+  }
+  scope :awaiting_thanks, -> { where.not(resolved_at: nil).where(thanked_at: nil) }
+
+  # Run once the fix for a Linear issue (identifier "TXT-87") is deployed.
+  # Each reported article is extracted again and its reader thanked when
+  # the new extraction is done (ArticleExtractionJob). re_extract: false is
+  # for a fix that needs no new extraction (the reader's styles, an app):
+  # the readers are thanked right away.
+  def self.resolve(identifier, re_extract: true)
+    filed_as(identifier).where(resolved_at: nil).includes(:article).group_by(&:article).map do |article, reports|
+      resolving = where(id: reports.map(&:id))
+      resolving.update_all(resolved_at: Time.current, resolved_content_digest: article.content_digest)
+      re_extract ? article.retry_extraction(pace: :bulk) : resolving.thank(unchanged: true)
+      article
+    end
+  end
+
+  # One email per article, when it came out ready and different from
+  # before the fix. A fix that didn't take sends nothing and leaves the
+  # reports unresolved, so resolving again picks them up and a later
+  # retry doesn't thank anyone for it.
+  def self.thank(unchanged: false)
+    awaiting_thanks.includes(:article).group_by(&:article).each do |article, reports|
+      thanking = where(id: reports.map(&:id))
+      if article.ready? && (unchanged || reports.any? { it.resolved_content_digest != article.content_digest })
+        Article::ReportMailer.with(article: article).fixed.deliver_later
+        thanking.update_all(thanked_at: Time.current)
+      else
+        thanking.update_all(resolved_at: nil, resolved_content_digest: nil)
+      end
+    end
+  end
 
   def file_later
     ArticleReportFilingJob.perform_later(self)

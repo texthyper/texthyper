@@ -23,6 +23,7 @@ PRIVATE_PATHS=(
   extensions/store/listing.md
   docs/landing
   CLAUDE.md
+  .claude
 )
 
 # Every top-level path is either listed here or private above. A new one stops

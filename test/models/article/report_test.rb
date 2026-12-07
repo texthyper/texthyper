@@ -1,6 +1,7 @@
 require "test_helper"
 
 class Article::ReportTest < ActiveSupport::TestCase
+  include ActionMailer::TestHelper
   setup do
     @article = articles(:emerson)
   end
@@ -81,7 +82,92 @@ class Article::ReportTest < ActiveSupport::TestCase
     assert_nil report.reload.linear_issue_id
   end
 
+  test "resolving an issue extracts each reported article again, once" do
+    first = @article.reports.create!(problem: "images", platform: "web", linear_issue_url: "https://linear.app/killbridge/issue/TXT-9/fix-images")
+    second = @article.reports.create!(problem: "formatting", platform: "web", linear_issue_url: "https://linear.app/killbridge/issue/TXT-9/fix-images")
+    other_issue = articles(:others_article).reports.create!(problem: "images", platform: "web", linear_issue_url: "https://linear.app/killbridge/issue/TXT-90")
+
+    assert_enqueued_jobs 1, only: ArticleExtractionJob do
+      assert_equal [ @article ], Article::Report.resolve("txt-9")
+    end
+
+    assert @article.reload.pending?
+    assert [ first, second ].all? { it.reload.resolved_at }
+    assert_nil other_issue.reload.resolved_at
+    assert_equal [], Article::Report.resolve("TXT-9"), "resolved reports stay resolved"
+  end
+
+  test "resolving takes only a Linear identifier" do
+    assert_raises(ArgumentError) { Article::Report.resolve("TXT-9|.*") }
+  end
+
+  test "thanks the reader once the article comes out changed, with one email per article" do
+    @article.reports.create!(problem: "images", platform: "web", linear_issue_url: "https://linear.app/killbridge/issue/TXT-9")
+    @article.reports.create!(problem: "formatting", platform: "ios", linear_issue_url: "https://linear.app/killbridge/issue/TXT-9")
+    Article::Report.resolve("TXT-9")
+
+    extract(@article) { it.set_content("<p>Whoso would be a man must be a nonconformist.</p>") }
+
+    assert_enqueued_emails 1
+    assert @article.reports.all?(&:thanked_at)
+    assert_no_enqueued_emails { @article.reports.thank }
+  end
+
+  test "a fix that didn't take thanks no one and leaves the report to resolve again" do
+    report = @article.reports.create!(problem: "images", platform: "web", linear_issue_url: "https://linear.app/killbridge/issue/TXT-9")
+    Article::Report.resolve("TXT-9")
+    assert_equal @article.content_digest, report.reload.resolved_content_digest
+
+    extract(@article) { }
+
+    assert_no_enqueued_emails
+    assert_nil report.reload.resolved_at
+    assert_equal [ @article ], Article::Report.resolve("TXT-9")
+
+    extract(@article) { it.status = "failed" }
+
+    assert_no_enqueued_emails
+    assert_nil report.reload.resolved_at
+  end
+
+  test "new addresses for the same images are not a fix" do
+    @article.update!(content_html: %(<p>Trust thyself.</p><img src="/rails/active_storage/blobs/proxy/old-signed-id/a.png">))
+    @article.reports.create!(problem: "images", platform: "web", linear_issue_url: "https://linear.app/killbridge/issue/TXT-9")
+    Article::Report.resolve("TXT-9")
+
+    extract(@article) { it.set_content(%(<p>Trust thyself.</p><img src="/rails/active_storage/blobs/proxy/new-signed-id/a.png">)) }
+
+    assert_no_enqueued_emails
+  end
+
+  test "a fix outside extraction thanks the readers right away" do
+    @article.reports.create!(problem: "formatting", platform: "web", linear_issue_url: "https://linear.app/killbridge/issue/TXT-9")
+
+    assert_no_enqueued_jobs only: ArticleExtractionJob do
+      assert_enqueued_emails(1) { Article::Report.resolve("TXT-9", re_extract: false) }
+    end
+  end
+
+  test "readers of unresolved reports aren't thanked by an ordinary retry" do
+    @article.reports.create!(problem: "images", platform: "web")
+    @article.retry_extraction
+
+    extract(@article) { it.set_content("<p>Trust thyself.</p>") }
+
+    assert_no_enqueued_emails
+  end
+
   private
+    # Runs the extraction job with the pipeline replaced by the block,
+    # which changes the article as an extraction would.
+    def extract(article)
+      article.reload
+      assert article.pending?
+      extraction = Object.new
+      extraction.define_singleton_method(:run) { article.status = "ready"; yield article; article.save! }
+      Article::Extraction.stub(:new, extraction) { ArticleExtractionJob.perform_now(article) }
+    end
+
     def with_linear(&)
       Linear.stub(:configured?, true, &)
     end

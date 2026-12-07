@@ -8,8 +8,12 @@ class ArticleExtractionJob < ApplicationJob
   end
 
   # An article can have two jobs, an import's and a later save's or retry's;
-  # whichever comes second has nothing left to do.
+  # whichever comes second has nothing left to do. A retry after a fix to
+  # what a reader reported thanks them (Article::Report.resolve).
   def perform(article)
-    Article::Extraction.new(article).run if article.pending?
+    return unless article.pending?
+
+    Article::Extraction.new(article).run
+    article.reports.thank
   end
 end

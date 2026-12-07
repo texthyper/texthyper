@@ -176,7 +176,10 @@ CREATE TABLE public.article_reports (
     linear_issue_id character varying,
     linear_issue_url character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    resolved_at timestamp(6) without time zone,
+    resolved_content_digest character varying,
+    thanked_at timestamp(6) without time zone
 );
 
 
@@ -1676,6 +1679,7 @@ ALTER TABLE ONLY public.login_codes
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207170000'),
 ('20261124162000'),
 ('20261124160000'),
 ('20261115160000'),
