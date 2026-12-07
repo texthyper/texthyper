@@ -1,0 +1,109 @@
+<%# The three ways an article gets in, drawn as simplified UI rather than
+    screenshots: the extension's button and its Saved card, the "Save link"
+    menu item on a link someone posted, and the share sheet on a phone. The
+    install cards for each browser follow. %>
+<% essay = "How to Do Great Work" %>
+<section id="everywhere" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
+  <div class="max-w-3xl">
+    <h2 class="section-title text-balance">Save from anywhere.</h2>
+    <p class="mt-7 max-w-2xl section-text text-pretty">Found something good in your browser, on X or in a newsletter? Save it in one click or one tap, and read it when you have the time. Texthyper keeps the article, not just the link.</p>
+  </div>
+
+  <ol class="mt-14 grid gap-x-6 gap-y-12 md:grid-cols-3">
+    <%# In the browser: the toolbar button and the card that confirms the save %>
+    <li class="flex flex-col">
+      <div class="relative h-80 overflow-hidden rounded-[1.5rem] bg-canvas ring-[1.5px] ring-inset ring-ink" aria-hidden="true">
+        <div class="flex items-center gap-2 border-b border-line px-4 py-3">
+          <span class="flex gap-1.5"><% 3.times do %><span class="size-2.5 rounded-full ring-1 ring-inset ring-ink/30"></span><% end %></span>
+          <span class="ml-1 min-w-0 flex-1 truncate rounded-full bg-hover px-3 py-1 text-[12px] font-medium text-muted">paulgraham.com/greatwork</span>
+          <span class="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-(--marker) text-ink">
+            <%= render "shared/logo_mark", class: "h-3.5 w-auto" %>
+          </span>
+        </div>
+        <div class="px-5 pt-5">
+          <p class="font-serif text-[22px] leading-tight text-ink"><%= essay %></p>
+          <div class="mt-4 space-y-2.5"><% [ 100, 92, 97, 64, 88 ].each do |w| %><span class="block h-2 rounded-full bg-hover" style="width: <%= w %>%"></span><% end %></div>
+        </div>
+        <div class="absolute top-[3.75rem] right-3 w-60 rounded-2xl bg-canvas p-3.5 shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)] ring-1 ring-ink/10 dark:ring-white/15">
+          <div class="flex items-start gap-2.5">
+            <%= render "shared/logo_mark", class: "mt-0.5 h-4 w-auto shrink-0" %>
+            <div class="min-w-0">
+              <p class="text-[13px] font-semibold text-ink">Saved</p>
+              <p class="truncate text-[13px] font-semibold text-ink"><%= essay %></p>
+            </div>
+          </div>
+          <div class="mt-3 flex gap-1.5 text-[12px] font-medium text-ink">
+            <% [ [ "tag", "Tag" ], [ "folder", "Move" ], [ "archive", "Archive" ] ].each do |name, label| %>
+              <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 ring-1 ring-inset ring-line"><%= icon name, class: "size-3.5 shrink-0" %><%= label %></span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+      <h3 class="mt-6 text-[22px] font-semibold tracking-[-0.02em] text-ink">In your browser</h3>
+      <p class="mt-2 text-[17px] font-medium leading-normal text-ink-soft text-pretty">Click the Texthyper button or press <kbd class="font-sans text-ink">⌥⇧S</kbd>. Pages behind a login or a paywall are saved as you see them.</p>
+    </li>
+
+    <%# On X: a post with a link in it, and the menu that saves the link %>
+    <li class="flex flex-col">
+      <div class="relative h-80 overflow-hidden rounded-[1.5rem] bg-canvas ring-[1.5px] ring-inset ring-ink" aria-hidden="true">
+        <div class="px-5 pt-5">
+          <div class="flex items-center gap-2.5">
+            <span class="size-9 shrink-0 rounded-full bg-hover"></span>
+            <span class="flex flex-col gap-1.5"><span class="block h-2 w-24 rounded-full bg-ink/25"></span><span class="block h-2 w-16 rounded-full bg-hover"></span></span>
+            <span class="ml-auto font-sans text-[15px] font-bold text-ink">𝕏</span>
+          </div>
+          <p class="mt-3.5 text-[14px] font-medium leading-snug text-ink">The best thing I read this year. Bookmark it, then actually read it.</p>
+          <div class="mt-3 overflow-hidden rounded-xl ring-1 ring-inset ring-line">
+            <div class="h-10 bg-hover"></div>
+            <div class="px-3 py-2">
+              <p class="text-[11px] font-medium text-muted">paulgraham.com</p>
+              <p class="text-[13px] font-semibold text-ink underline decoration-ink/30 underline-offset-2"><%= essay %></p>
+            </div>
+          </div>
+        </div>
+        <div class="absolute top-[13rem] left-[30%] w-56 rounded-xl bg-canvas p-1.5 text-[13px] font-medium text-ink shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)] ring-1 ring-ink/10 dark:ring-white/15">
+          <p class="px-2.5 py-1.5 text-ink-soft">Open link in new tab</p>
+          <p class="px-2.5 py-1.5 text-ink-soft">Copy link address</p>
+          <div class="my-1 border-t border-line"></div>
+          <p class="flex items-center gap-2 rounded-lg bg-(--marker) px-2.5 py-1.5"><%= render "shared/logo_mark", class: "h-3 w-auto shrink-0" %>Save link to Texthyper</p>
+        </div>
+      </div>
+      <h3 class="mt-6 text-[22px] font-semibold tracking-[-0.02em] text-ink">From a post on X</h3>
+      <p class="mt-2 text-[17px] font-medium leading-normal text-ink-soft text-pretty">Right-click a link to save it without opening it. Long posts on X are saved as articles too.</p>
+    </li>
+
+    <%# On a phone: the share sheet, with Texthyper among the apps %>
+    <li class="flex flex-col">
+      <div class="relative h-80 overflow-hidden rounded-[1.5rem] bg-hover ring-[1.5px] ring-inset ring-ink" aria-hidden="true">
+        <div class="mx-auto mt-6 w-[78%] rounded-t-[1.75rem] bg-canvas px-4 pb-10 pt-2.5 ring-1 ring-ink/10 dark:ring-white/15">
+          <span class="mx-auto block h-1 w-9 rounded-full bg-ink/20"></span>
+          <div class="mt-3.5 flex items-center gap-2.5">
+            <span class="size-9 shrink-0 rounded-lg bg-hover"></span>
+            <div class="min-w-0">
+              <p class="truncate text-[13px] font-semibold text-ink"><%= essay %></p>
+              <p class="text-[11px] font-medium text-muted">paulgraham.com</p>
+            </div>
+          </div>
+          <div class="mt-4 grid grid-cols-4 gap-2 text-center text-[10px] font-medium text-ink-soft">
+            <% [ "Messages", "Mail", "Texthyper", "Notes" ].each do |app| %>
+              <span class="flex flex-col items-center gap-1.5">
+                <% if app == "Texthyper" %>
+                  <span class="inline-flex size-11 items-center justify-center rounded-[0.8rem] bg-(--marker) text-ink ring-2 ring-ink"><%= render "shared/logo_mark", class: "h-4 w-auto" %></span>
+                  <span class="font-semibold text-ink"><%= app %></span>
+                <% else %>
+                  <span class="size-11 rounded-[0.8rem] bg-hover"></span><%= app %>
+                <% end %>
+              </span>
+            <% end %>
+          </div>
+          <div class="mt-4 space-y-2"><% [ "Copy", "Add to Reading List" ].each do |row| %><p class="rounded-lg bg-hover px-3 py-2 text-[11px] font-medium text-ink-soft"><%= row %></p><% end %></div>
+        </div>
+      </div>
+      <h3 class="mt-6 text-[22px] font-semibold tracking-[-0.02em] text-ink">On your phone</h3>
+      <p class="mt-2 text-[17px] font-medium leading-normal text-ink-soft text-pretty">Tap Share in X, your email or any other app, then Texthyper. On iPhone, iPad and Android.</p>
+    </li>
+  </ol>
+
+  <h3 class="mt-24 text-[22px] font-semibold tracking-[-0.02em] text-ink">Add the button to your browser</h3>
+  <%= render "pages/home/browsers" %>
+</section>

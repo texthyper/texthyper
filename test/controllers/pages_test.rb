@@ -194,12 +194,14 @@ class PagesTest < ActionDispatch::IntegrationTest
     host! "localhost"
     with_stores source_url: nil do
       get "/"
-      assert_select "main a", text: "open source", count: 0
+      assert_select "main", text: /open source/i, count: 0
+      assert_select "#open-source", count: 0
     end
 
     with_stores source_url: "https://github.com/texthyper/texthyper" do
       get "/"
-      assert_select "main a[href='https://github.com/texthyper/texthyper']", text: "open source"
+      assert_select "#hero p", text: /an open source read-it-later app/
+      assert_select "#open-source a[href='https://github.com/texthyper/texthyper']", text: /View the code on GitHub/
     end
   end
 

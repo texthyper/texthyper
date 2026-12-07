@@ -5,7 +5,7 @@
     <div>
       <h2 class="section-title text-balance">Bring your library.</h2>
       <p class="mt-7 section-text text-pretty">Coming from Instapaper, Pocket or Readwise? Bring your export and we'll bring in your articles.</p>
-      <p class="mt-4 section-text text-pretty">You can export everything from Texthyper too, whenever you like.<% if source_url = Rails.configuration.texthyper.source_url %> And it's <%= link_to "open source", source_url, class: "text-ink underline underline-offset-4" %>.<% end %></p>
+      <p class="mt-4 section-text text-pretty">You can export everything from Texthyper too, whenever you like.</p>
       <%= link_to import_url(subdomain: "app"), class: "button-outline mt-8 button-large" do %>Import your library <span aria-hidden="true">→</span><% end %>
     </div>
     <div class="panel p-6 sm:p-8">

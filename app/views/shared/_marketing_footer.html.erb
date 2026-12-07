@@ -7,6 +7,7 @@
     <%= link_to "How it works", landing_path(anchor: "how"), class: "hover:text-ink" %>
     <%= link_to "Help", help_path, class: "hover:text-ink" %>
     <%= link_to "API", api_docs_path, class: "hover:text-ink" %>
+    <% if source_url = Rails.configuration.texthyper.source_url %><%= link_to "GitHub", source_url, class: "hover:text-ink" %><% end %>
     <%= link_to "Privacy", privacy_path, class: "hover:text-ink" %>
     <%= link_to "Terms", terms_path, class: "hover:text-ink" %>
     <%= link_to "AI assistants", mcp_docs_path, class: "hover:text-ink" %>

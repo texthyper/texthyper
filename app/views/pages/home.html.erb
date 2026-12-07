@@ -12,7 +12,7 @@
         Build a library of good ideas.
       </h1>
       <p class="mx-auto mt-8 max-w-3xl text-[18px] sm:text-[21px] font-medium leading-normal text-ink text-balance">
-        Texthyper is a read-it-later app. Save what you find, highlight the ideas worth keeping, and share them with your AI.
+        Texthyper is <%= Rails.configuration.texthyper.source_url ? "an open source" : "a" %> read-it-later app. Save what you find, highlight the ideas worth keeping, and share them with your AI.
       </p>
       <div class="mt-9 flex flex-wrap items-center justify-center gap-3">
         <% if authenticated? %><%= link_to "Open app", root_url(subdomain: "app"), class: "button-primary button-large" %><% else %><%= link_to cta_label, cta_path, class: "button-signup button-large" %><% end %>
@@ -83,6 +83,8 @@
     </div>
   </section>
 
+  <%= render "pages/home/save_anywhere" %>
+
   <%# Reader %>
   <section id="how" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
     <div class="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16 items-center">
@@ -102,13 +104,9 @@
 
   <%= render "pages/home/iphone_app" %>
 
-  <%# Everywhere %>
-  <section id="everywhere" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
-    <h2 class="section-title max-w-3xl text-balance">Save from anywhere.</h2>
-    <%= render "pages/home/browsers" %>
-  </section>
-
   <%= render "pages/home/import" %>
+
+  <%= render "pages/home/open_source" %>
 
   <%# Final CTA %>
   <section class="mx-auto max-w-6xl px-6 pt-32 sm:pt-44 pb-28 sm:pb-36 text-center">

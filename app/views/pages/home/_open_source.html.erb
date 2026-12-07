@@ -1,0 +1,35 @@
+<%# Open source, as the README puts it: the code is public as an escape hatch,
+    not an invitation to self-host. The tree lists the repository's real
+    top-level folders. Hidden until source_url is set. %>
+<% if source_url = Rails.configuration.texthyper.source_url %>
+  <section id="open-source" class="mx-auto max-w-6xl px-6 pt-24 sm:pt-36 pb-8 scroll-mt-20">
+    <div class="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16 items-center">
+      <div>
+        <h2 class="section-title text-balance">Open source.</h2>
+        <p class="mt-7 section-text text-pretty">All the code behind texthyper.com and its apps is public, under the MIT license. What you see there is what runs.</p>
+        <p class="mt-4 section-text text-pretty">So your library never depends on us. If Texthyper ever went away, you or anyone else could run it, and the apps can already sign in to another server.</p>
+        <%= link_to source_url, class: "button-outline mt-8 button-large" do %>View the code on GitHub <span aria-hidden="true">→</span><% end %>
+      </div>
+      <div class="panel overflow-hidden">
+        <div class="flex items-center justify-between gap-4 border-b border-line px-6 py-4 sm:px-8">
+          <p class="font-mono text-[15px] font-semibold text-ink"><%= URI(source_url).path.delete_prefix("/") %></p>
+          <span class="rounded-full px-3 py-1 text-[13px] font-medium text-ink-soft ring-1 ring-inset ring-line">MIT license</span>
+        </div>
+        <ul class="divide-y divide-line">
+          <% [
+            [ "app/", "The web app, in Ruby on Rails" ],
+            [ "ios/", "iPhone, iPad and Mac" ],
+            [ "android/", "Android" ],
+            [ "extensions/", "Chrome, Firefox, Safari and Raycast" ],
+            [ "reader/", "The reader every app shares" ]
+          ].each do |folder, what| %>
+            <li class="flex items-baseline gap-4 px-6 py-3.5 sm:px-8">
+              <span class="w-28 shrink-0 font-mono text-[15px] text-ink"><%= folder %></span>
+              <span class="min-w-0 text-[16px] font-medium text-ink-soft"><%= what %></span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+  </section>
+<% end %>
