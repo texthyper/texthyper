@@ -186,6 +186,9 @@ final class PageTurner: NSObject, UIPageViewControllerDataSource, UIPageViewCont
         book.dataSource = self
         book.delegate = self
         book.view.isHidden = true
+        // The paper keeps to the display's rounded corners, where it reaches them.
+        book.view.cornerConfiguration = .corners(radius: .containerConcentric())
+        book.view.clipsToBounds = true
         // Touches stay with the web view; only the drag that turns a page is
         // the book's, and it listens for it on the web view.
         book.view.isUserInteractionEnabled = false
