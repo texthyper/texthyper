@@ -11,3 +11,5 @@ Load both folders unpacked at `chrome://extensions`. An unpacked main extension 
 ## Store
 
 `bin/pack-extension newtab` writes `tmp/texthyper-new-tab-<version>.zip`. Listing copy: the "Texthyper New Tab" section of the extensions' store listing, which stays out of the public repository.
+
+Chrome Web Store ID `fdnploknojecegjpmbmifdjhmogfdlnl`: https://chromewebstore.google.com/detail/fdnploknojecegjpmbmifdjhmogfdlnl (1.0.0 submitted 2026-12-10). `chrome_new_tab_url` in `config/texthyper.yml` points there.

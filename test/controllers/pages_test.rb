@@ -416,11 +416,11 @@ class PagesTest < ActionDispatch::IntegrationTest
   test "the extension's link to Texthyper New Tab goes to its listing, or to help until there is one" do
     host! "localhost"
     get "/new-tab"
-    assert_redirected_to "http://localhost/help"
+    assert_redirected_to Rails.configuration.texthyper.chrome_new_tab_url
 
-    Rails.configuration.texthyper.stub(:chrome_new_tab_url, "https://chromewebstore.google.com/detail/abc") do
+    Rails.configuration.texthyper.stub(:chrome_new_tab_url, nil) do
       get "/new-tab"
     end
-    assert_redirected_to "https://chromewebstore.google.com/detail/abc"
+    assert_redirected_to "http://localhost/help"
   end
 end
