@@ -12,7 +12,15 @@ enum ReaderPage {
         origin.appending(path: "articles/\(articleID)/")
     }
 
-    static func html(for article: Article, contentHTML: String, storage: ArticleStorage, settings: [String: Any]) -> String {
+    /// What shows above the article: nothing, key points still being made,
+    /// or the key points.
+    enum KeyPointsBlock {
+        case none
+        case pending
+        case ready(KeyPoints)
+    }
+
+    static func html(for article: Article, contentHTML: String, storage: ArticleStorage, settings: [String: Any], keyPoints: KeyPointsBlock = .none) -> String {
         let manifest = storage.imageManifest(articleID: article.id)
         let body = rewriteImages(in: contentHTML, manifest: manifest)
         let settingsJSON = (try? JSONSerialization.data(withJSONObject: settings)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
@@ -27,7 +35,9 @@ enum ReaderPage {
         let initialStyle = initialStyle(settings)
 
         var byline: [String] = []
-        if let author = article.author, !author.isEmpty { byline.append("By \(escape(author))") }
+        if let author = article.author, !author.isEmpty {
+            byline.append("By \(escape(author))")
+        }
         byline.append(escape(article.domain))
         if let date = article.publishedAt {
             byline.append(escape(date.formatted(date: .long, time: .omitted)))
@@ -49,6 +59,7 @@ enum ReaderPage {
           <h1 class="th-title">\(escape(article.title))</h1>
           <p class="th-byline">\(byline.joined(separator: " · "))</p>
         </header>
+        \(keyPointsSection(keyPoints))
         <article id="article">\(body)</article>
         <footer class="th-footer">
           <a href="\(escape(article.url))">View original</a>
@@ -64,16 +75,50 @@ enum ReaderPage {
         """
     }
 
+    /// Outside `#article`, so it is no part of the text highlights anchor to.
+    static func keyPointsSection(_ block: KeyPointsBlock) -> String {
+        switch block {
+        case .none: ""
+        case .pending: "<section id=\"th-keypoints\" class=\"th-keypoints\">\(keyPointsInner(nil))</section>"
+        case let .ready(points): "<section id=\"th-keypoints\" class=\"th-keypoints\">\(keyPointsInner(points))</section>"
+        }
+    }
+
+    /// The block's contents: a heading, the points (or placeholder lines
+    /// while they are made) and the way to ask about the article.
+    static func keyPointsInner(_ points: KeyPoints?) -> String {
+        let list = if let points {
+            "<ul>" + points.points.map { "<li>\(escape($0))</li>" }.joined() + "</ul>"
+        } else {
+            "<ul class=\"th-keypoints-pending\" aria-label=\"Making key points\"><li></li><li></li><li></li></ul>"
+        }
+        let note = points?.partial == true ? "<p class=\"th-keypoints-note\">From the opening of the article.</p>" : ""
+        return "<h2>Key points</h2>\(list)\(note)<a class=\"th-keypoints-ask\" href=\"\(askURL.absoluteString)\">Ask about this article</a>"
+    }
+
+    /// The key points block's link to the question box, caught by the reader.
+    static let askURL = URL(string: "texthyper://local/ask")!
+
     /// The typography settings as root variables, mirroring `applySettings` in
     /// the bridge, so the first paint already has the right size and face and
     /// the text doesn't reflow when the bridge runs.
     static func initialStyle(_ settings: [String: Any]) -> String {
         var declarations: [String] = []
-        if let font = settings["fontFamily"] as? String { declarations.append("--th-font: \(cssSafe(font))") }
-        if let size = settings["fontSize"] as? Double { declarations.append("--th-size: \(size)px") }
-        if let line = settings["lineHeight"] as? Double { declarations.append("--th-line: \(line)") }
-        if let width = settings["maxWidth"] as? String { declarations.append("--th-max-width: \(cssSafe(width))") }
-        if let justify = settings["justify"] as? Bool { declarations.append("--th-align: \(justify ? "justify" : "left")") }
+        if let font = settings["fontFamily"] as? String {
+            declarations.append("--th-font: \(cssSafe(font))")
+        }
+        if let size = settings["fontSize"] as? Double {
+            declarations.append("--th-size: \(size)px")
+        }
+        if let line = settings["lineHeight"] as? Double {
+            declarations.append("--th-line: \(line)")
+        }
+        if let width = settings["maxWidth"] as? String {
+            declarations.append("--th-max-width: \(cssSafe(width))")
+        }
+        if let justify = settings["justify"] as? Bool {
+            declarations.append("--th-align: \(justify ? "justify" : "left")")
+        }
         return declarations.isEmpty ? "" : ":root { \(declarations.joined(separator: "; ")); }"
     }
 
@@ -179,6 +224,21 @@ enum ReaderPage {
     article hr { border: 0; border-top: 1px solid var(--th-rule); margin: 2em 0; }
     article table { border-collapse: collapse; font-size: 0.85em; display: block; overflow-x: auto; }
     article td, article th { border: 1px solid var(--th-rule); padding: 0.4em 0.6em; text-align: left; }
+    .th-keypoints {
+      margin: 0 0 2em; padding: 0.9em 1.1em 1em; border-radius: 12px;
+      background: var(--th-code-bg); font-size: 0.82em; line-height: 1.45;
+      -webkit-user-select: none; user-select: none; break-inside: avoid;
+    }
+    .th-keypoints h2 { font-size: 0.78em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--th-muted); margin: 0 0 0.6em; font-weight: 600; }
+    .th-keypoints ul { margin: 0 0 0.8em; padding-left: 1.15em; }
+    .th-keypoints li { margin: 0 0 0.4em; }
+    .th-keypoints-pending li { list-style: none; height: 0.9em; margin: 0 0 0.75em -1.15em; border-radius: 4px; background: var(--th-rule); animation: th-pulse 1.4s ease-in-out infinite; }
+    .th-keypoints-pending li:nth-child(2) { width: 88%; animation-delay: 0.15s; }
+    .th-keypoints-pending li:nth-child(3) { width: 64%; animation-delay: 0.3s; }
+    @keyframes th-pulse { 50% { opacity: 0.45; } }
+    @media (prefers-reduced-motion: reduce) { .th-keypoints-pending li { animation: none; } }
+    .th-keypoints-note { color: var(--th-muted); margin: -0.4em 0 0.8em; font-size: 0.9em; }
+    .th-keypoints-ask { color: var(--th-link); font-weight: 600; text-decoration: none; }
     .th-footer { margin-top: 3em; padding-top: 1em; border-top: 1px solid var(--th-rule); font-size: 0.8em; }
     .th-footer a { color: var(--th-muted); }
     /* The tapped highlight: a deeper shade, not an outline, which would box
@@ -542,10 +602,12 @@ enum ReaderPage {
         if (id != null) for (const mark of reader.marks(id)) mark.classList.add("is-active");
       },
       highlightRect(id) { return reader.boundingRect(id); },
-      scrollToHighlight(id) {
-        const mark = spread && reader.marks(id)[0];
-        if (!spread) reader.scrollTo(id);
-        else if (mark) showPage(pageAt(mark.getClientRects()[0].left + 1));
+      scrollToHighlight(id, instant) {
+        const mark = reader.marks(id)[0];
+        if (!mark) return false;
+        if (!spread) reader.scrollTo(id, { block: "center", behavior: instant ? "instant" : "smooth" });
+        else showPage(pageAt(mark.getClientRects()[0].left + 1));
+        return true;
       },
       scrollToPosition(position) {
         if (!spread) return reader.scrollToPosition(position);
@@ -564,7 +626,20 @@ enum ReaderPage {
         const max = document.documentElement.scrollHeight - window.innerHeight;
         window.scrollTo({ top: Math.max(0, max * fraction) });
       },
-      metrics: scrollMetrics
+      metrics: scrollMetrics,
+      // Key points arrived, or can't be made (null takes the block away).
+      // It sits above the text, so a reader already below it keeps their place.
+      setKeyPoints(html) {
+        const section = document.getElementById("th-keypoints");
+        if (!section) return;
+        const before = section.offsetHeight;
+        const above = !spread && section.getBoundingClientRect().bottom < 0;
+        if (html === null) section.remove();
+        else section.innerHTML = html;
+        const after = html === null ? 0 : section.offsetHeight;
+        if (above) window.scrollBy(0, after - before);
+        layOutSpread();
+      }
     };
 
     document.addEventListener("selectionchange", () => {

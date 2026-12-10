@@ -412,4 +412,15 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "#reference[data-spec='/api/v1/openapi.yml']"
     assert_select "script[src*='@scalar/api-reference@']"
   end
+
+  test "the extension's link to Texthyper New Tab goes to its listing, or to help until there is one" do
+    host! "localhost"
+    get "/new-tab"
+    assert_redirected_to "http://localhost/help"
+
+    Rails.configuration.texthyper.stub(:chrome_new_tab_url, "https://chromewebstore.google.com/detail/abc") do
+      get "/new-tab"
+    end
+    assert_redirected_to "https://chromewebstore.google.com/detail/abc"
+  end
 end

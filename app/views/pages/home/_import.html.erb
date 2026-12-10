@@ -11,8 +11,14 @@
     <div class="panel p-6 sm:p-8">
       <ul class="flex flex-wrap gap-2" aria-label="Apps you can import from">
         <% [ "Pocket", "Instapaper", "Readwise Reader", "Matter", "Omnivore", "GoodLinks", "wallabag", "Raindrop.io", "Safari Reading List", "Chrome", "Firefox", "Kindle" ].each do |app| %>
-          <li class="inline-flex items-center gap-2.5 rounded-full ring-1 ring-inset ring-line pl-2.5 pr-4 py-2 text-[16px] font-medium text-ink">
-            <%= image_tag "import-apps/#{app.parameterize}.webp", alt: "", width: 24, height: 24, loading: "lazy", class: "favicon size-6 rounded-[7px]" %><%= app %>
+          <% chip = "inline-flex items-center gap-2.5 rounded-full ring-1 ring-inset ring-line pl-2.5 pr-4 py-2 text-[16px] font-medium text-ink" %>
+          <% logo = image_tag("import-apps/#{app.parameterize}.webp", alt: "", width: 24, height: 24, loading: "lazy", class: "favicon size-6 rounded-[7px]") %>
+          <li class="flex">
+            <% if alternative = Alternative.find_by(slug: app.parameterize) %>
+              <%= link_to alternative_path(alternative), class: "#{chip} hover:bg-hover transition-colors duration-150" do %><%= logo %><%= app %><% end %>
+            <% else %>
+              <span class="<%= chip %>"><%= logo %><%= app %></span>
+            <% end %>
           </li>
         <% end %>
       </ul>

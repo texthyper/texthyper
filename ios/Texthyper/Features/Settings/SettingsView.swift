@@ -58,6 +58,8 @@ struct SettingsView: View {
                         .tint(.inkFill)
                 }
 
+                IntelligenceSection()
+
                 Section {
                     Picker("Save Delay", selection: $shareDelay) {
                         ForEach(ShareSettings.Delay.allCases) { delay in

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>New Tab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="stylesheet" href="newtab.css">
+  <script src="newtab-theme.js"></script>
+</head>
+<body>
+  <main>
+    <figure id="highlight" hidden>
+      <blockquote><p><mark id="quote"></mark></p></blockquote>
+      <p id="comment" hidden></p>
+      <figcaption>
+        <a id="article" target="_top"></a>
+        <span id="source"></span>
+      </figcaption>
+    </figure>
+
+    <section id="empty" class="message" hidden>
+      <h1>Your highlights show up here.</h1>
+      <p>Highlight a passage while you read in Texthyper, and a new tab brings it back.</p>
+      <a id="open-library" class="button" target="_top">Open Texthyper</a>
+    </section>
+
+    <section id="signed-out" class="message" hidden>
+      <h1>Log in to see your highlights.</h1>
+      <p>Each new tab shows a passage you highlighted in Texthyper.</p>
+      <button type="button" id="log-in" class="button">Log in</button>
+    </section>
+
+    <section id="offline" class="message" hidden>
+      <h1>Texthyper can't be reached.</h1>
+      <p>Your highlight will be back on the next tab once you're online.</p>
+    </section>
+  </main>
+
+  <footer>
+    <button type="button" id="another" class="quiet" hidden>Show another</button>
+    <div class="themes" role="radiogroup" aria-label="Theme">
+      <button type="button" role="radio" data-theme="auto" title="Match the system" aria-label="Match the system"></button>
+      <button type="button" role="radio" data-theme="light" title="Light" aria-label="Light"></button>
+      <button type="button" role="radio" data-theme="sepia" title="Sepia" aria-label="Sepia"></button>
+      <button type="button" role="radio" data-theme="dark" title="Dark" aria-label="Dark"></button>
+      <button type="button" role="radio" data-theme="black" title="Black" aria-label="Black"></button>
+    </div>
+  </footer>
+  <script type="module" src="newtab.js"></script>
+</body>
+</html>

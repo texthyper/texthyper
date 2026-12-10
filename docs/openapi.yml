@@ -710,6 +710,34 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationFailed"
 
+  /highlights/random:
+    get:
+      tags: [Highlights]
+      summary: Get a random highlight
+      operationId: randomHighlight
+      description: One of your highlights, picked at random, with the article it is in. The browser extension's new tab page shows it.
+      responses:
+        "200":
+          description: The highlight and its article
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Highlight"
+                  - type: object
+                    required: [article]
+                    properties:
+                      article:
+                        $ref: "#/components/schemas/Article"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: You have no highlights yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /highlights/{id}:
     parameters:
       - $ref: "#/components/parameters/Id"

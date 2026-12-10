@@ -1,0 +1,100 @@
+<% alternative = @alternative %>
+<% content_for :title, alternative.title %>
+<% content_for :description, alternative.description %>
+<% content_for :og_image, "og-image-switch.png" %>
+<% content_for :og_image_alt, "Texthyper: Bring your library. Below it, the apps you can import from: Pocket, Instapaper, Readwise Reader, Matter, Omnivore and GoodLinks." %>
+
+<main class="mx-auto max-w-3xl px-6 pt-16 pb-24 sm:pt-24">
+  <p class="flex items-center gap-2.5 text-[16px] font-medium text-ink-soft">
+    <%= image_tag "import-apps/#{alternative.slug}.webp", alt: "", width: 24, height: 24, class: "favicon size-6 rounded-[7px]" %>
+    <span>Switching from <%= alternative.name %></span>
+  </p>
+  <h1 class="mt-5 section-title text-balance"><%= alternative.headline %></h1>
+  <p class="mt-7 section-text text-pretty"><%= alternative.intro %></p>
+  <div class="mt-9 flex flex-wrap items-center gap-3">
+    <%= render "alternatives/cta" %>
+    <a href="#move" class="button-outline button-large">How to move <span aria-hidden="true">↓</span></a>
+  </div>
+
+  <% if alternative.shut_down? %>
+    <p class="mt-12 rounded-2xl bg-surface px-5 py-4 text-[16px] leading-relaxed text-ink text-pretty"><%= alternative.shut_down %></p>
+  <% end %>
+
+  <section class="mt-20">
+    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">What carries over from <%= alternative.name %></h2>
+    <ul class="mt-6 space-y-3 text-[17px] font-medium text-ink">
+      <% alternative.what_carries_over.each do |item| %>
+        <li class="flex gap-3"><%= icon "check", class: "size-5 mt-[3px] shrink-0 text-accent", "stroke-width": 2.75 %> <span class="text-pretty"><%= item %></span></li>
+      <% end %>
+    </ul>
+    <p class="mt-5 text-[16px] leading-relaxed text-ink-soft text-pretty">Pages you already saved in Texthyper are skipped, and their highlights merged in, so importing twice is safe.</p>
+  </section>
+
+  <section id="move" class="mt-20 scroll-mt-24">
+    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">How to move your library</h2>
+    <div class="mt-6 panel p-6 sm:p-8">
+      <ol class="space-y-3 text-[17px] text-ink list-decimal pl-5">
+        <% alternative.export_steps.each do |step| %>
+          <li class="text-pretty"><%= sanitize step, tags: %w[ code ] %></li>
+        <% end %>
+      </ol>
+    </div>
+    <p class="mt-5 text-[16px] leading-relaxed text-ink-soft text-pretty"><%= alternative.after_import %></p>
+  </section>
+
+  <% if alternative.comparison.any? %>
+    <section class="mt-20">
+      <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance"><%= alternative.name %> and Texthyper compared</h2>
+      <div class="mt-6">
+        <table class="w-full text-left text-[15px] sm:text-[16px]">
+          <thead>
+            <tr class="border-b border-line text-ink-soft">
+              <th scope="col" class="py-3 pr-4 font-medium"><span class="sr-only">Feature</span></th>
+              <th scope="col" class="py-3 pr-4 font-semibold text-ink"><%= alternative.name %></th>
+              <th scope="col" class="py-3 font-semibold text-ink">Texthyper</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% alternative.comparison.each do |row| %>
+              <tr class="border-b border-line align-top">
+                <th scope="row" class="py-3 pr-4 font-medium text-ink-soft"><%= row.feature %></th>
+                <td class="py-3 pr-4 text-ink text-pretty"><%= row.theirs %></td>
+                <td class="py-3 text-ink text-pretty"><%= row.ours %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-4 text-[15px] text-muted">Prices in US dollars, from <%= alternative.name %>'s website and App Store listing, checked on <%= alternative.checked_on.strftime("%B %-d, %Y") %>.</p>
+    </section>
+  <% end %>
+
+  <% if alternative.better_at.any? %>
+    <section class="mt-20">
+      <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">Where <%= alternative.name %> is better</h2>
+      <ul class="mt-6 space-y-4 text-[17px] leading-relaxed text-ink list-disc pl-5 marker:text-muted">
+        <% alternative.better_at.each do |item| %>
+          <li class="text-pretty"><%= item %></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <section class="mt-20">
+    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">What you get in Texthyper</h2>
+    <%= render "alternatives/texthyper" %>
+    <div class="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <%= render "alternatives/cta" %>
+      <%= link_to "See how it works", landing_path(anchor: "how"), class: "text-[16px] font-medium text-ink-soft underline hover:text-ink" %>
+    </div>
+  </section>
+
+  <nav class="mt-24 border-t border-line pt-8" aria-label="Other apps">
+    <p class="text-[16px] font-medium text-ink-soft">Switching from another app?</p>
+    <ul class="mt-4 flex flex-wrap gap-2">
+      <% (Alternative.all - [ alternative ]).each do |other| %>
+        <li><%= link_to alternative_path(other), class: "inline-flex items-center gap-2.5 rounded-full ring-1 ring-inset ring-line pl-2.5 pr-4 py-2 text-[16px] font-medium text-ink hover:bg-hover transition-colors duration-150" do %><%= image_tag "import-apps/#{other.slug}.webp", alt: "", width: 24, height: 24, loading: "lazy", class: "favicon size-6 rounded-[7px]" %><%= other.name %><% end %></li>
+      <% end %>
+    </ul>
+  </nav>
+</main>

@@ -1,6 +1,6 @@
 // Saves the current page (toolbar button, keyboard shortcut, context menu)
 // and answers the overlay's follow-up actions: tag, move, archive.
-import { ext, request, settings, signedIn } from "./api.js";
+import { browserName, ext, request, settings, signedIn } from "./api.js";
 
 const MENU_PAGE = "texthyper-save-page";
 const MENU_LINK = "texthyper-save-link";
@@ -21,6 +21,19 @@ ext.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === MENU_LINK && info.linkUrl) saveLink(info.linkUrl, tab);
   else if (info.menuItemId === MENU_PAGE) savePage(tab);
 });
+
+// Firefox's new tab page is opt-in, which a manifest override can't be: once
+// the setting is on (and the "tabs" permission granted with it, which is what
+// lets the extension see a tab's address), a tab that opens on the browser's
+// new tab page is sent to ours instead. Chrome's store forbids this; there
+// Texthyper New Tab (extensions/newtab) shows the page.
+if (browserName() === "Firefox") {
+  ext.tabs.onCreated.addListener(async (tab) => {
+    if (tab.url !== "about:newtab") return;
+    const { newTab } = await ext.storage.local.get("newTab");
+    if (newTab) ext.tabs.update(tab.id, { url: ext.runtime.getURL("newtab.html") });
+  });
+}
 
 ext.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   handle(message).then(sendResponse, (error) => sendResponse({ error: error.message, status: error.status }));

@@ -60,6 +60,8 @@ final class ReaderSettings {
 
     static let fontSizeRange = 0 ... 12
     static let lineHeightRange = 0 ... 4
+    /// Key points at the top of articles, where Apple Intelligence is on.
+    static let keyPointsKey = "reader.keyPoints"
 
     var theme: Theme { didSet { save() } }
     var fontID: String { didSet { save() } }

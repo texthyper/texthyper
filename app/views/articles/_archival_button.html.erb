@@ -1,0 +1,8 @@
+<%# Apart from the toolbar: only archiving and unarchiving redraw it, and they send the list to return to. %>
+<div id="<%= dom_id(article, :archival) %>" class="contents">
+  <% if article.archived? %>
+    <%= button_to article_archival_path(article), method: :delete, params: { return_to: return_to }, class: "icon-button", form_class: "contents", aria: { label: "Move to Home" }, data: { key: "a", tooltip: "Move to Home (a)" } do %><%= icon "inbox" %><% end %>
+  <% else %>
+    <%= button_to article_archival_path(article), method: :post, params: { return_to: return_to }, class: "icon-button", form_class: "contents", form: { data: { turbo: false } }, aria: { label: "Archive" }, data: { key: "a", tooltip: "Archive (a)" } do %><%= icon "archive" %><% end %>
+  <% end %>
+</div>

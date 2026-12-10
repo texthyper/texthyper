@@ -1,0 +1,23 @@
+<% content_for :title, "Switch to Texthyper from Pocket, Instapaper, Readwise and more" %>
+<% content_for :description, "Moving from another read-it-later app? See what carries over to Texthyper, free and open source, and how to bring your library and highlights." %>
+<% content_for :og_image, "og-image-switch.png" %>
+<% content_for :og_image_alt, "Texthyper: Bring your library. Below it, the apps you can import from: Pocket, Instapaper, Readwise Reader, Matter, Omnivore and GoodLinks." %>
+
+<main class="mx-auto max-w-4xl px-6 pt-16 pb-24 sm:pt-24">
+  <h1 class="section-title text-balance">Switch to Texthyper</h1>
+  <p class="mt-7 max-w-2xl section-text text-pretty">Texthyper is a free<%= ", open source" if Rails.configuration.texthyper.source_url %> read-it-later app. It imports your library from the app you use now, highlights included where the export has them. Pick yours to see what carries over and how to move.</p>
+
+  <ul class="mt-12 grid gap-4 sm:grid-cols-2">
+    <% @alternatives.each do |alternative| %>
+      <li>
+        <%= link_to alternative_path(alternative), class: "group flex h-full flex-col rounded-3xl ring-1 ring-inset ring-line p-6 hover:bg-hover transition-colors duration-150" do %>
+          <%= image_tag "import-apps/#{alternative.slug}.webp", alt: "", width: 32, height: 32, loading: "lazy", class: "favicon size-8 rounded-[9px]" %>
+          <h2 class="mt-5 text-[20px] font-semibold tracking-[-0.025em]">From <%= alternative.name %> <span aria-hidden="true" class="inline-block transition-transform duration-150 group-hover:translate-x-0.5">→</span></h2>
+          <p class="mt-2 text-[16px] font-medium leading-normal text-ink-soft text-pretty"><%= alternative.description %></p>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+
+  <p class="mt-10 text-[16px] leading-relaxed text-ink-soft text-pretty">Also from wallabag, Raindrop.io, Kindle, your browser's bookmarks and Safari Reading List, any CSV with a URL column, or a plain list of links. See <%= link_to "where each app keeps its export", help_path(anchor: "import"), class: "underline hover:text-ink" %>.</p>
+</main>

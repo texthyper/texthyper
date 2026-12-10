@@ -4,6 +4,7 @@ import Observation
 import SwiftData
 import TexthyperKit
 import UIKit
+import WidgetKit
 
 /// The app's one shared object: account, store, sync engine and the status
 /// the UI shows for them.
@@ -16,6 +17,9 @@ final class AppModel {
     let container: ModelContainer
     let storage = ArticleStorage()
     let engine: SyncEngine
+    let speaker = ArticleSpeaker()
+    /// An article to open, asked for from outside the app (Spotlight, Siri, a shortcut).
+    var openRequest: OpenRequest?
 
     private(set) var isSignedIn: Bool
     private(set) var isSyncing = false
@@ -102,6 +106,7 @@ final class AppModel {
         SavedInbox.observe { [weak self] in
             Task { @MainActor in await self?.receiveSaves() }
         }
+        wireSpeaker()
     }
 
     /// A store from an older schema we can't open: start over, the server has everything.
@@ -164,7 +169,10 @@ final class AppModel {
         isSignedIn = false
         lastSyncedAt = nil
         lastSyncError = nil
+        speaker.stop()
         try? await engine.resetLocalData()
+        WidgetCenter.shared.reloadAllTimelines()
+        await SpotlightIndexer.shared.removeAll()
     }
 
     private static func deviceName() async -> String {
@@ -211,6 +219,9 @@ final class AppModel {
             lastSyncError = nil
             lastSyncedAt = Date()
             checkExtraction(outcome)
+            WidgetCenter.shared.reloadAllTimelines()
+            let container = container
+            Task.detached(priority: .utility) { await SpotlightIndexer.shared.update(from: container) }
         }
     }
 

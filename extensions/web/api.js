@@ -153,6 +153,7 @@ export class ApiError extends Error {
   }
 }
 
+
 // iPadOS Safari presents itself as a Mac; a touch screen gives it away.
 export function os() {
   const ua = navigator.userAgent;
@@ -161,8 +162,11 @@ export function os() {
   return /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
 }
 
-function deviceName() {
+export function browserName() {
   const ua = navigator.userAgent;
-  const browser = /Firefox\//.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : /Safari\//.test(ua) && !/Chrome\//.test(ua) ? "Safari" : "Chrome";
-  return [browser, os()].filter(Boolean).join(" on ") + " extension";
+  return /Firefox\//.test(ua) ? "Firefox" : /Edg\//.test(ua) ? "Edge" : /Safari\//.test(ua) && !/Chrome\//.test(ua) ? "Safari" : "Chrome";
+}
+
+function deviceName() {
+  return [browserName(), os()].filter(Boolean).join(" on ") + " extension";
 }

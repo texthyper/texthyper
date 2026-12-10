@@ -37,6 +37,18 @@ It ships in two places:
 
 `SafariExtensionUITests` turns the extension on in the simulator's Settings, logs in from its page, saves example.com and tags it. It needs a dev server and an extension build pointed at it; see the comment in the test.
 
+### The highlights widget
+
+`TexthyperWidget` shows one of your highlights at random on the home or lock screen, a new one every three hours, and reloads whenever the app finishes a sync. It reads the local store in the app group, so it works offline and needs no token. Tapping it opens `texthyper://articles/<id>?highlight=<id>`, which opens the article at that passage.
+
+### Siri, Spotlight and Apple Intelligence
+
+- **Spotlight and Siri**: articles and highlights are App Intents entities (`App/Intents/LibraryEntities.swift`) indexed with `indexAppEntities` after every sync (`SpotlightIndexer`, which keeps what it indexed in `spotlight-index.json` in the app group so only changes are sent). Tapping a result runs `OpenArticleIntent` / `OpenHighlightIntent`. The reader marks its article with `appEntityIdentifier`, and `ArticleEntity` exports its text, so Siri can act on the article on screen.
+- **Shortcuts**: "Save to Texthyper" (a URL), "Read My Next Article", "Read Article Aloud" and "Open Article", with Siri phrases in `TexthyperShortcuts`.
+- **Key points and Ask** (`Features/Intelligence`): Foundation Models makes 3 to 5 key points, shown above the text (outside `#article`, so highlights don't shift) and cached in `Articles/<id>/keypoints.json` per content version. Articles that fit the on-device context run there; longer ones run on Private Cloud Compute (iOS 27, needs the `com.apple.developer.private-cloud-compute` entitlement, which is in `Texthyper.entitlements` and on the App ID) and otherwise use the article's opening. Without the entitlement the framework traps, so don't remove it while that code path exists. Settings → Reading turns key points off.
+- **Listen** (`Features/Listen`): `AVSpeechSynthesizer` a paragraph at a time in the best installed voice for the article's language (or the user's Personal Voice), with Now Playing and remote commands for the Lock Screen, Control Center and CarPlay. Background audio is on in `Info.plist`.
+- **Translate**: the reader's menu offers it when the article isn't in one of the user's languages; the Translation framework translates paragraph by paragraph on the device. It doesn't run in the simulator (Apple's limit), and the on-device model may report "not ready" for a minute or two after a simulator boots.
+
 ## Running it
 
 ### Against a Rails server
@@ -61,6 +73,7 @@ ios/
   TexthyperShare/          share extension: ShareExtension.js reads the page, SavedSheetView is the card
   TexthyperSafari/         Safari web extension: native handler, plists, the script that copies extensions/web in
   TexthyperMac/            the Mac app that carries the Safari extension on macOS
+  TexthyperWidget/         home and lock screen widget: a random highlight, read from the shared store
   TexthyperKit/            local Swift package used by both targets
     API/                   DTOs, APIClient protocol, HTTPAPIClient, FixtureAPIClient (+ Fixtures/account.json)
     Auth/                  keychain, ServerSettings

@@ -56,12 +56,16 @@ final class ReaderController {
         var width: CGFloat
         var top: CGFloat
         var bottom: CGFloat
-
     }
 
     var spread: Spread? {
-        didSet { if spread != oldValue { pushLayout() } }
+        didSet {
+            if spread != oldValue {
+                pushLayout()
+            }
+        }
     }
+
     /// The pair of pages showing and how many there are, as the page last said.
     private(set) var page = 0
     private(set) var pages = 1
@@ -97,9 +101,13 @@ final class ReaderController {
             page = shown
             pages = body["pages"] as? Int ?? 1
             // Not a turn (`turnPage` already has the number): a jump to a highlight.
-            if moved { onPagesChanged?() }
+            if moved {
+                onPagesChanged?()
+            }
         case "turn":
-            if let delta = body["delta"] as? Int { onTurn?(delta) }
+            if let delta = body["delta"] as? Int {
+                onTurn?(delta)
+            }
         case "laidOut":
             onPagesChanged?()
         case "progress":
@@ -196,7 +204,9 @@ final class ReaderController {
     /// reading position (or after a second, whichever is first).
     func settled() async {
         for _ in 0 ..< 20 {
-            if await call("window.texthyper.settled()") as? Bool != false { return }
+            if await call("window.texthyper.settled()") as? Bool != false {
+                return
+            }
             try? await Task.sleep(for: .milliseconds(50))
         }
     }
@@ -313,12 +323,23 @@ final class ReaderController {
         Task { _ = await call("window.texthyper.scrollToHighlight(\(Self.json(id)))") }
     }
 
+    /// Opening an article at a highlight: no animation, and false when the
+    /// highlight isn't on the page.
+    func jumpToHighlight(_ id: String) async -> Bool {
+        await call("window.texthyper.scrollToHighlight(\(Self.json(id)), true)") as? Bool ?? false
+    }
+
     func scrollToPosition(_ position: Int) async -> Bool {
         await call("window.texthyper.scrollToPosition(\(position))") as? Bool ?? false
     }
 
     func scrollToFraction(_ fraction: Double) {
         Task { _ = await call("window.texthyper.scrollToFraction(\(fraction))") }
+    }
+
+    /// Fills the key points block, or takes it away with nil.
+    func setKeyPoints(_ html: String?) async {
+        await call("window.texthyper.setKeyPoints(\(html.map(Self.json) ?? "null"))")
     }
 
     private static func json(_ value: Any) -> String {
@@ -361,10 +382,15 @@ final class HighlightingWebView: WKWebView {
 /// selection handle) are untouched.
 final class TouchTracker: UIGestureRecognizer, UIGestureRecognizerDelegate {
     var onDown: (() -> Void)?
+    /// A lone finger moved, with where it came down and where it is now.
+    var onMove: ((_ from: CGPoint, _ to: CGPoint) -> Void)?
+    /// A second finger came down: whatever one finger was doing is over.
+    var onMoreFingers: (() -> Void)?
     /// With how long the touch lasted, from the first finger down.
     var onAllUp: ((TimeInterval) -> Void)?
     private var active = 0
     private var began = Date.now
+    private var start = CGPoint.zero
 
     init() {
         super.init(target: nil, action: nil)
@@ -377,9 +403,18 @@ final class TouchTracker: UIGestureRecognizer, UIGestureRecognizerDelegate {
     override func touchesBegan(_ touches: Set<UITouch>, with _: UIEvent) {
         if active == 0 {
             began = .now
+            start = touches.first.map { $0.location(in: view) } ?? .zero
             onDown?()
         }
         active += touches.count
+        if active > 1 {
+            onMoreFingers?()
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard active == 1, event.allTouches?.count == 1, let touch = touches.first else { return }
+        onMove?(start, touch.location(in: view))
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with _: UIEvent) {
@@ -430,7 +465,9 @@ final class SlideRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
         }
         start = touch.location(in: view)
         began = .now
-        if start.x < 16 || start.x > view.bounds.width - 16 { state = .failed }
+        if start.x < 16 || start.x > view.bounds.width - 16 {
+            state = .failed
+        }
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with _: UIEvent) {
@@ -537,7 +574,12 @@ struct ReaderWebView: UIViewRepresentable {
         webView.addGestureRecognizer(slide)
         let container = Container(webView: webView)
         context.coordinator.install(on: webView, in: container, slide: slide)
-        touches.onAllUp = { [controller] held in controller.onTouchesEnded?(held) }
+        touches.onMove = { [weak coordinator = context.coordinator] from, to in coordinator?.touchMoved(from: from, to: to) }
+        touches.onMoreFingers = { [weak coordinator = context.coordinator] in coordinator?.touchesEnded() }
+        touches.onAllUp = { [controller, weak coordinator = context.coordinator] held in
+            coordinator?.touchesEnded()
+            controller.onTouchesEnded?(held)
+        }
         webView.addGestureRecognizer(touches)
         controller.attach(webView)
         context.coordinator.update(twoPages: twoPages, pageTurns: pageTurns, insets: insets)
@@ -661,10 +703,10 @@ struct ReaderWebView: UIViewRepresentable {
             controller.spread = .init(left: left, width: pagesWidth, top: insets.top, bottom: insets.bottom)
         }
 
-        /// With the page-turn animation the finger has the paper itself and
-        /// this has nothing to add, unless the paper wasn't ready for it.
+        /// With the page-turn animation the finger has the paper itself, and a
+        /// swipe only turns the page when the paper wasn't ready for it.
         @objc func swiped(_ recognizer: UISwipeGestureRecognizer) {
-            guard !controller.onSidewaysScroller, turner?.inHand != true else { return }
+            guard !controller.onSidewaysScroller else { return }
             turn(recognizer.direction == .left ? 1 : -1)
         }
 
@@ -672,8 +714,65 @@ struct ReaderWebView: UIViewRepresentable {
             turner?.turn(delta)
         }
 
+        // MARK: Selecting across pages
+
+        /// A selection handle held at the end of the right page (or the start
+        /// of the left one) for a moment turns the page, as in a Kindle: the
+        /// selection carries on onto the new pair as the finger moves. One
+        /// turn per visit to the edge.
+        private var edgeHold: Task<Void, Never>?
+        private var heldEdge: Int?
+        /// How far `main`'s padding keeps the text from the top and bottom of
+        /// the pages, besides the bars (`ReaderPage.css`).
+        private static let pagePadding: CGFloat = 34
+
+        func touchMoved(from start: CGPoint, to point: CGPoint) {
+            // A long press that hasn't moved yet is picking its first word.
+            let moved = hypot(point.x - start.x, point.y - start.y) > 10
+            let edge = moved ? edge(at: point) : nil
+            guard edge != heldEdge else { return }
+            heldEdge = edge
+            edgeHold?.cancel()
+            guard let edge else { return }
+            edgeHold = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(0.6))
+                guard !Task.isCancelled, let self, heldEdge == edge, controller.hasSelection,
+                      turner?.turnWhileSelecting(edge) == true else { return }
+                UISelectionFeedbackGenerator().selectionChanged()
+            }
+        }
+
+        func touchesEnded() {
+            edgeHold?.cancel()
+            heldEdge = nil
+        }
+
+        /// 1 at the foot of the right page, -1 at the head of the left one,
+        /// while text is selected and there is a page that way.
+        private func edge(at point: CGPoint) -> Int? {
+            guard twoPages, controller.hasSelection, let spread = controller.spread, let webView else { return nil }
+            let fold = spread.left + spread.width / 2
+            let top = spread.top + Self.pagePadding
+            let bottom = webView.bounds.height - spread.bottom - Self.pagePadding
+            let edge: Int? = if point.x > fold, point.y > bottom - 24 {
+                1
+            } else if point.x < fold, point.y < top + 12 {
+                -1
+            } else {
+                nil
+            }
+            return edge.flatMap { controller.canTurn($0) ? $0 : nil }
+        }
+
         func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool {
             true
+        }
+
+        /// A swipe waits until the paper's drag has let it go. Turning the page
+        /// in the same moment the drag takes hold of the paper leaves the book
+        /// without pages for it, which UIKit answers with an exception.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
+            recognizer is UISwipeGestureRecognizer && other === turner?.drag
         }
 
         @objc func slid(_ recognizer: SlideRecognizer) {

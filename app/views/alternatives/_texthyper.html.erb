@@ -1,0 +1,13 @@
+<%# What every switcher gets, the same on each page. %>
+<ul class="mt-6 grid gap-x-10 gap-y-3 sm:grid-cols-2 text-[17px] font-medium text-ink">
+  <% [ (User.founding_open? ? "Free, and the first #{number_with_delimiter User.founding_limit} accounts keep everything that's free today" : "Free"),
+       "Unlimited highlights and notes",
+       "A permanent copy of every article: text, HTML and images",
+       "Full-text search across your library",
+       "Apps for the web, iPhone, iPad and Android, and extensions for every major browser",
+       "Export everything as a zip, whenever you like",
+       (Rails.configuration.texthyper.source_url ? "Open source under the MIT license" : nil),
+       "Claude and ChatGPT can search and read your library, if you connect them" ].compact.each do |item| %>
+    <li class="flex gap-3"><%= icon "check", class: "size-5 mt-[3px] shrink-0 text-accent", "stroke-width": 2.75 %> <span class="text-pretty"><%= item %></span></li>
+  <% end %>
+</ul>

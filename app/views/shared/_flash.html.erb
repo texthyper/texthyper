@@ -1,7 +1,12 @@
 <% if notice.present? || alert.present? %>
   <div id="flash" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none" data-controller="flash">
     <% if notice.present? %>
-      <p class="pointer-events-auto rounded-lg bg-ink text-canvas text-sm px-4 py-2 shadow-lg"><%= notice %></p>
+      <div class="pointer-events-auto flex items-center gap-3 rounded-lg bg-ink text-canvas text-sm px-4 py-2 shadow-lg">
+        <%= notice %>
+        <% if flash[:undo] %>
+          <%= button_to "Undo", flash[:undo], method: :delete, params: { return_to: request.fullpath }, class: "font-semibold underline underline-offset-2 hover:opacity-80", form_class: "contents" %>
+        <% end %>
+      </div>
     <% end %>
     <% if alert.present? %>
       <p class="pointer-events-auto rounded-lg bg-red-600 text-white text-sm px-4 py-2 shadow-lg"><%= alert %></p>

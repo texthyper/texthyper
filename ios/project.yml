@@ -52,6 +52,8 @@ targets:
         embed: true
       - target: TexthyperSafari
         embed: true
+      - target: TexthyperWidget
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.texthyper.app
@@ -105,6 +107,35 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Apple Distribution"
           PROVISIONING_PROFILE_SPECIFIER: "Texthyper Share App Store"
+  # Home and lock screen widget: a random highlight from the local store,
+  # which it reads from the app group like the share extension.
+  TexthyperWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: TexthyperWidget
+        excludes:
+          - "Info.plist"
+      - path: Texthyper/Features/Notes/HighlightColor.swift
+      - path: Texthyper/Fonts/Literata.ttf
+        buildPhase: resources
+    dependencies:
+      - package: TexthyperKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.texthyper.app.widget
+        PRODUCT_NAME: TexthyperWidget
+        INFOPLIST_FILE: TexthyperWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        CODE_SIGN_ENTITLEMENTS: TexthyperWidget/TexthyperWidget.entitlements
+        SKIP_INSTALL: "YES"
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER: "Texthyper Widget App Store"
   TexthyperSafari:
     type: app-extension
     platform: iOS
@@ -215,6 +246,7 @@ schemes:
         Texthyper: all
         TexthyperShare: all
         TexthyperSafari: all
+        TexthyperWidget: all
     run:
       config: Debug
     test:

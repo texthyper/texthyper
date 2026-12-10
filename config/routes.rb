@@ -22,6 +22,9 @@ Rails.application.routes.draw do
         resources :highlights, only: %i[ index create ]
         resources :reports, only: :create
       end
+      namespace :highlights do
+        resource :random, only: :show
+      end
       resources :highlights, only: %i[ update destroy ] do
         get :card, on: :member
       end
@@ -140,6 +143,11 @@ Rails.application.routes.draw do
     get "mcp", to: "pages#mcp", as: :mcp_docs
     get "help", to: "pages#help"
     get "docs/api", to: "pages#api", as: :api_docs
+    # The Chrome extension's options link here for Texthyper New Tab, so the
+    # listing can change without a new extension release.
+    get "new-tab", to: redirect { Rails.configuration.texthyper.chrome_new_tab_url.presence || "/help" }, as: :new_tab_extension
+    resources :alternatives, only: %i[ index show ]
+    resource :sitemap, only: :show, defaults: { format: "xml" }
     get "*path", to: redirect { |_params, request| "#{request.protocol}app.#{request.host_with_port}#{request.fullpath}" }
   end
 end

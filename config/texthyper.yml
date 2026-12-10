@@ -5,6 +5,8 @@ shared:
   firefox_addon_url: https://addons.mozilla.org/firefox/addon/texthyper/
   safari_extension_url: https://apps.apple.com/app/texthyper/id6827296855
   edge_addon_url:
+  # Texthyper New Tab (extensions/newtab), linked from the extension's options in Chrome.
+  chrome_new_tab_url:
   app_store_url: https://apps.apple.com/app/texthyper/id6827296855
   play_store_url: https://play.google.com/store/apps/details?id=com.texthyper.app
   raycast_store_url: https://www.raycast.com/marckohlbrugge/texthyper

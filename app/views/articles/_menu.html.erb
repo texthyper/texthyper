@@ -11,9 +11,9 @@
     <span class="flex items-center gap-2.5"><%= icon "folder" %> Move to folder</span><kbd class="kbd">m</kbd>
   </button>
   <% if article.archived? %>
-    <%= button_to article_archival_path(article), method: :delete, class: "menu-item justify-between", form_class: "contents", data: { key: "a" } do %><span class="flex items-center gap-2.5"><%= icon "inbox" %> Move to Home</span><kbd class="kbd">a</kbd><% end %>
+    <%= button_to article_archival_path(article), method: :delete, params: { return_to: local_assigns[:return_to] }.compact, class: "menu-item justify-between", form_class: "contents", data: { key: "a" } do %><span class="flex items-center gap-2.5"><%= icon "inbox" %> Move to Home</span><kbd class="kbd">a</kbd><% end %>
   <% else %>
-    <%= button_to article_archival_path(article), method: :post, class: "menu-item justify-between", form_class: "contents", data: { key: "a" } do %><span class="flex items-center gap-2.5"><%= icon "archive" %> Archive</span><kbd class="kbd">a</kbd><% end %>
+    <%= button_to article_archival_path(article), method: :post, params: { return_to: local_assigns[:return_to] }.compact, class: "menu-item justify-between", form_class: "contents", form: { data: { turbo: !local_assigns[:return_to] } }, data: { key: "a" } do %><span class="flex items-center gap-2.5"><%= icon "archive" %> Archive</span><kbd class="kbd">a</kbd><% end %>
   <% end %>
   <div class="menu-divider"></div>
   <button type="button" class="menu-item justify-between" data-key="e" data-action="article-actions#edit" data-article-actions-url-param="<%= article_path(article) %>" data-article-actions-title-param="<%= article.title %>" data-article-actions-link-param="<%= article.url %>" data-article-actions-excerpt-param="<%= article.excerpt %>">

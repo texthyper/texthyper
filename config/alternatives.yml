@@ -1,0 +1,157 @@
+# The "switch from" pages at /alternatives/<slug>, one per app Texthyper
+# imports from, in the order they're listed (and linked). Prices and plans
+# come from docs/landing/competitors.md; update checked_on when they're
+# read again. what_carries_over says only what the importer in
+# app/models/import/<app>.rb reads.
+#
+# Ordered by US Google searches a month (DataForSEO, 2026-12-10): "pocket
+# alternative(s)" 320 each plus "pocket replacement" 210, "readwise
+# alternative(s)" 90 each, "instapaper alternative(s)" 50 each, and about
+# 10 for Omnivore, Matter and GoodLinks.
+pocket:
+  name: Pocket
+  title: A Pocket alternative that keeps your library
+  description: Pocket shut down in 2025. Bring your Pocket export to Texthyper, a free and open source read-it-later app, with tags and dates intact.
+  headline: A home for your Pocket library
+  intro: Mozilla shut Pocket down on July 8, 2025, and deleted what people had saved after October 8. If you exported your library in time, Texthyper takes that file as is, fetches every article again and keeps a permanent copy, for free.
+  shut_down: Pocket closed on July 8, 2025. Exports stayed open until October 8, 2025; after that Mozilla deleted the data. If you have the zip or CSV Pocket emailed you, you can still import it.
+  what_carries_over:
+    - Every link you saved, with its title
+    - Your tags
+    - The date you saved each one
+    - What you had read or archived, so it lands in your Archive
+  export_steps:
+    - Find the email from Pocket with your export. It links to a zip with one or more CSV files.
+    - Download the zip. An older <code>ril_export.html</code> from Pocket's settings works too.
+    - In Texthyper, open Settings → Library → Import and upload the file as is.
+  after_import: Pocket's export has links, not articles, so Texthyper fetches each page again in the background and archives its text and images. Pages that have disappeared since are recovered from the Wayback Machine where it has a copy from around the day you saved them.
+  better_at:
+    - Pocket had a Discover feed of recommended articles. Texthyper has no feed; it shows only what you saved.
+
+readwise-reader:
+  name: Readwise Reader
+  title: A free Readwise Reader alternative
+  description: Readwise Reader costs $8 to $13 a month with no free plan. Texthyper is a free, open source read-it-later app; import your Reader documents and highlights.
+  headline: The read-it-later part of Reader, for free
+  intro: Readwise Reader is the most complete tool for heavy readers, with a price to match and no free plan. If you mostly save articles, read them and highlight what matters, Texthyper does that for free, in open source apps for the web, iPhone, iPad and Android.
+  what_carries_over:
+    - Every document with a URL, with its title, author, tags and saved date
+    - Reading progress
+    - Archive, and Shortlist as Liked
+    - Highlights and notes from Readwise's highlights export
+  export_steps:
+    - In Reader, open Preferences → Export → Export documents (CSV).
+    - For highlights, go to readwise.io → Export → CSV.
+    - In Texthyper, open Settings → Library → Import and upload both files. Highlights are matched to their articles by title.
+  after_import: Reader's CSV has links, not articles, so Texthyper fetches each page again in the background and archives its text and images.
+  checked_on: 2026-12-04
+  comparison:
+    - [Price, "$7.99 to $12.99 a month; no free plan, 30-day trial", Free]
+    - [Highlights and notes, Unlimited, Unlimited]
+    - [Claude and ChatGPT, "Yes, official MCP server", "Yes, official MCP server"]
+    - [Export, Full export, "A zip with your articles, highlights and notes, whenever you like"]
+    - [Open source, "No", "Yes, MIT"]
+  better_at:
+    - Reader also handles RSS feeds, newsletters and PDFs. Texthyper saves web pages only.
+    - Readwise resurfaces your highlights in a daily review and syncs them to Obsidian and Notion. Texthyper has neither.
+    - Reader can read articles aloud.
+
+instapaper:
+  name: Instapaper
+  title: A free Instapaper alternative with unlimited notes
+  description: Move from Instapaper to Texthyper, a free and open source read-it-later app with unlimited highlights and notes, full-text search and a permanent archive.
+  headline: Switch from Instapaper, keep everything
+  intro: Instapaper's free plan gives you 5 notes a month and keeps the permanent copy of your articles only while you pay for Premium. In Texthyper, notes, search and the archive are free, and the code is open source.
+  what_carries_over:
+    - Every link, with its title and the date you saved it
+    - Your folders, and what was in Archive
+    - Starred articles, as Liked
+    - Tags
+    - "With the GDPR export: your highlights, and the text Instapaper kept for pages that are gone"
+  export_steps:
+    - In Instapaper, open Settings → Export → Download .CSV file.
+    - The CSV has no highlights and no article text. For those, also ask Instapaper for your GDPR data export.
+    - In Texthyper, open Settings → Library → Import and upload the CSV, then the GDPR zip when it arrives. Articles already imported are skipped and their highlights merged in.
+  after_import: Texthyper fetches each page again in the background and archives its text and images. Where Instapaper kept a copy of a page that is now gone, that copy is used.
+  checked_on: 2026-12-04
+  comparison:
+    - [Price, "Free with limits; Premium $5.99 a month or $59.99 a year", Free]
+    - [Notes on highlights, 5 a month on the free plan, Unlimited]
+    - [Full-text search, Premium, Free]
+    - [Permanent copy of articles, "Premium, kept while you subscribe", "Free: text, HTML and images"]
+    - [Export, A CSV of links, "A zip with your articles, highlights and notes, whenever you like"]
+    - [Open source, "No", "Yes, MIT"]
+  better_at:
+    - Instapaper sends articles straight to Kobo e-readers and has years of polish on iPhone. Texthyper makes EPUBs for Kindle and other e-readers, but without a built-in Kobo sync.
+    - Instapaper has been around since 2008.
+
+omnivore:
+  name: Omnivore
+  title: An Omnivore alternative that's also open source
+  description: Omnivore shut down in November 2024. Import its export into Texthyper, free and open source, with article text, highlights and notes.
+  headline: A home for your Omnivore library
+  intro: Omnivore shut down in November 2024 after its team joined ElevenLabs. It was free and open source, and so is Texthyper. Upload the zip Omnivore emailed you and your articles come back with their text, highlights and notes.
+  shut_down: Omnivore stopped in November 2024 and deleted its data at the end of that month. If you have the export zip, you can still import it.
+  what_carries_over:
+    - Every article, with the text Omnivore extracted
+    - Highlights, and the notes you wrote on them
+    - Labels, as tags
+    - Author, description, saved and published dates
+    - Reading progress, and what you had archived
+  export_steps:
+    - Find the export zip Omnivore emailed you. It has <code>metadata_*.json</code> files and <code>content</code> and <code>highlights</code> folders.
+    - In Texthyper, open Settings → Library → Import and upload the zip as is.
+  after_import: Articles keep the text Omnivore saved, so they read the same even when the original page is gone. Your highlights are placed back in that text.
+  better_at:
+    - Omnivore had an email address for newsletters and could follow RSS feeds. Texthyper has neither yet.
+    - Omnivore read PDFs. Texthyper saves web pages only.
+
+matter:
+  name: Matter
+  title: A free Matter alternative with unlimited highlights
+  description: Matter put unlimited highlights behind Premium. Texthyper is a free, open source read-it-later app; bring your Matter articles and highlights over.
+  headline: Unlimited highlights, without a Premium plan
+  intro: Matter keeps unlimited highlighting for its paid plans. In Texthyper, highlights and notes have no limit and cost nothing, and the apps are open source.
+  what_carries_over:
+    - Every article with a URL, with its title, author and published date
+    - Highlights, and the notes under them
+    - Tags
+  export_steps:
+    - Matter has no export button. In Matter, connect its Obsidian integration, which writes one Markdown file per article.
+    - Zip the folder of Markdown files it wrote.
+    - In Texthyper, open Settings → Library → Import and upload the zip.
+  after_import: Texthyper fetches each page again in the background, archives it, and places your highlights back in the text.
+  checked_on: 2026-12-04
+  comparison:
+    - [Price, "Free; Pro and Premium from $2.99 a week to $99.99 a year", Free]
+    - [Unlimited highlights, Premium, Free]
+    - [Export, Through the Obsidian integration, "A zip with your articles, highlights and notes, whenever you like"]
+    - [Platforms, "iPhone, iPad and web", "iPhone, iPad, Android, web and browser extensions"]
+    - [Open source, "No", "Yes, MIT"]
+  better_at:
+    - Matter reads articles aloud with the most natural text-to-speech of any reading app. Texthyper has no audio.
+
+goodlinks:
+  name: GoodLinks
+  title: A GoodLinks alternative that works on Android and the web
+  description: GoodLinks is Apple-only with a yearly upgrade fee. Texthyper is free and open source, on the web, iPhone, iPad and Android; import your GoodLinks JSON.
+  headline: Read on any device, not just Apple's
+  intro: GoodLinks is a lovely app for Apple devices with a one-time price, plus a yearly fee for new features. Texthyper is free, open source and also runs on Android and in any browser, so you can read on a work PC too.
+  what_carries_over:
+    - Every link, with its title, author and summary
+    - Tags
+    - Starred links, as Liked
+    - What you had read, in your Archive
+    - The date you saved each one
+  export_steps:
+    - In GoodLinks, open Settings → Export → JSON.
+    - In Texthyper, open Settings → Library → Import and upload the JSON file.
+  after_import: Texthyper fetches each page again in the background and archives its text and images.
+  checked_on: 2026-12-04
+  comparison:
+    - [Price, "$9.99 once, plus $4.99 a year for new features", Free]
+    - [Platforms, "iPhone, iPad and Mac", "iPhone, iPad, Android, web and browser extensions"]
+    - [Account, None needed, "An email address, no password"]
+    - [Open source, "No", "Yes, MIT"]
+  better_at:
+    - GoodLinks is a native Mac app and needs no account; your library stays in iCloud. Texthyper keeps your library on its server and has no Mac app, only the web app and browser extensions.

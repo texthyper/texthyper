@@ -1,12 +1,20 @@
+import AppIntents
 import SwiftData
 import SwiftUI
 import TexthyperKit
 
 @main
 struct TexthyperApp: App {
-    @State private var model = AppModel()
+    @State private var model: AppModel
     @State private var readerSettings = ReaderSettings()
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let model = AppModel()
+        _model = State(initialValue: model)
+        // Siri, Spotlight and Shortcuts run their intents against the same model.
+        AppDependencyManager.shared.add(dependency: model)
+    }
 
     var body: some Scene {
         WindowGroup {

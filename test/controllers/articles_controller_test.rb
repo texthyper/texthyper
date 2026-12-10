@@ -71,6 +71,51 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_select "li[data-highlight-id=?]", highlights(:sentiment).id.to_s
   end
 
+  test "the reader goes back, and archives back, to the list it was opened from" do
+    get article_path(@article), headers: { "Referer" => "http://#{host}#{liked_path(sort: "oldest")}" }
+    assert_select "a[aria-label=Back][href=?]", liked_path(sort: "oldest")
+    assert_select "form[action=?] input[name=return_to][value=?]", article_archival_path(@article), liked_path(sort: "oldest")
+
+    get article_path(@article), headers: { "Referer" => "http://#{host}#{article_path(articles(:stevenson))}" }
+    assert_select "a[aria-label=Back][href=?]", root_path
+
+    get article_path(@article), headers: { "Referer" => "https://elsewhere.example/liked" }
+    assert_select "a[aria-label=Back][href=?]", root_path
+  end
+
+  test "archiving from the reader returns to the list with an undo" do
+    post article_archival_path(@article), params: { return_to: root_path }
+    assert_redirected_to root_path
+    assert @article.reload.archived?
+
+    follow_redirect!
+    assert_select "#flash", text: /Archived/
+    assert_select "#flash form[action=?] input[name=return_to][value=?]", article_archival_path(@article, format: :html), root_path
+    assert_select "article#article_#{@article.id}", count: 0
+
+    delete article_archival_path(@article, format: :html), params: { return_to: root_path }
+    assert_redirected_to root_path
+    assert_not @article.reload.archived?
+    follow_redirect!
+    assert_select "article#article_#{@article.id}"
+  end
+
+  test "unarchiving from the reader stays in the reader" do
+    article = articles(:archived)
+    delete article_archival_path(article), params: { return_to: archive_path }, as: :turbo_stream
+    assert_response :success
+    assert_not article.reload.archived?
+    assert_match %(turbo-stream action="replace" target="#{ActionView::RecordIdentifier.dom_id(article, :archival)}"), response.body
+    assert_match %(name="return_to" value="#{archive_path}"), response.body
+  end
+
+  test "liking in the reader leaves its archive button and the list it returns to alone" do
+    post article_like_path(@article), as: :turbo_stream
+    assert_match %(target="#{ActionView::RecordIdentifier.dom_id(@article, :toolbar)}"), response.body
+    assert_no_match %(turbo-stream action="replace" target="#{ActionView::RecordIdentifier.dom_id(@article, :archival)}"), response.body
+    assert_no_match %(turbo-stream action="replace" target="#{ActionView::RecordIdentifier.dom_id(@article, :menu)}"), response.body
+  end
+
   test "show as epub and as highlights markdown" do
     get article_path(@article, format: :epub)
     assert_response :success

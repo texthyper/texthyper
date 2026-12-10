@@ -4,6 +4,8 @@ class ArticlesController < ApplicationController
   before_action :load_sidebar, only: :index
   before_action :set_article, only: %i[ show update destroy ]
 
+  LISTS = %w[ articles#index folders#show tags#show search#index ]
+
   # Home (unread), Liked, Archive and Couldn't save; sorted and paginated. The sort sticks in the session.
   def index
     @state = params[:state].presence_in(%w[liked archived failed]) || "unread"
@@ -62,6 +64,22 @@ class ArticlesController < ApplicationController
   private
     def set_article
       @article = current_user.articles.find(params[:id])
+    end
+
+    # The list the reader was opened from: Back and Archive return to it.
+    def back_path
+      @back_path ||= list_referer || (@article.archived? ? archive_path : root_path)
+    end
+    helper_method :back_path
+
+    def list_referer
+      referer = URI.parse(request.referer.to_s)
+      return unless referer.host == request.host
+
+      route = Rails.application.routes.recognize_path(referer.to_s)
+      [ referer.path.squeeze("/"), referer.query ].compact.join("?") if "#{route[:controller]}##{route[:action]}".in?(LISTS)
+    rescue URI::InvalidURIError, ActionController::RoutingError
+      nil
     end
 
     def render_row

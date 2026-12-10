@@ -3,7 +3,7 @@
     follows; without them it describes the homepage. A page with its own
     image sets content_for :og_image (a file in public/) and :og_image_alt.
     The images are drawn from script/og_image*.html. %>
-<% title = content_for?(:title) ? "#{yield :title} · Texthyper" : "Texthyper · Build a library of good ideas" %>
+<% title = content_for?(:title) ? safe_join([ yield(:title), " · Texthyper" ]) : "Texthyper · Build a library of good ideas" %>
 <% description = content_for?(:description) ? yield(:description) : "Build a library of good ideas. Texthyper is a read-it-later app: save essays and articles, highlight the ideas you want to keep, and share them with Claude, ChatGPT and Cursor." %>
 <% url = "#{request.base_url}#{request.path}" %>
 <% image = content_for?(:og_image) ? yield(:og_image) : "og-image-yellow.png" %>

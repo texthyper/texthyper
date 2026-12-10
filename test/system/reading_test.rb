@@ -63,6 +63,39 @@ class ReadingTest < ApplicationSystemTestCase
     assert_equal "Which verses?", new_highlight.reload.comment
   end
 
+  test "archiving from the reader goes back to the list, with an undo" do
+    click_on @article.title
+    assert_selector ".reader-body p", minimum: 1, wait: 10
+
+    # Liking redraws the toolbar; the archive button still knows the list.
+    find("body").send_keys("l")
+    assert_selector "#toolbar_article_#{@article.id} button[aria-label=Unlike]", wait: 5
+
+    find("body").send_keys("a")
+    assert_current_path root_path
+    assert_no_selector "article#article_#{@article.id}"
+    assert @article.reload.archived?
+
+    within("#flash") do
+      assert_text "Archived"
+      click_on "Undo"
+    end
+    assert_selector "article#article_#{@article.id}", wait: 5
+    assert_not @article.reload.archived?
+  end
+
+  test "moving an article to Home from the reader stays in the reader" do
+    archived = articles(:archived)
+    visit archive_path
+    click_on archived.title
+    assert_selector ".reader-body p", minimum: 1, wait: 10
+
+    find("body").send_keys("a")
+    assert_selector "#archival_article_#{archived.id} button[aria-label=Archive]", wait: 5
+    assert_current_path article_path(archived)
+    assert_not archived.reload.archived?
+  end
+
   test "the selection toolbar goes away with the selection" do
     click_on @article.title
     assert_selector ".reader-body p", minimum: 1, wait: 10

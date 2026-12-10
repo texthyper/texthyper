@@ -20,6 +20,8 @@
         <string>Texthyper Share App Store</string>
         <key>com.texthyper.app.safari</key>
         <string>Texthyper Safari App Store</string>
+        <key>com.texthyper.app.widget</key>
+        <string>Texthyper Widget App Store</string>
     </dict>
     <key>uploadSymbols</key>
     <true/>

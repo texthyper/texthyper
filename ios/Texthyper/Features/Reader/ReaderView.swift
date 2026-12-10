@@ -1,11 +1,16 @@
+import AppIntents
 import SwiftData
 import SwiftUI
 import TexthyperKit
 
 struct ReaderView: View {
     let articleID: String
+    /// Open at this highlight instead of where reading left off (from the widget).
+    let highlightID: String?
     /// An article saved offline has its server id now.
     private let onReplaced: (String) -> Void
+    /// Archiving closes the article and goes back to the list.
+    private let onArchived: () -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(ReaderSettings.self) private var settings
@@ -13,7 +18,6 @@ struct ReaderView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.openURL) private var openURL
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -58,15 +62,24 @@ struct ReaderView: View {
     @State private var showingTextSettings = false
     @State private var showingHighlights = false
     @State private var sheet: ArticleSheet?
+    @State private var showingAsk = false
+    @State private var translating: Translating?
+    /// The article's language, when the reader may want it translated.
+    @State private var foreignLanguage: Locale.Language?
+    /// The article as plain text, made once per page for the menu's Translate.
+    @State private var articleText: ArticleText?
+    @AppStorage(ReaderSettings.keyPointsKey) private var keyPointsOn = true
     @State private var restoredPosition = false
     @State private var shownID: PersistentIdentifier?
     @State private var shownURL: String?
     /// The room the reader has, bars and panels aside.
     @State private var size = CGSize.zero
 
-    init(articleID: String, onReplaced: @escaping (String) -> Void = { _ in }) {
+    init(articleID: String, highlightID: String? = nil, onReplaced: @escaping (String) -> Void = { _ in }, onArchived: @escaping () -> Void = {}) {
         self.articleID = articleID
+        self.highlightID = highlightID
         self.onReplaced = onReplaced
+        self.onArchived = onArchived
         _articles = Query(filter: #Predicate<Article> { $0.id == articleID })
         _highlights = Query(filter: #Predicate<Highlight> { $0.articleID == articleID }, sort: \Highlight.positionStart)
     }
@@ -130,6 +143,11 @@ struct ReaderView: View {
         .toolbar(pagesFillWindow ? .hidden : .visible, for: .navigationBar)
         // Not from under Text Settings, whose popover hangs from a button in the bar.
         .onChange(of: twoPages, initial: true) { _, twoPages in barHidden = twoPages && !showingTextSettings }
+        // The widget opened another highlight in the article already showing.
+        .onChange(of: highlightID) { _, id in
+            guard let id, restoredPosition else { return }
+            Task { _ = await controller.jumpToHighlight(id) }
+        }
         .preference(key: PagesFillWindowKey.self, value: pagesFillWindow)
         .background(BackSwipeDisabler())
         // Highlights: a side column where there is room (iPad, iPhone Duo
@@ -173,6 +191,16 @@ struct ReaderView: View {
         .sheet(item: $sheet) { sheet in
             ArticleSheetView(sheet: sheet)
         }
+        .sheet(isPresented: $showingAsk) {
+            if let article {
+                AskArticleView(articleID: article.id, title: article.title)
+                    .presentationDetents([.medium, .large])
+            }
+        }
+        .sheet(item: $translating) { request in
+            TranslatedArticleView(title: request.title, text: request.text, source: request.language)
+        }
+        .appEntityIdentifier(EntityIdentifier(for: ArticleEntity.self, identifier: articleID))
         .sheet(item: $lookingUp) { term in
             LookUpView(term: term.id).ignoresSafeArea()
         }
@@ -327,11 +355,17 @@ struct ReaderView: View {
                 }
                 if sizeClass == .compact { Spacer() }
                 Button {
-                    model.toggleArchived(article)
-                    if sizeClass == .compact { dismiss() }
+                    if article.archived {
+                        model.setArchived(article, false)
+                    } else {
+                        model.setArchived(article, true)
+                        onArchived()
+                    }
                 } label: {
                     Label(article.archived ? "Unarchive" : "Archive", systemImage: article.archived ? "tray.and.arrow.up" : "archivebox")
                 }
+                if sizeClass == .compact { Spacer() }
+                listenButton(for: article)
                 if sizeClass == .compact { Spacer() }
                 Button {
                     showingTextSettings = true
@@ -364,10 +398,45 @@ struct ReaderView: View {
                     } label: {
                         Label("^[\(highlights.count) Highlight](inflect: true)", systemImage: "highlighter")
                     }
+                    intelligenceItems(for: article)
                     Divider()
                     ArticleMenu(article: article, sheet: $sheet)
                 } label: {
                     Label("More", systemImage: "ellipsis")
+                }
+            }
+        }
+    }
+
+    private func listenButton(for article: Article) -> some View {
+        let reading = model.speaker.isReading(article.id) && model.speaker.isPlaying
+        return Button {
+            if model.speaker.isReading(article.id) {
+                model.speaker.togglePlayback()
+            } else {
+                Task { try? await model.listen(to: article) }
+            }
+        } label: {
+            Label(reading ? "Pause" : "Listen", systemImage: reading ? "pause.fill" : "headphones")
+        }
+        .disabled(pageHTML == nil)
+    }
+
+    @ViewBuilder
+    private func intelligenceItems(for article: Article) -> some View {
+        if pageHTML != nil {
+            if ArticleAssistant.isAvailable {
+                Button {
+                    showingAsk = true
+                } label: {
+                    Label("Ask About This Article", systemImage: "sparkles")
+                }
+            }
+            if let foreignLanguage, let text = articleText {
+                Button {
+                    translating = Translating(title: article.title, text: text, language: foreignLanguage)
+                } label: {
+                    Label("Translate", systemImage: "translate")
                 }
             }
         }
@@ -402,7 +471,31 @@ struct ReaderView: View {
     private func showPage(_ article: Article, contentHTML: String) {
         var page = settings.pageSettings(colorScheme: colorScheme)
         page["spread"] = twoPages
-        pageHTML = ReaderPage.html(for: article, contentHTML: contentHTML, storage: model.storage, settings: page)
+        let text = ArticleText(html: contentHTML)
+        let version = article.downloadedContentVersion ?? article.contentVersion ?? ""
+        var keyPoints = ReaderPage.KeyPointsBlock.none
+        if keyPointsOn, ArticleAssistant.isAvailable, text.wordCount > 150 {
+            if let cached = model.storage.keyPoints(articleID: article.id, contentVersion: version) {
+                keyPoints = .ready(cached)
+            } else {
+                keyPoints = .pending
+                Task { await makeKeyPoints(text: text, title: article.title, articleID: article.id, version: version) }
+            }
+        }
+        articleText = text
+        foreignLanguage = TranslatedArticleView.foreignLanguage(of: text)
+        pageHTML = ReaderPage.html(for: article, contentHTML: contentHTML, storage: model.storage, settings: page, keyPoints: keyPoints)
+    }
+
+    /// Made once per version of the text and kept with the offline copy.
+    private func makeKeyPoints(text: ArticleText, title: String, articleID: String, version: String) async {
+        let points = try? await ArticleAssistant.keyPoints(for: text, title: title, contentVersion: version)
+        if let points { try? model.storage.writeKeyPoints(points, articleID: articleID) }
+        for _ in 0 ..< 50 where !controller.isReady {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        guard articleID == self.articleID else { return }
+        await controller.setKeyPoints(points.map(ReaderPage.keyPointsInner))
     }
 
     /// Prefer the offline copy when it's current; only refetch stale copies.
@@ -423,7 +516,11 @@ struct ReaderView: View {
             model.saveProgress(article, fraction: fraction, position: position)
         }
         controller.onOpenLink = { url in
-            openURL(url)
+            if url == ReaderPage.askURL {
+                showingAsk = true
+            } else {
+                openURL(url)
+            }
         }
         controller.onHighlightTapped = { id, rect in
             guard let highlight = highlights.first(where: { $0.id == id }) else { return }
@@ -484,7 +581,9 @@ struct ReaderView: View {
 
     private func restorePosition() async {
         guard let article else { return }
-        if let position = article.progressPosition, position > 0, await controller.scrollToPosition(position) {
+        if let highlightID, await controller.jumpToHighlight(highlightID) {
+            // opened at the highlight
+        } else if let position = article.progressPosition, position > 0, await controller.scrollToPosition(position) {
             // scrolled to the exact passage
         } else if article.progressFraction > 0.01, article.progressFraction < 0.99 {
             controller.scrollToFraction(article.progressFraction)
@@ -586,6 +685,13 @@ struct PagesFillWindowKey: PreferenceKey {
 private struct NoteTarget: Identifiable {
     let id = UUID()
     let highlight: Highlight
+}
+
+private struct Translating: Identifiable {
+    let id = UUID()
+    let title: String
+    let text: ArticleText
+    let language: Locale.Language
 }
 
 private struct LookUpTerm: Identifiable {

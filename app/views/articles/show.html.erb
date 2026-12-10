@@ -9,18 +9,19 @@
        data-reader-appearance-url-value="<%= settings_appearance_path %>"
        data-reader-position-value="<%= @article.progress_position %>"
        data-reader-focus-value="<%= params[:highlight] %>"
-       data-reader-back-value="<%= @article.archived? ? archive_path : root_path %>">
+       data-reader-back-value="<%= back_path %>">
     <div class="fixed top-0 inset-x-0 h-1 z-30 pointer-events-none"><div class="h-full bg-ink transition-[width] duration-200" style="width: <%= (@article.progress_fraction * 100).round %>%" data-reader-target="progressBar"></div></div>
 
     <header class="reader-chrome reader-chrome-top fixed top-0 inset-x-0 z-20 pointer-events-none">
       <div class="max-w-5xl mx-auto px-3 sm:px-5 h-14 flex items-center gap-2">
-        <%= link_to @article.archived? ? archive_path : root_path, class: "icon-button glass pointer-events-auto", aria: { label: "Back" }, data: { reader_target: "back", tooltip: "Back (Esc)", tooltip_side: "bottom" } do %><%= icon "arrow-left" %><% end %>
+        <%= link_to back_path, class: "icon-button glass pointer-events-auto", aria: { label: "Back" }, data: { reader_target: "back", tooltip: "Back (Esc)", tooltip_side: "bottom" } do %><%= icon "arrow-left" %><% end %>
         <span class="text-[14px] font-medium text-muted truncate hidden sm:block pointer-events-auto"><%= @article.domain %></span>
       </div>
     </header>
 
     <div class="reader-chrome reader-chrome-bottom pill fixed bottom-5 left-1/2 -translate-x-1/2 z-20">
       <%= render "articles/toolbar", article: @article %>
+      <%= render "articles/archival_button", article: @article, return_to: back_path %>
       <span class="w-px h-5 bg-line mx-1"></span>
       <button type="button" class="icon-button font-serif text-base" aria-label="Text settings" data-tooltip="Text settings" popovertarget="text_menu">Aa</button>
       <%= render "articles/text_menu", article: @article, prefs: prefs %>
@@ -29,7 +30,7 @@
         <% if @highlights.any? %><span class="absolute -mt-5 ml-4 text-[10px] font-medium bg-note text-note-ink rounded px-1" data-reader-target="notesCount"><%= @highlights.size %></span><% end %>
       </button>
       <button type="button" class="icon-button" aria-label="More" data-tooltip="More" popovertarget="<%= dom_id(@article, :menu) %>"><%= icon "dots" %></button>
-      <%= render "articles/menu", article: @article, id: dom_id(@article, :menu) %>
+      <%= render "articles/menu", article: @article, id: dom_id(@article, :menu), return_to: back_path %>
     </div>
 
     <div class="flex-1 flex">

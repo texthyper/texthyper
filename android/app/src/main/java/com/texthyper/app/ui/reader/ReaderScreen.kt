@@ -85,6 +85,7 @@ fun ReaderScreen(
     scrollToHighlight: String?,
     onBack: (() -> Unit)?,
     onDeleted: () -> Unit,
+    onArchived: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -171,11 +172,12 @@ fun ReaderScreen(
                                     }
                                 }
                                 IconButton(onClick = {
-                                    scope.launch {
+                                    // On the app's scope: archiving closes the reader, and its own scope with it.
+                                    container.scope.launch {
                                         container.changes.patch(current.id, ArticlePatch(archived = !current.archived))
                                         container.requestSync()
                                     }
-                                    if (!current.archived) onBack?.invoke()
+                                    if (!current.archived) onArchived()
                                 }) {
                                     Icon(
                                         if (current.archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,

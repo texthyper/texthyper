@@ -1,11 +1,34 @@
 #!/usr/bin/env bash
-# Zips extensions/web for the Chrome Web Store and Firefox AMO (one package for both).
+# Zips extensions/web for the stores: texthyper-extension-<version>.zip for
+# Firefox AMO, and -chrome.zip for the Chrome Web Store, without the optional
+# "tabs" permission that only Firefox's new tab setting uses (Chrome gets its
+# new tab page from Texthyper New Tab). With `newtab`, zips extensions/newtab
+# (Texthyper New Tab, Chrome Web Store only).
 set -euo pipefail
 
-cd "$(dirname "$0")/../extensions/web"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+folder=${1:-web}
+cd "$root/extensions/$folder"
 version=$(node -p 'require("./manifest.json").version')
-out="../../tmp/texthyper-extension-$version.zip"
 
+if [ "$folder" = newtab ]; then
+  out="$root/tmp/texthyper-new-tab-$version.zip"
+  rm -f "$out"
+  zip -r -X -q "$out" . -x '*.DS_Store' -x README.md
+  echo "tmp/texthyper-new-tab-$version.zip"
+  exit
+fi
+
+out="$root/tmp/texthyper-extension-$version.zip"
 rm -f "$out"
 zip -r -X -q "$out" . -x '*.DS_Store' -x README.md
 echo "tmp/texthyper-extension-$version.zip"
+
+chrome="$root/tmp/texthyper-extension-$version-chrome.zip"
+staging=$(mktemp -d)
+trap 'rm -rf "$staging"' EXIT
+cp -R . "$staging/web"
+node -e 'const f = process.argv[1], m = require(f); delete m.optional_permissions; require("fs").writeFileSync(f, JSON.stringify(m, null, 2) + "\n")' "$staging/web/manifest.json"
+rm -f "$chrome"
+(cd "$staging/web" && zip -r -X -q "$chrome" . -x '*.DS_Store' -x README.md)
+echo "tmp/texthyper-extension-$version-chrome.zip"

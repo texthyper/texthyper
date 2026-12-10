@@ -37,7 +37,7 @@ PUBLIC_TOP=(
 )
 
 # The same for docs/, where private notes and public reference sit side by side.
-PUBLIC_DOCS=(docs/directories.md docs/extraction.md docs/mcp.md docs/openapi.yml docs/readme-hero.png)
+PUBLIC_DOCS=(docs/directories.md docs/extraction.md docs/mcp.md docs/openapi.yml docs/readme-hero.png docs/readme-screens.png)
 
 FORBIDDEN_NAMES='\.(enc|key|pem|p8|p12|jks|keystore|mobileprovision)$|(^|/)\.env'
 

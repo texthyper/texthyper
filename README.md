@@ -21,11 +21,7 @@ apps: all of it, in one place. Made by [Marc Köhlbrugge](https://marc.io).
 [ChatGPT, Claude and other assistants](https://texthyper.com/mcp)
 
 <p align="center">
-  <img src="extensions/store/screenshot-3-list.png" alt="The reading list on the web" width="520">
-  &nbsp;
-  <img src="ios/AppStore/screenshots/iphone-6.9/06-notes.png" alt="Highlights and notes on iPhone" width="150">
-  &nbsp;
-  <img src="android/store/phone-1-later.png" alt="The reading list on Android" width="150">
+  <img src="docs/readme-screens.png" alt="The reading list on the web, an article with highlights on iPhone, and highlights and notes on iPhone" width="840">
 </p>
 
 ## Your library stays yours

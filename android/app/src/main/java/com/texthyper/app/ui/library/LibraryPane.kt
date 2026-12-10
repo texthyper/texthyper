@@ -102,12 +102,18 @@ private sealed interface Organize {
     data class Tags(val ids: Set<String>) : Organize
 }
 
+/** An article archived from the reader, which went back to the list: the list says so once, with Undo. */
+class ArchivedFromReader(val articleId: String) {
+    var shown = false
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryPane(
     container: AppContainer,
     section: Section,
     activeArticleId: String?,
+    archived: ArchivedFromReader?,
     onMenu: (() -> Unit)?,
     onOpenArticle: (articleId: String, highlightId: String?) -> Unit,
     modifier: Modifier = Modifier,
@@ -164,6 +170,13 @@ fun LibraryPane(
         ids.forEach { container.changes.delete(it) }
         container.requestSync()
         snackbar.showSnackbar(if (ids.size == 1) "Deleted" else "Deleted ${ids.size} articles")
+    }
+
+    LaunchedEffect(archived) {
+        val event = archived?.takeUnless { it.shown } ?: return@LaunchedEffect
+        event.shown = true
+        val result = snackbar.showSnackbar("Archived", actionLabel = "Undo", duration = SnackbarDuration.Short)
+        if (result == SnackbarResult.ActionPerformed) patch(listOf(event.articleId), ArticlePatch(archived = false))
     }
 
     fun endSelection() {

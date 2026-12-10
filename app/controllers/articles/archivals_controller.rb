@@ -3,7 +3,7 @@ class Articles::ArchivalsController < ApplicationController
 
   def create
     @article.archive
-    respond_with_article(notice: "Archived.")
+    respond_with_article(notice: "Archived", undo: article_archival_path(@article, format: :html))
   end
 
   def destroy

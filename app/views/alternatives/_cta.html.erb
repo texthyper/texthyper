@@ -1,0 +1,7 @@
+<% if authenticated? %>
+  <%= link_to "Import your library", import_url(subdomain: "app"), class: "button-primary button-large" %>
+<% elsif User.signups_allowed? %>
+  <%= link_to User.founding_open? ? "Sign up for free" : "Sign up", signup_url(subdomain: "app"), class: "button-signup button-large" %>
+<% else %>
+  <%= link_to "Log in", login_url(subdomain: "app"), class: "button-primary button-large" %>
+<% end %>

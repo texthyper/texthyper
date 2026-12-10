@@ -42,6 +42,18 @@
       <p class="lead" id="how-to-save">Click the toolbar button (or press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd>) on any page to save it. Right-click a link to save it without opening it.</p>
       <p class="note">Logged in as <strong id="email"></strong> on <a id="server-link" target="_blank" rel="noopener"></a>.</p>
       <p class="small" id="from-app" hidden>This is the Texthyper app's login; logging out here leaves the app logged in.</p>
+      <div id="new-tab" class="setting" hidden>
+        <label class="switch">
+          <input type="checkbox" id="new-tab-toggle" role="switch">
+          <span>Show a highlight on every new tab</span>
+        </label>
+        <p class="small">Each new tab shows a passage you highlighted, at random, in place of the browser's own page. Pick its colors at the bottom of the page. Turning this on asks to see your tabs, which is how the extension spots a new one.</p>
+      </div>
+      <div id="new-tab-companion" class="setting" hidden>
+        <p class="setting-title">Show a highlight on every new tab</p>
+        <p class="small">Each new tab shows a passage you highlighted, at random, in place of the browser's own page. In this browser that takes a small second extension, Texthyper New Tab, which uses this one's login. To turn it off, remove it from your extensions.</p>
+        <a class="button-outline" href="https://texthyper.com/new-tab" target="_blank" rel="noopener">Add Texthyper New Tab</a>
+      </div>
       <button type="button" id="sign-out" class="outline">Log out</button>
     </section>
   </main>

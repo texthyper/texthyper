@@ -40,6 +40,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.texthyper.app.AppContainer
 import com.texthyper.app.data.Folder
+import com.texthyper.app.ui.library.ArchivedFromReader
 import com.texthyper.app.ui.library.LibraryPane
 import com.texthyper.app.ui.library.Section
 import com.texthyper.app.ui.library.SectionsDrawer
@@ -84,6 +85,7 @@ private fun sectionFor(key: String, folders: List<Folder>): Section = when {
 @Composable
 private fun CompactLayout(container: AppContainer, section: Section, onSelect: (Section) -> Unit) {
     val nav = rememberNavController()
+    var archived by remember { mutableStateOf<ArchivedFromReader?>(null) }
     NavHost(nav, startDestination = "library") {
         composable("library") {
             val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -111,6 +113,7 @@ private fun CompactLayout(container: AppContainer, section: Section, onSelect: (
                     container = container,
                     section = section,
                     activeArticleId = null,
+                    archived = archived,
                     onMenu = { scope.launch { drawer.open() } },
                     onOpenArticle = { id, highlight ->
                         nav.navigate("reader/${Uri.encode(id)}" + (highlight?.let { "?highlight=${Uri.encode(it)}" } ?: ""))
@@ -132,6 +135,10 @@ private fun CompactLayout(container: AppContainer, section: Section, onSelect: (
                 scrollToHighlight = entry.arguments?.getString("highlight"),
                 onBack = { nav.popBackStack() },
                 onDeleted = { nav.popBackStack() },
+                onArchived = {
+                    archived = ArchivedFromReader(id)
+                    nav.popBackStack()
+                },
             )
         }
         composable("settings") {
@@ -146,6 +153,7 @@ private fun WideLayout(container: AppContainer, section: Section, onSelect: (Sec
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var openHighlight by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    var archived by remember { mutableStateOf<ArchivedFromReader?>(null) }
 
     if (settings) {
         BackHandler { settings = false }
@@ -162,6 +170,7 @@ private fun WideLayout(container: AppContainer, section: Section, onSelect: (Sec
             container = container,
             section = section,
             activeArticleId = open,
+            archived = archived,
             onMenu = null,
             onOpenArticle = { id, highlight ->
                 open = id
@@ -182,6 +191,10 @@ private fun WideLayout(container: AppContainer, section: Section, onSelect: (Sec
                         scrollToHighlight = openHighlight,
                         onBack = null,
                         onDeleted = { open = null },
+                        onArchived = {
+                            archived = ArchivedFromReader(id)
+                            open = null
+                        },
                     )
                 }
             }

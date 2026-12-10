@@ -19,7 +19,8 @@ final class PageTurner: NSObject, UIPageViewControllerDataSource, UIPageViewCont
     private weak var container: UIView?
     private let controller: ReaderController
     private var book: UIPageViewController?
-    private var drag: UIPanGestureRecognizer?
+    /// The book's own drag, moved onto the web view.
+    private(set) var drag: UIPanGestureRecognizer?
     /// Pictures of the pairs of pages, by number: the one showing and its neighbours.
     private var pictures: [Int: UIImage] = [:]
     /// The pictures no longer show what the pages look like (new layout, a highlight).
@@ -27,8 +28,6 @@ final class PageTurner: NSObject, UIPageViewControllerDataSource, UIPageViewCont
     private var refreshing: Task<Void, Never>?
     /// A page is turning, or pictures are being taken.
     private(set) var busy = false
-    /// A finger has, or just let go of, the paper.
-    private(set) var inHand = false
     private var waiting: Int?
 
     /// Whether pages turn like paper.
@@ -83,6 +82,22 @@ final class PageTurner: NSObject, UIPageViewControllerDataSource, UIPageViewCont
                 rest()
             }
         }
+    }
+
+    /// A selection handle held at the edge of the pages: the next pair slides
+    /// in under it, with no paper (the pictures don't show the selection), and
+    /// the selection carries on there.
+    /// False when it can't turn (at either end, or mid-turn).
+    @discardableResult
+    func turnWhileSelecting(_ delta: Int) -> Bool {
+        guard !busy, controller.canTurn(delta) else { return false }
+        busy = true
+        stale = true
+        Task {
+            await controller.turnPage(delta, animated: !UIAccessibility.isReduceMotionEnabled)
+            rest()
+        }
+        return true
     }
 
     /// The paper is down on the pair `page`: the web view goes there too, and
@@ -212,7 +227,6 @@ final class PageTurner: NSObject, UIPageViewControllerDataSource, UIPageViewCont
         pictures = [:]
         stale = true
         busy = false
-        inHand = false
         waiting = nil
         webView?.isUserInteractionEnabled = true
     }
@@ -270,12 +284,10 @@ final class PageTurner: NSObject, UIPageViewControllerDataSource, UIPageViewCont
 
     func pageViewController(_ book: UIPageViewController, willTransitionTo _: [UIViewController]) {
         busy = true
-        inHand = true
         book.view.isHidden = false
     }
 
     func pageViewController(_ book: UIPageViewController, didFinishAnimating _: Bool, previousViewControllers _: [UIViewController], transitionCompleted completed: Bool) {
-        inHand = false
         guard completed, let page = (book.viewControllers?.first as? PageSide)?.page else {
             rest()
             return
