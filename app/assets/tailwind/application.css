@@ -120,7 +120,12 @@
     --ink: #f5f5f5;
     --line: #2a2a2a;
     --glass: rgba(22, 22, 22, 0.74);
+    --logo-highlight: #ffde4a;
   }
+  /* Black page, so the yellow comes back: the logo's stroke at full
+     strength, dark ink on it, and the headline's last words in yellow. */
+  [data-public][data-auto-dark="true"] .logo-word { color: #111111; }
+  [data-public][data-auto-dark="true"] .hero-mark { color: #ffde4a; }
 }
 
 @theme inline {
