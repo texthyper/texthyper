@@ -42,7 +42,7 @@ class Import::Detector
       when names.any? { |name| name.match?(/metadata.*\.json\z/i) } then "omnivore"
       when names.any? { |name| name.match?(/articles\.json\z/i) } then "texthyper"
       when names.any? { |name| name.match?(%r{(\A|/)bookmarks\.csv\z}i) } && names.any? { |name| name.match?(%r{(\A|/)(highlights\.csv|permanent_archive/)}i) } then "instapaper"
-      when names.any? { |name| name.match?(/\.md\z/i) } then "matter"
+      when names.any? { |name| name.match?(Import::Matter::HISTORY) || name.match?(/\.md\z/i) } then "matter"
       when csv_text then from_zipped_csv(csv_text)
       when names.any? { |name| name.match?(/\.html?\z/i) } then "bookmarks"
       else raise Import::Error, "The zip has no files Texthyper can import."

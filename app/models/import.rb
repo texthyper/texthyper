@@ -9,7 +9,7 @@ class Import < ApplicationRecord
     "pocket" => "Pocket (CSV or the zip Pocket sent, or the old HTML export)",
     "instapaper" => "Instapaper (CSV or the GDPR export zip)",
     "readwise" => "Readwise Reader (documents CSV) or Readwise highlights CSV",
-    "matter" => "Matter (Obsidian export folder as a zip, or one .md file)",
+    "matter" => "Matter (the export zip, or the Obsidian folder of .md files)",
     "omnivore" => "Omnivore (the export zip)",
     "goodlinks" => "GoodLinks (JSON)",
     "wallabag" => "wallabag (JSON)",

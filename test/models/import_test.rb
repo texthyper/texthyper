@@ -357,6 +357,33 @@ class ImportTest < ActiveSupport::TestCase
     assert_equal [ [ "First quote", "A note about it" ], [ "Second quote", nil ] ], entries[0].highlights.map { |h| [ h.text, h.note ] }
   end
 
+  test "matter data export" do
+    history = <<~CSV
+      Title,Author,Publisher,URL,Tags,Word Count,In Queue,Favorited,Read,Highlight Count,Last Interaction Date,File Id
+      I gave ChatGPT&rsquo;s mode a try,Graham Barlow,Tech Radar,https://example.com/chatgpt,ai;sent to kindle,1063,True,True,False,1,2026-07-25 00:06:58,content_1.html
+      Read one,,,https://example.com/read,,10,False,False,True,0,2026-07-24 00:00:00,content_2.html
+    CSV
+    highlights = "Text,Highlighted Date,Note,Title,Author,Publisher\nA passage,2026-01-07 11:02:24,my note,I gave ChatGPT&rsquo;s mode a try,,\n"
+    page = "<html><body><div class=\"container\"><h1>Title</h1><h4>Graham Barlow</h4><p>The text with <a href=\"https://example.com/link\">a link</a>.</p></div></body></html>"
+    zip = zip_with(
+      "matter_data_x/_matter_history.csv" => history, "matter_data_x/_matter_highlights.csv" => highlights,
+      "matter_data_x/_matter_subscriptions.csv" => "Type,Name,Email,URL,Subscribed Date\nNewsletter,N,n@example.com,https://example.com/newsletter,2024-04-22 17:29:12\n",
+      "matter_data_x/content_1.html" => page
+    )
+    assert_equal "matter", Import.detect_source("matter_data_x.zip", StringIO.new(zip))
+    first, second = entries_for(:matter, zip, "matter_data_x.zip")
+    assert_equal "I gave ChatGPT’s mode a try", first.title
+    assert_equal %w[ai sent\ to\ kindle], first.tags
+    assert_not first.archived
+    assert first.liked
+    assert_equal Time.zone.parse("2026-07-25 00:06:58"), first.saved_at
+    assert_equal "<p>The text with <a href=\"https://example.com/link\">a link</a>.</p>", first.content_html
+    assert_equal [ [ "A passage", "my note" ] ], first.highlights.map { |h| [ h.text, h.note ] }
+    assert second.archived
+    assert_equal 1.0, second.progress
+    assert_nil second.content_html
+  end
+
   test "matter markdown" do
     entries = entries_for(:matter, MATTER_MD, "The Matter Article.md")
     assert_equal 1, entries.size
