@@ -194,6 +194,15 @@ class ImportTest < ActiveSupport::TestCase
     assert_equal 2, entries_for(:pocket, zip, "pocket.zip").size
   end
 
+  test "zip of a csv and article pages imports the csv rows, not the links inside the pages" do
+    page = "<html><body><h1>Some Article</h1><p>Read <a href=\"https://example.com/linked\">this</a>.</p></body></html>"
+    csv = "title,url,status\nSaved one,https://example.com/saved,unread\n"
+    zip = zip_with("matter_data/articles.csv" => csv, "matter_data/html/some-article.html" => page)
+    assert_equal "csv", Import.detect_source("matter_data_x.zip", StringIO.new(zip))
+    assert_equal %w[https://example.com/saved], entries_for(:pocket, zip, "matter_data_x.zip").map(&:url)
+    assert_empty entries_for(:bookmarks, zip_with("page.html" => page), "pages.zip")
+  end
+
   test "pocket html export" do
     entries = entries_for(:pocket, POCKET_HTML, "ril_export.html")
     assert_equal 2, entries.size

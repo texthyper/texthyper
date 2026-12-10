@@ -30,17 +30,30 @@ class Import::Detector
   private
     def from_zip
       names = []
-      Zip::File.open_buffer(io.read) { |zip| zip.each { |entry| names << entry.name } }
+      csv_text = nil
+      Zip::File.open_buffer(io.read) do |zip|
+        zip.each do |entry|
+          names << entry.name
+          csv_text ||= entry.get_input_stream.read(4.kilobytes).to_s.force_encoding(Encoding::UTF_8).scrub.delete_prefix("\uFEFF") if entry.name.match?(/\.csv\z/i) && !File.basename(entry.name).start_with?(".")
+        end
+      end
       io.rewind
       case
       when names.any? { |name| name.match?(/metadata.*\.json\z/i) } then "omnivore"
       when names.any? { |name| name.match?(/articles\.json\z/i) } then "texthyper"
       when names.any? { |name| name.match?(%r{(\A|/)bookmarks\.csv\z}i) } && names.any? { |name| name.match?(%r{(\A|/)(highlights\.csv|permanent_archive/)}i) } then "instapaper"
       when names.any? { |name| name.match?(/\.md\z/i) } then "matter"
-      when names.any? { |name| name.match?(/\.csv\z/i) } then "pocket"
+      when csv_text then from_zipped_csv(csv_text)
       when names.any? { |name| name.match?(/\.html?\z/i) } then "bookmarks"
       else raise Import::Error, "The zip has no files Texthyper can import."
       end
+    end
+
+    # Pocket's zip is the usual one; other apps' zips (Matter's data export)
+    # carry a CSV whose header says what it is.
+    def from_zipped_csv(text)
+      columns = csv_header(text)
+      columns && (columns & %w[time_added status]).size < 2 && (columns & Import::Csv::URL_COLUMNS).any? ? from_csv(columns) : "pocket"
     end
 
     def from_json(text)

@@ -6,9 +6,14 @@
 class Import::Bookmarks < Import::Parser
   BUILT_IN_FOLDERS = /\A(bookmarks( bar| menu| toolbar)?|other bookmarks|mobile bookmarks|favou?rites|reading list|unread|read archive|imported|toolbar)\z/i
 
+  def self.file?(text)
+    text.match?(/<!DOCTYPE NETSCAPE-Bookmark|<DT>|time_added=/i)
+  end
+
   def entries
     entries = []
     each_file(/\.html?\z/i) do |_name, text|
+      next if zip? && !self.class.file?(text)
       document = Nokogiri::HTML5(text)
       document.css("a[href]").each do |link|
         url = link["href"].to_s.strip
