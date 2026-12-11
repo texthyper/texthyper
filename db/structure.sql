@@ -797,7 +797,10 @@ CREATE TABLE public.users (
     dismissed_setup_steps character varying[] DEFAULT '{}'::character varying[] NOT NULL,
     mcp_feedback_blocked boolean DEFAULT false NOT NULL,
     save_extractions_paced_until timestamp(6) without time zone,
-    bulk_extractions_paced_until timestamp(6) without time zone
+    bulk_extractions_paced_until timestamp(6) without time zone,
+    onboarding_note_sent_at timestamp(6) without time zone,
+    onboarding_nudge_sent_at timestamp(6) without time zone,
+    onboarding_unsubscribed_at timestamp(6) without time zone
 );
 
 
@@ -1679,6 +1682,7 @@ ALTER TABLE ONLY public.login_codes
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211130000'),
 ('20261207170000'),
 ('20261124162000'),
 ('20261124160000'),

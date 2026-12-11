@@ -122,6 +122,9 @@ Rails.application.routes.draw do
 
     resource :app_promo_dismissal, only: :create
 
+    # The footer link and one-click header of the emails after signup.
+    resource :onboarding_unsubscription, only: %i[ show create ], path: "unsubscribe"
+
     # The bookmarklet lands here with ?url=; the page is saved and the list shown.
     get "save", to: "saves#new"
 

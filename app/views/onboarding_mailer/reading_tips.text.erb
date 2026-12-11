@@ -1,0 +1,24 @@
+Hi,
+
+You've saved <%= pluralize(@count, "article") %> to Texthyper. A few things that make reading there nicer:
+
+- Aa in the reader sets the font, size, width and theme. They follow you to every device.
+- Select a passage to highlight it or add a note (h on a keyboard). All your highlights are under Notes.
+- Press ? anywhere for the keyboard shortcuts, and ⌘K to search or jump anywhere.
+<% unless @user.native_app? -%>
+- The iPhone app keeps your articles for reading offline: <%= iphone_app_url %>
+<% end -%>
+- Connect Claude or ChatGPT to ask about what you've saved: <%= mcp_docs_url(subdomain: false) %>
+<% if @latest -%>
+
+Your latest save is a good place to start:
+<%= @latest.display_title %>
+<%= article_url(@latest, subdomain: "app") %>
+<% end -%>
+
+Anything that bugs you while reading, reply and tell me.
+
+Marc
+
+--
+Rather not get these? <%= @unsubscribe_url %>

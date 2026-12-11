@@ -1,0 +1,10 @@
+<% content_for :title, "Unsubscribe" %>
+
+<% if @user.onboarding_unsubscribed_at %>
+  <h1 class="display-title text-[3.5rem] sm:text-[4.25rem]">You're unsubscribed</h1>
+  <p class="mt-5 text-[17px] font-medium leading-normal text-ink-soft text-pretty">No more tips or check-ins. Login codes still come when you ask for one.</p>
+<% else %>
+  <h1 class="display-title text-[3.5rem] sm:text-[4.25rem]">Unsubscribe?</h1>
+  <p class="mt-5 mb-7 text-[17px] font-medium leading-normal text-ink-soft text-pretty">Stop the tips and check-ins sent to <span class="text-ink"><%= @user.email_address %></span>. Login codes still come when you ask for one.</p>
+  <%= button_to "Unsubscribe", onboarding_unsubscription_path(token: params[:token]), class: "button-signup button-large w-full" %>
+<% end %>

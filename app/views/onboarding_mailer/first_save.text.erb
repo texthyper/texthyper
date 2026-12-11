@@ -1,0 +1,19 @@
+Hi,
+
+Your Texthyper library is still empty, so here are the quickest ways to fill it:
+
+- In your browser, the extension saves the page you're on in one click:
+  <%= landing_url(subdomain: false, anchor: "everywhere") %>
+- On iPhone or iPad, install the app and share any page to Texthyper:
+  <%= iphone_app_url %>
+- Coming from Pocket, Instapaper or another app? Upload your export and your whole library comes over:
+  <%= settings_library_url(subdomain: "app", anchor: "import") %>
+
+Or paste a link with the + button: <%= root_url(subdomain: "app") %>
+
+If something got in the way, reply and tell me. I'd like to fix it.
+
+Marc
+
+--
+Rather not get these? <%= @unsubscribe_url %>

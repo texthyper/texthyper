@@ -1,0 +1,33 @@
+# The emails after signup (User::Onboarding), written as plain text from
+# Marc, with replies going to his own inbox: texthyper.com receives no mail.
+class OnboardingMailer < ApplicationMailer
+  helper IphoneAppHelper
+
+  default from: "Marc Köhlbrugge <marc@texthyper.com>", reply_to: "hey@marckohlbrugge.com"
+
+  before_action { @user = params[:user] }
+  before_action :set_unsubscribe
+
+  def note
+    mail to: @user.email_address, subject: "Texthyper"
+  end
+
+  def first_save
+    mail to: @user.email_address, subject: "Saving your first article"
+  end
+
+  def reading_tips
+    @count = @user.articles.count
+    @latest = @user.articles.order(created_at: :desc).first
+    mail to: @user.email_address, subject: "A few things for reading in Texthyper"
+  end
+
+  private
+    # A link in the footer, and the one-click header mail apps show as
+    # their own Unsubscribe button.
+    def set_unsubscribe
+      @unsubscribe_url = onboarding_unsubscription_url(token: @user.generate_token_for(:onboarding_unsubscribe), subdomain: "app")
+      headers["List-Unsubscribe"] = "<#{@unsubscribe_url}>"
+      headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+    end
+end
