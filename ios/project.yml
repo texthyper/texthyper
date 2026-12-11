@@ -34,6 +34,10 @@ settings:
 packages:
   TexthyperKit:
     path: TexthyperKit
+  # Crash, hang and error reporting (SentrySDK.start in TexthyperApp). Off in DEBUG.
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    from: "9.36.0"
 targets:
   Texthyper:
     type: application
@@ -48,6 +52,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: TexthyperKit
+      - package: Sentry
       - target: TexthyperShare
         embed: true
       - target: TexthyperSafari

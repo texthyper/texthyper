@@ -31,5 +31,5 @@
   <% end %>
   <button type="button" class="menu-item" data-action="article-actions#report" data-article-actions-url-param="<%= article_reports_path(article) %>"><%= icon "flag" %> Report a problem</button>
   <div class="menu-divider"></div>
-  <%= button_to article_path(article), method: :delete, class: "menu-item justify-between text-red-600", form_class: "contents", data: { key: "d", turbo_confirm: "Delete #{article.display_title.truncate(60)}?" } do %><span class="flex items-center gap-2.5"><%= icon "trash" %> Delete</span><kbd class="kbd">d</kbd><% end %>
+  <%= button_to article_path(article), method: :delete, params: { return_to: local_assigns[:return_to] }.compact, class: "menu-item justify-between text-red-600", form_class: "contents", data: { key: "d", turbo_confirm: "Delete #{article.display_title.truncate(60)}?" } do %><span class="flex items-center gap-2.5"><%= icon "trash" %> Delete</span><kbd class="kbd">d</kbd><% end %>
 </div>

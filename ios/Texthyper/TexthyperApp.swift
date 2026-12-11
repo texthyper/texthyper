@@ -1,7 +1,12 @@
 import AppIntents
+import Sentry
 import SwiftData
 import SwiftUI
 import TexthyperKit
+
+/// Client key for the killbridge/texthyper-ios Sentry project. A DSN is
+/// publishable (safe to ship in the binary).
+private let sentryDSN = "https://b83a9df5a25956ff9a31963a5ecec017@o4506794798546944.ingest.us.sentry.io/4512585235169280"
 
 @main
 struct TexthyperApp: App {
@@ -10,6 +15,22 @@ struct TexthyperApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // First thing, so crashes in the rest of init() are caught too.
+        SentrySDK.start { options in
+            options.dsn = sentryDSN
+            options.sendDefaultPii = false
+            #if DEBUG
+                options.environment = "debug"
+                options.enabled = false
+            #else
+                options.environment = "production"
+            #endif
+            // Crash and hang diagnostics from MetricKit, symbolicated by Sentry.
+            options.enableMetricKit = true
+            // Errors only; no performance tracing.
+            options.tracesSampleRate = 0
+        }
+
         let model = AppModel()
         _model = State(initialValue: model)
         // Siri, Spotlight and Shortcuts run their intents against the same model.

@@ -55,9 +55,14 @@ class ArticlesController < ApplicationController
 
   def destroy
     @article.destroy
-    respond_to do |format|
-      format.html { redirect_to root_path, notice: "Deleted.", status: :see_other }
-      format.turbo_stream { render turbo_stream: turbo_stream.remove(@article) }
+
+    if return_to = url_from(params[:return_to])
+      redirect_to return_to, notice: "Deleted.", status: :see_other
+    else
+      respond_to do |format|
+        format.html { redirect_to root_path, notice: "Deleted.", status: :see_other }
+        format.turbo_stream { render turbo_stream: turbo_stream.remove(@article) }
+      end
     end
   end
 

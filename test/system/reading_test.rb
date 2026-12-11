@@ -23,6 +23,15 @@ class ReadingTest < ApplicationSystemTestCase
     assert first_row.reload.archived?
   end
 
+  test "deleting the article being read returns to the list" do
+    click_on @article.title
+    assert_current_path article_path(@article)
+    accept_confirm { find("body").send_keys("d") }
+    assert_current_path root_path
+    assert_text "Deleted."
+    assert_nil Article.find_by(id: @article.id)
+  end
+
   test "adding a link with the command palette" do
     click_on "Search"
     assert_selector "#command_palette[open]"

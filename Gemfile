@@ -30,6 +30,11 @@ gem "mcp"
 # The OAuth authorization server MCP clients (ChatGPT, Claude) sign in with.
 gem "doorkeeper"
 
+# Error reporting (config/initializers/sentry.rb). 7.3+: 7.0 turned on
+# structured logging, which Sentry bills for.
+gem "sentry-ruby", ">= 7.3"
+gem "sentry-rails", ">= 7.3"
+
 # Background jobs, cache and Action Cable in Postgres
 gem "solid_cache"
 gem "solid_queue"

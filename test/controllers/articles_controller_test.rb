@@ -180,6 +180,12 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_nil Article.find_by(id: @article.id)
   end
 
+  test "deleting from the reader returns to the list it was opened from" do
+    delete article_path(@article), params: { return_to: liked_path }, as: :turbo_stream
+    assert_redirected_to liked_path
+    assert_nil Article.find_by(id: @article.id)
+  end
+
   test "like, archive, move, tag and progress" do
     post article_like_path(@article), as: :turbo_stream
     assert_response :success
