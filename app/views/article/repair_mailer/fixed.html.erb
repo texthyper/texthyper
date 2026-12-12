@@ -1,0 +1,12 @@
+<h1 style="margin: 0 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em;"><%= @articles.one? ? "We fixed an article you saved" : "We fixed #{@articles.size} articles you saved" %></h1>
+<p style="margin: 0 0 12px;"><%= @articles.one? ? "It" : "They" %> didn't come out right when you saved <%= @articles.one? ? "it" : "them" %>. We fixed how Texthyper saves pages like <%= @articles.one? ? "it" : "these" %> and saved your <%= @articles.one? ? "copy" : "copies" %> again.</p>
+<ul style="margin: 0 0 24px; padding-left: 20px;">
+  <% @shown.each do |article| %>
+    <li style="margin: 0 0 6px;"><%= link_to article.display_title, @urls[article], style: "font-weight: 600; color: #1a1a1a;" %></li>
+  <% end %>
+</ul>
+<% if @articles.size > @shown.size %>
+  <p style="margin: 0 0 24px;">And <%= @articles.size - @shown.size %> more.</p>
+<% end %>
+<p style="margin: 0 0 12px;">If something still looks off, just reply to this email.</p>
+<p style="margin: 0;">Marc</p>

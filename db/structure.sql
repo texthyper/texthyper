@@ -161,6 +161,44 @@ CREATE TABLE public.ar_internal_metadata (
 
 
 --
+-- Name: article_repairs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.article_repairs (
+    id bigint NOT NULL,
+    article_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    fix character varying NOT NULL,
+    prior_status character varying NOT NULL,
+    prior_content_digest character varying,
+    settled_at timestamp(6) without time zone,
+    improved boolean DEFAULT false NOT NULL,
+    notified_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: article_repairs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.article_repairs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: article_repairs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.article_repairs_id_seq OWNED BY public.article_repairs.id;
+
+
+--
 -- Name: article_reports; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -852,6 +890,13 @@ ALTER TABLE ONLY public.api_tokens ALTER COLUMN id SET DEFAULT nextval('public.a
 
 
 --
+-- Name: article_repairs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article_repairs ALTER COLUMN id SET DEFAULT nextval('public.article_repairs_id_seq'::regclass);
+
+
+--
 -- Name: article_reports id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1008,6 +1053,14 @@ ALTER TABLE ONLY public.api_tokens
 
 ALTER TABLE ONLY public.ar_internal_metadata
     ADD CONSTRAINT ar_internal_metadata_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: article_repairs article_repairs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article_repairs
+    ADD CONSTRAINT article_repairs_pkey PRIMARY KEY (id);
 
 
 --
@@ -1194,6 +1247,34 @@ CREATE UNIQUE INDEX index_api_tokens_on_token_digest ON public.api_tokens USING 
 --
 
 CREATE INDEX index_api_tokens_on_user_id ON public.api_tokens USING btree (user_id);
+
+
+--
+-- Name: index_article_repairs_on_article_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_article_repairs_on_article_id ON public.article_repairs USING btree (article_id);
+
+
+--
+-- Name: index_article_repairs_on_fix_and_article_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_article_repairs_on_fix_and_article_id ON public.article_repairs USING btree (fix, article_id);
+
+
+--
+-- Name: index_article_repairs_on_fix_and_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_article_repairs_on_fix_and_user_id ON public.article_repairs USING btree (fix, user_id);
+
+
+--
+-- Name: index_article_repairs_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_article_repairs_on_user_id ON public.article_repairs USING btree (user_id);
 
 
 --
@@ -1604,6 +1685,14 @@ ALTER TABLE ONLY public.mcp_feedbacks
 
 
 --
+-- Name: article_repairs fk_rails_b07b177dde; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article_repairs
+    ADD CONSTRAINT fk_rails_b07b177dde FOREIGN KEY (article_id) REFERENCES public.articles(id) ON DELETE CASCADE;
+
+
+--
 -- Name: imports fk_rails_b1e2154c26; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1641,6 +1730,14 @@ ALTER TABLE ONLY public.articles
 
 ALTER TABLE ONLY public.highlights
     ADD CONSTRAINT fk_rails_d662418e45 FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: article_repairs fk_rails_e2f905768c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article_repairs
+    ADD CONSTRAINT fk_rails_e2f905768c FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -1682,6 +1779,7 @@ ALTER TABLE ONLY public.login_codes
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212190000'),
 ('20261211130000'),
 ('20261207170000'),
 ('20261124162000'),

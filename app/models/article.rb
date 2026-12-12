@@ -24,6 +24,7 @@ class Article < ApplicationRecord
   has_many :taggings, dependent: :destroy
   has_many :tags, -> { order(Arel.sql("lower(tags.name)")) }, through: :taggings
   has_many :reports, dependent: :delete_all
+  has_many :repairs, dependent: :delete_all
 
   normalizes :url, with: ->(url) { Article.normalize_url(url) }
 

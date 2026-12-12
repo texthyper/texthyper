@@ -1,0 +1,14 @@
+<%= @articles.one? ? "We fixed an article you saved" : "We fixed #{@articles.size} articles you saved" %>
+
+<%= @articles.one? ? "It" : "They" %> didn't come out right when you saved <%= @articles.one? ? "it" : "them" %>. We fixed how Texthyper saves pages like <%= @articles.one? ? "it" : "these" %> and saved your <%= @articles.one? ? "copy" : "copies" %> again.
+
+<% @shown.each do |article| -%>
+- <%= article.display_title %>: <%= @urls[article] %>
+<% end -%>
+<% if @articles.size > @shown.size -%>
+And <%= @articles.size - @shown.size %> more.
+<% end -%>
+
+If something still looks off, just reply to this email.
+
+Marc
