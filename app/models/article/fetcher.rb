@@ -26,7 +26,7 @@ module Article::Fetcher
 
   module_function
 
-  def fetch_page(url, user_agent: USER_AGENT)
+  def fetch_page(url, user_agent: USER_AGENT, redirects_left: MAX_REDIRECTS)
     tempfile, content_type = download(url, max_size: PAGE_MAX_BYTES, user_agent: user_agent)
     unless content_type.blank? || content_type.match?(%r{text/html|application/xhtml})
       raise Error, "Not a web page (#{content_type.split(";").first})"
@@ -34,9 +34,29 @@ module Article::Fetcher
     body = tempfile.read
     charset = content_type[/charset=([\w-]+)/i, 1] || body[/<meta[^>]+charset=["']?([\w-]+)/i, 1] || "UTF-8"
     body = body.force_encoding(charset).encode(Encoding::UTF_8, invalid: :replace, undef: :replace) rescue body.force_encoding(Encoding::UTF_8).scrub
+
+    if (target = refresh_target(body))
+      raise Error, "Too many redirects" if redirects_left.zero?
+      return fetch_page(URI.join(url, target).to_s, user_agent: user_agent, redirects_left: redirects_left - 1)
+    end
+
     Result.new(body: body, content_type: content_type, charset: charset)
   ensure
     tempfile&.close!
+  end
+
+  # A page that is only an immediate <meta http-equiv="refresh">, as Substack
+  # serves for open.substack.com links: the article is at the URL it names.
+  # A real page that also refreshes is kept: the stub has no text of its own.
+  def refresh_target(body)
+    return if body.bytesize > 20.kilobytes
+
+    document = Nokogiri::HTML(body)
+    content = document.at_xpath("//meta[translate(@http-equiv, 'REFSH', 'refsh')='refresh']/@content").to_s
+    delay, target = content.split(";", 2)
+    target = target.to_s.strip.sub(/\Aurl\s*=\s*/i, "").delete("'\"")
+    document.search("script, style, noscript, title").each(&:remove)
+    target if delay.to_i.zero? && target.present? && document.text.squish.empty?
   end
 
   def fetch_image(url, user_agent: USER_AGENT)

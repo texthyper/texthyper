@@ -39,6 +39,23 @@ class Article::FetcherTest < ActiveSupport::TestCase
     assert_equal "Too many redirects", error.message
   end
 
+  test "follows a page that only refreshes to another, as open.substack.com links are" do
+    stub_request(:get, "https://open.substack.com/pub/notboring/p/dose").to_return(status: 200, headers: { "Content-Type" => "text/html" }, body: <<~HTML)
+      <head><noscript><META http-equiv="refresh" content="0;URL=https://www.notboring.co/p/dose?r=1&#38;triedRedirect=true"></noscript><title>https://www.notboring.co/p/dose</title></head><script>location.replace("https://www.notboring.co/p/dose?r=1&triedRedirect=true")</script>
+    HTML
+    stub_page "https://www.notboring.co/p/dose?r=1&triedRedirect=true"
+
+    assert_includes Article::Fetcher.fetch_page("https://open.substack.com/pub/notboring/p/dose").body, "Copyright"
+  end
+
+  test "keeps a page with text of its own that also refreshes" do
+    stub_request(:get, "https://example.com/live").to_return(status: 200, headers: { "Content-Type" => "text/html" }, body: <<~HTML)
+      <html><head><meta http-equiv="refresh" content="0;url=/elsewhere"></head><body><p>Live scores</p></body></html>
+    HTML
+
+    assert_includes Article::Fetcher.fetch_page("https://example.com/live").body, "Live scores"
+  end
+
   test "connects to the address it checked" do
     stub_page "https://example.com/post"
     http = nil
