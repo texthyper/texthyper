@@ -1,4 +1,4 @@
-<% content_for :title, "API reference" %>
+<% content_for :title, "API reference: save, read and highlight" %>
 <% content_for :description, "The Texthyper JSON API: save articles, read them, highlight, organize, search and sync, with tokens you control." %>
 <% content_for :head do %>
   <meta name="turbo-visit-control" content="reload">
@@ -7,6 +7,7 @@
 <%# Scalar draws docs/openapi.yml. Its colors follow the page's, so it
     turns dark when the page does. %>
 <main class="api-reference min-h-screen">
+  <h1 class="sr-only">Texthyper API reference</h1>
   <div id="reference" data-spec="<%= api_v1_openapi_spec_path %>"></div>
 </main>
 

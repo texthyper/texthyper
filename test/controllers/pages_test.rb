@@ -23,6 +23,17 @@ class PagesTest < ActionDispatch::IntegrationTest
     get "/rails/active_storage/blobs/proxy/sid/star.png"
     assert_redirected_to "http://app.localhost/rails/active_storage/blobs/proxy/sid/star.png"
 
+    get "/import"
+    assert_redirected_to "http://app.localhost/import"
+
+    # An address neither site has is a 404 here, not a redirect to one there.
+    get "/no-such-page"
+    assert_response :not_found
+    assert_select "h1", text: "This page doesn't exist."
+    assert_select "meta[name=robots][content=noindex]"
+    post "/no-such-page.php"
+    assert_response :not_found
+
     # On the app host the crossing does not apply, so Active Storage's proxy
     # (favicons, thumbnails) is reached rather than redirected to app.app.
     host! "app.localhost"
@@ -80,7 +91,7 @@ class PagesTest < ActionDispatch::IntegrationTest
 
     get "/mcp"
     assert_response :success
-    assert_select "title", text: "Connect ChatGPT, Claude, Cursor and other AI assistants · Texthyper"
+    assert_select "title", text: "Connect Claude, ChatGPT and other AI assistants · Texthyper"
     assert_select "#endpoint", text: "http://app.localhost/mcp"
     assert_select "#chatgpt", text: /Add custom MCP server/
     assert_select "#chatgpt a[href='https://chatgpt.com/plugins/plugin_asdk_app_6af9dcaa4a188191a0312135b9ae3a9e']"
@@ -395,6 +406,31 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_nil User.find_by(id: @user.id)
   end
 
+  test "the homepage describes the app and its company as structured data, and shares an X image" do
+    host! "localhost"
+    get "/"
+    graph = JSON.parse(css_select("script[type='application/ld+json']").first.text)["@graph"]
+    organization, application = graph
+    assert_equal "Killbridge Ventures Pte. Ltd.", organization["legalName"]
+    assert_includes organization["sameAs"], Rails.configuration.texthyper.source_url
+    assert_equal "SoftwareApplication", application["@type"]
+    assert_equal "0", application.dig("offers", "price")
+    assert_equal organization["@id"], application.dig("publisher", "@id")
+    assert_select "meta[name='twitter:image'][content='http://localhost/og-image-yellow.png']"
+  end
+
+  test "llms.txt sums up the site for AI assistants, with links to the docs" do
+    host! "localhost"
+    get "/llms.txt"
+    assert_response :success
+    assert_equal "text/plain", response.media_type
+    assert_match(/\A# Texthyper\n\n> /, response.body)
+    assert_includes response.body, "(http://localhost/mcp)"
+    assert_includes response.body, "(http://localhost/docs/api)"
+    assert_includes response.body, "(http://localhost/alternatives/pocket)"
+    assert_includes response.body, "http://app.localhost/mcp"
+  end
+
   private
     def with_stores(**links)
       original = Rails.configuration.texthyper
@@ -408,9 +444,10 @@ class PagesTest < ActionDispatch::IntegrationTest
     get api_docs_path
     assert_response :success
     assert_equal "/docs/api", api_docs_path
-    assert_select "title", text: "API reference · Texthyper"
+    assert_select "title", text: "API reference: save, read and highlight · Texthyper"
     assert_select "#reference[data-spec='/api/v1/openapi.yml']"
     assert_select "script[src*='@scalar/api-reference@']"
+    assert_select "h1", count: 1, text: "Texthyper API reference"
   end
 
   test "the extension's link to Texthyper New Tab goes to its listing, or to help until there is one" do

@@ -135,10 +135,20 @@ Rails.application.routes.draw do
   # The apex: the marketing page, the privacy policy and terms (the store
   # listings link to them), the MCP setup page, help and the API docs, and
   # a way across for any other app address (an old bookmark, a login link
-  # with its host dropped). Only on the apex: the engines' routes (Active
+  # with its host dropped). An address the app doesn't serve either gets
+  # the apex's own 404. Only on the apex: the engines' routes (Active
   # Storage's proxy, which serves favicons and thumbnails) come after this
   # file, and on the app host they must get their turn rather than be sent
   # to app.app.
+  app_address = ->(request) do
+    next false if request.subdomain == "app"
+    app_request = ActionDispatch::Request.new(Rack::MockRequest.env_for("#{request.protocol}app.#{request.host_with_port}#{request.path}", method: request.request_method))
+    Rails.application.routes.router.recognize(app_request) do |route, _params|
+      return true if !route.app.respond_to?(:matches?) || route.app.matches?(app_request)
+    end
+    false
+  end
+
   root "pages#home", as: :landing
   constraints(->(request) { request.subdomain != "app" }) do
     get "privacy", to: "pages#privacy"
@@ -151,6 +161,8 @@ Rails.application.routes.draw do
     get "new-tab", to: redirect { Rails.configuration.texthyper.chrome_new_tab_url.presence || "/help" }, as: :new_tab_extension
     resources :alternatives, only: %i[ index show ]
     resource :sitemap, only: :show, defaults: { format: "xml" }
-    get "*path", to: redirect { |_params, request| "#{request.protocol}app.#{request.host_with_port}#{request.fullpath}" }
+    get "llms.txt", to: "pages#llms", format: false, as: :llms
+    get "*path", to: redirect { |_params, request| "#{request.protocol}app.#{request.host_with_port}#{request.fullpath}" }, constraints: app_address
+    match "*path", to: "pages#not_found", via: :all, format: false
   end
 end

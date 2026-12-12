@@ -1,0 +1,29 @@
+<% config = Rails.configuration.texthyper -%>
+# Texthyper
+
+> Texthyper is <%= config.source_url ? "a free, open source" : "a free" %> read-it-later app. Save what you find, highlight the ideas worth keeping, and share them with your AI. It runs on the web (<%= root_url(subdomain: "app") %>), iPhone, iPad and Android, with browser extensions for Chrome, Firefox and Safari.
+
+Texthyper keeps the article, not just the link: each saved page is stored as clean text with its images, so it can be read after the original site changes or goes away. Highlights and notes sync across every app. Libraries can be imported from Pocket, Instapaper, Readwise Reader, Matter, Omnivore, GoodLinks and others, and exported whenever you like.
+
+AI assistants connect through Texthyper's MCP server at <%= mcp_url(subdomain: "app") %>. With a Texthyper login, an assistant can search the library, read saved articles as clean text, look through highlights, save a link and highlight a passage. It can't delete or archive anything.
+
+## Docs
+
+- [Connect AI assistants](<%= mcp_docs_url %>): set up ChatGPT, Claude, Gemini, Grok, Mistral, Cursor or any MCP client
+- [API reference](<%= api_docs_url %>): the JSON API, to save, read, highlight, organize, search and sync with tokens you control
+- [OpenAPI document](<%= api_v1_openapi_spec_url %>): the API as OpenAPI YAML
+- [Help](<%= help_url %>): saving from any browser, keyboard shortcuts, importing a library, deleting an account
+
+## Switching from another app
+
+<% Alternative.all.each do |alternative| -%>
+- [<%= alternative.title %>](<%= alternative_url(alternative) %>): <%= alternative.description %>
+<% end -%>
+
+## Optional
+
+- [Privacy Policy](<%= privacy_url %>)
+- [Terms of Service](<%= terms_url %>)
+<% if config.source_url -%>
+- [Source code](<%= config.source_url %>): MIT license
+<% end -%>

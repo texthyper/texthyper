@@ -2,6 +2,7 @@
 <% content_for :title, alternative.title %>
 <% content_for :description, alternative.description %>
 <% content_for :og_image, "og-image-switch.png" %>
+<% content_for :head, json_ld(alternative.faq) %>
 <% content_for :og_image_alt, "Texthyper: Bring your library. Below it, the apps you can import from: Pocket, Instapaper, Readwise Reader, Matter, Omnivore and GoodLinks." %>
 
 <main class="mx-auto max-w-3xl px-6 pt-16 pb-24 sm:pt-24">
@@ -21,17 +22,17 @@
   <% end %>
 
   <section class="mt-20">
-    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">What carries over from <%= alternative.name %></h2>
+    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance"><%= alternative.carries_over_question %></h2>
     <ul class="mt-6 space-y-3 text-[17px] font-medium text-ink">
       <% alternative.what_carries_over.each do |item| %>
         <li class="flex gap-3"><%= icon "check", class: "size-5 mt-[3px] shrink-0 text-accent", "stroke-width": 2.75 %> <span class="text-pretty"><%= item %></span></li>
       <% end %>
     </ul>
-    <p class="mt-5 text-[16px] leading-relaxed text-ink-soft text-pretty">Pages you already saved in Texthyper are skipped, and their highlights merged in, so importing twice is safe.</p>
+    <p class="mt-5 text-[16px] leading-relaxed text-ink-soft text-pretty"><%= Alternative::REIMPORT %></p>
   </section>
 
   <section id="move" class="mt-20 scroll-mt-24">
-    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">How to move your library</h2>
+    <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance"><%= alternative.move_question %></h2>
     <div class="mt-6 panel p-6 sm:p-8">
       <ol class="space-y-3 text-[17px] text-ink list-decimal pl-5">
         <% alternative.export_steps.each do |step| %>
@@ -71,7 +72,7 @@
 
   <% if alternative.better_at.any? %>
     <section class="mt-20">
-      <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance">Where <%= alternative.name %> is better</h2>
+      <h2 class="text-[1.875rem] font-semibold tracking-[-0.035em] leading-[1.1] text-balance"><%= alternative.better_question %></h2>
       <ul class="mt-6 space-y-4 text-[17px] leading-relaxed text-ink list-disc pl-5 marker:text-muted">
         <% alternative.better_at.each do |item| %>
           <li class="text-pretty"><%= item %></li>

@@ -1,0 +1,11 @@
+<% content_for :title, "Page not found" %>
+<% content_for :head, tag.meta(name: "robots", content: "noindex") %>
+
+<main class="mx-auto max-w-2xl px-6 pt-24 pb-32 text-center sm:pt-32">
+  <h1 class="section-title text-balance">This page doesn't exist.</h1>
+  <p class="mt-7 section-text text-pretty">The address may have a typo, or the page has moved.</p>
+  <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
+    <%= link_to "Go to the homepage", landing_path, class: "button-primary button-large" %>
+    <%= link_to "Help", help_path, class: "button-outline button-large" %>
+  </div>
+</main>

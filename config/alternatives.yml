@@ -58,7 +58,7 @@ readwise-reader:
 
 instapaper:
   name: Instapaper
-  title: A free Instapaper alternative with unlimited notes
+  title: Free Instapaper alternative, unlimited notes
   description: Move from Instapaper to Texthyper, a free and open source read-it-later app with unlimited highlights and notes, full-text search and a permanent archive.
   headline: Switch from Instapaper, keep everything
   intro: Instapaper's free plan gives you 5 notes a month and keeps the permanent copy of your articles only while you pay for Premium. In Texthyper, notes, search and the archive are free, and the code is open source.
@@ -108,7 +108,7 @@ omnivore:
 
 matter:
   name: Matter
-  title: A free Matter alternative with unlimited highlights
+  title: Free Matter alternative, unlimited highlights
   description: Matter put unlimited highlights behind Premium. Texthyper is a free, open source read-it-later app; bring your Matter articles and highlights over.
   headline: Unlimited highlights, without a Premium plan
   intro: Matter keeps unlimited highlighting for its paid plans. In Texthyper, highlights and notes have no limit and cost nothing, and the apps are open source.
@@ -133,7 +133,7 @@ matter:
 
 goodlinks:
   name: GoodLinks
-  title: A GoodLinks alternative that works on Android and the web
+  title: A GoodLinks alternative for Android and the web
   description: GoodLinks is Apple-only with a yearly upgrade fee. Texthyper is free and open source, on the web, iPhone, iPad and Android; import your GoodLinks JSON.
   headline: Read on any device, not just Apple's
   intro: GoodLinks is a lovely app for Apple devices with a one-time price, plus a yearly fee for new features. Texthyper is free, open source and also runs on Android and in any browser, so you can read on a work PC too.

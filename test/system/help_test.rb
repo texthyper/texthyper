@@ -11,7 +11,7 @@ class HelpTest < ApplicationSystemTestCase
 
     within("#api") { click_on "API reference" }
     assert_current_path "/docs/api"
-    assert_title "API reference · Texthyper"
+    assert_title "API reference: save, read and highlight · Texthyper"
     assert_selector "#reference"
   end
 end

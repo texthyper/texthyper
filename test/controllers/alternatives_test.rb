@@ -12,9 +12,21 @@ class AlternativesTest < ActionDispatch::IntegrationTest
       assert_select "meta[name=description][content=?]", alternative.description
       assert_select "meta[property='og:image'][content$='/og-image-switch.png']"
       assert_select "h1", text: alternative.headline
-      assert_select "h2", text: "What carries over from #{alternative.name}"
+      assert_select "h2", text: "What carries over from #{alternative.name}?"
       assert_select "nav[aria-label='Other apps'] a", count: Alternative.all.size - 1
     end
+  end
+
+  test "each page's questions are marked up as a FAQPage, worded as on the page" do
+    get alternative_path("pocket")
+    faq = JSON.parse(css_select("script[type='application/ld+json']").first.text)
+    assert_equal "FAQPage", faq["@type"]
+    questions = faq["mainEntity"].map { it["name"] }
+    assert_equal [ "What carries over from Pocket?", "How do I move my library from Pocket?", "Where is Pocket better than Texthyper?" ], questions
+    questions.each { |question| assert_select "h2", text: question }
+    assert_match "upload the file as is", faq["mainEntity"].second["acceptedAnswer"]["text"]
+    assert_no_match(/<code>|&amp;/, faq["mainEntity"].second["acceptedAnswer"]["text"])
+    assert_match "Pocket's settings", faq["mainEntity"].second["acceptedAnswer"]["text"]
   end
 
   test "a page for an app still running compares prices with a checked-on date" do
@@ -22,7 +34,7 @@ class AlternativesTest < ActionDispatch::IntegrationTest
     assert_select "th", text: "Instapaper"
     assert_select "td", text: /\$59.99 a year/
     assert_select "p", text: /checked on December 4, 2026/
-    assert_select "h2", text: "Where Instapaper is better"
+    assert_select "h2", text: "Where is Instapaper better than Texthyper?"
     assert_select "li", text: /first 1,000 accounts keep everything/
 
     Rails.configuration.texthyper.stub(:founding_limit, User.founding.count) do
