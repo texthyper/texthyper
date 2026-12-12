@@ -9,4 +9,12 @@ class ApplicationJobTest < ActiveJob::TestCase
     extraction = enqueued_jobs.find { |job| job["job_class"] == "ArticleExtractionJob" }
     assert_operator mail["priority"].to_i, :<, extraction["priority"]
   end
+
+  test "a save's extraction goes ahead of an import's" do
+    articles(:pending).extract_later(pace: :bulk)
+    articles(:failed).retry_extraction
+
+    import, save = enqueued_jobs.select { |job| job["job_class"] == "ArticleExtractionJob" }
+    assert_operator save["priority"], :<, import["priority"]
+  end
 end

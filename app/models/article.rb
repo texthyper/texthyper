@@ -108,10 +108,12 @@ class Article < ApplicationRecord
   end
 
   # pace is the account's turn it takes (User::ExtractionPacing); wait is
-  # the least it waits.
+  # the least it waits. A save runs ahead of imports and bulk retries
+  # (ApplicationJob's priority): the queue runs the oldest due job first, so
+  # at the same priority one account's import holds up everyone's saves.
   def extract_later(pace: :save, wait: 0.seconds)
     wait = [ user.reserve_extraction(pace), wait ].max
-    ArticleExtractionJob.set(wait: (wait if wait.positive?)).perform_later(self)
+    ArticleExtractionJob.set(wait: (wait if wait.positive?), priority: (5 if pace == :save)).perform_later(self)
   end
 
   def retry_extraction(pace: :save, wait: 0.seconds)
