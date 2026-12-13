@@ -716,12 +716,17 @@ struct ReaderWebView: UIViewRepresentable {
 
         // MARK: Selecting across pages
 
-        /// A selection handle held at the end of the right page (or the start
-        /// of the left one) for a moment turns the page, as in a Kindle: the
-        /// selection carries on onto the new pair as the finger moves. One
-        /// turn per visit to the edge.
+        /// A selection handle held still at the end of the right page (or
+        /// the start of the left one) turns the page, as in a Kindle: the
+        /// selection carries on onto the new pair as the finger moves. Moving
+        /// the handle there, to pick the last word, starts the wait again, so
+        /// only a deliberate hold turns. One turn per visit to the edge.
         private var edgeHold: Task<Void, Never>?
         private var heldEdge: Int?
+        /// Where the finger came to rest in the edge, and whether this visit
+        /// already turned the page.
+        private var holdPoint: CGPoint?
+        private var turnedThisVisit = false
         /// How far `main`'s padding keeps the text from the top and bottom of
         /// the pages, besides the bars (`ReaderPage.css`).
         private static let pagePadding: CGFloat = 34
@@ -730,14 +735,20 @@ struct ReaderWebView: UIViewRepresentable {
             // A long press that hasn't moved yet is picking its first word.
             let moved = hypot(point.x - start.x, point.y - start.y) > 10
             let edge = moved ? edge(at: point) : nil
-            guard edge != heldEdge else { return }
-            heldEdge = edge
+            if edge != heldEdge {
+                heldEdge = edge
+                turnedThisVisit = false
+            } else if let holdPoint, hypot(point.x - holdPoint.x, point.y - holdPoint.y) < 8 {
+                return
+            }
             edgeHold?.cancel()
-            guard let edge else { return }
+            holdPoint = point
+            guard let edge, !turnedThisVisit else { return }
             edgeHold = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(0.6))
+                try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled, let self, heldEdge == edge, controller.hasSelection,
                       turner?.turnWhileSelecting(edge) == true else { return }
+                turnedThisVisit = true
                 UISelectionFeedbackGenerator().selectionChanged()
             }
         }
@@ -745,6 +756,7 @@ struct ReaderWebView: UIViewRepresentable {
         func touchesEnded() {
             edgeHold?.cancel()
             heldEdge = nil
+            holdPoint = nil
         }
 
         /// 1 at the foot of the right page, -1 at the head of the left one,

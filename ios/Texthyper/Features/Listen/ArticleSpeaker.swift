@@ -58,6 +58,8 @@ final class ArticleSpeaker: NSObject {
     }
 
     static let usePersonalVoiceKey = "listen.personalVoice"
+    /// Listen in the reader's bar, while the system voices are only good enough for a beta.
+    static let enabledKey = "listen.enabled"
 
     override init() {
         super.init()

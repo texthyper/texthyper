@@ -290,6 +290,7 @@ fun ReaderScreen(
             if (highlight != null) key(request.start, request.end) {
                 HighlightSheet(
                     highlight = highlight,
+                    article = article,
                     startEditingNote = request.editNote,
                     onColor = { controller.updateHighlight(highlight.id, color = it) },
                     onNote = { controller.updateHighlight(highlight.id, comment = it) },

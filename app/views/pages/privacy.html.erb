@@ -1,4 +1,4 @@
-<%= render layout: "pages/legal", locals: { title: "Privacy Policy", updated: "November 24, 2026", description: "What Texthyper stores, why, who helps us run it, what the browser extension can and cannot see, and how to export or delete everything." } do %>
+<%= render layout: "pages/legal", locals: { title: "Privacy Policy", updated: "December 12, 2026", description: "What Texthyper stores, why, who helps us run it, what the browser extension can and cannot see, and how to export or delete everything." } do %>
   <p>Texthyper is a read-it-later service run by Killbridge&nbsp;Ventures&nbsp;Pte.&nbsp;Ltd., a company registered in Singapore ("we", "us"). This policy covers texthyper.com, app.texthyper.com, the Texthyper browser extension, the iPhone, iPad and Android apps, the API, and the connection to AI assistants such as ChatGPT and Claude. It says what we store, why, and what you can do about it.</p>
 
   <h2>The short version</h2>
@@ -54,7 +54,7 @@
   <p>It has no host permissions, so it cannot read any site you haven't asked it to save, and it never sees your browsing history. Texthyper's use of information received from the extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
 
   <h2>The iPhone, iPad and Android apps</h2>
-  <p>The apps use the same account and the same data as the website. They keep a copy of your library on your device so you can read offline. They contain no analytics or advertising code and do not track you across other apps or websites.</p>
+  <p>The apps use the same account and the same data as the website. They keep a copy of your library on your device so you can read offline. They contain no analytics or advertising code and do not track you across other apps or websites. When something goes wrong, they send an error report to Sentry (below).</p>
 
   <h2>AI assistants</h2>
   <p>You can connect an AI assistant, such as ChatGPT or Claude, to your Texthyper account. Nothing is shared with an assistant unless you connect it: you log in to Texthyper and confirm on a page that says which assistant is asking.</p>
@@ -82,6 +82,7 @@
     <li><strong>Cloudflare</strong> carries all traffic to texthyper.com and app.texthyper.com, provides Turnstile (below), and stores our encrypted backups.</li>
     <li><strong>Amazon Web Services</strong> sends our emails through Amazon SES, from its Ireland region. It handles your email address and the content of the emails we send you.</li>
     <li><strong>Linear</strong> is where we track our work. When you report a problem with an article, the report goes there, with the article's address and title but not your email address. Feedback that an AI assistant sends about its connection goes there too, without your email address.</li>
+    <li><strong>Sentry</strong> receives reports of errors in Texthyper, from its data centers in the United States, so we can fix them. A report from our servers can include your IP address, your account and the request that failed. A report from the iPhone and iPad apps, including crash and hang reports, has the device model, system version and what the app was doing, not your email address or library.</li>
     <li><strong>Google Fonts</strong> serves some of the typefaces on our pages, so Google receives your IP address and browser details when they load.</li>
   </ul>
   <p>To stop bots from creating accounts and sending login emails, the login form uses <strong>Cloudflare Turnstile</strong>, which checks signals from your browser and device. Cloudflare describes what it collects in its <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Turnstile Privacy Addendum</a>.</p>

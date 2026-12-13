@@ -7,6 +7,9 @@ struct HighlightToolbar: View {
     let quote: String
     let color: String
     let comment: String?
+    /// The passage as an image, and the text and link that go with it.
+    let shareCard: HighlightCard
+    let articleURL: String
     /// The passage on screen, in the web view's coordinates.
     let anchor: CGRect
     /// The bars the card should stay clear of.
@@ -108,9 +111,7 @@ struct HighlightToolbar: View {
                 if isLookUpWorthy {
                     action("Look Up", systemImage: "character.book.closed", perform: onLookUp)
                 }
-                ShareLink(item: quote) {
-                    actionLabel("Share", systemImage: "square.and.arrow.up")
-                }
+                shareLink
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
@@ -121,6 +122,14 @@ struct HighlightToolbar: View {
         .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("highlight-toolbar")
+    }
+
+    /// The card is drawn only once the share sheet asks for it.
+    private var shareLink: some View {
+        let image = HighlightCard.PNG(card: shareCard)
+        return ShareLink(item: image, subject: Text(shareCard.title), message: Text(shareCard.message(url: articleURL)), preview: SharePreview(shareCard.title, image: image)) {
+            actionLabel("Share", systemImage: "square.and.arrow.up")
+        }
     }
 
     private func action(_ title: String, systemImage: String, perform: @escaping () -> Void) -> some View {

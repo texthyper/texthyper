@@ -68,7 +68,11 @@ struct ReaderView: View {
     @State private var foreignLanguage: Locale.Language?
     /// The article as plain text, made once per page for the menu's Translate.
     @State private var articleText: ArticleText?
-    @AppStorage(ReaderSettings.keyPointsKey) private var keyPointsOn = true
+    @AppStorage(ReaderSettings.keyPointsKey) private var keyPointsOn = false
+    @AppStorage(ArticleSpeaker.enabledKey) private var listenOn = false
+    @State private var showingKeyPoints = false
+    /// Ask opens once the key points sheet has gone, as one sheet can't open over another.
+    @State private var askAfterKeyPoints = false
     @State private var restoredPosition = false
     @State private var shownID: PersistentIdentifier?
     @State private var shownURL: String?
@@ -190,6 +194,25 @@ struct ReaderView: View {
         }
         .sheet(item: $sheet) { sheet in
             ArticleSheetView(sheet: sheet)
+        }
+        .sheet(isPresented: $showingKeyPoints, onDismiss: {
+            if askAfterKeyPoints {
+                askAfterKeyPoints = false
+                showingAsk = true
+            }
+        }) {
+            if let article, let articleText {
+                KeyPointsView(
+                    articleID: article.id,
+                    title: article.title,
+                    text: articleText,
+                    contentVersion: article.downloadedContentVersion ?? article.contentVersion ?? ""
+                ) {
+                    askAfterKeyPoints = true
+                    showingKeyPoints = false
+                }
+                .presentationDetents([.medium, .large])
+            }
         }
         .sheet(isPresented: $showingAsk) {
             if let article {
@@ -324,8 +347,8 @@ struct ReaderView: View {
     @ViewBuilder
     private func highlightToolbar(insets: EdgeInsets) -> some View {
         if let anchor = toolbarAnchor {
-            if let highlight = focusedHighlight, highlights.contains(where: { $0 === highlight }) {
-                HighlightToolbar(quote: highlight.quoteExact, color: highlight.color, comment: highlight.comment, anchor: anchor, insets: insets) { color in
+            if let highlight = focusedHighlight, highlights.contains(where: { $0 === highlight }), let article {
+                HighlightToolbar(quote: highlight.quoteExact, color: highlight.color, comment: highlight.comment, shareCard: HighlightCard(highlight, article: article), articleURL: article.url, anchor: anchor, insets: insets) { color in
                     highlightColor = color
                     model.setColor(highlight, color)
                 } onNote: {
@@ -365,8 +388,10 @@ struct ReaderView: View {
                     Label(article.archived ? "Unarchive" : "Archive", systemImage: article.archived ? "tray.and.arrow.up" : "archivebox")
                 }
                 if sizeClass == .compact { Spacer() }
-                listenButton(for: article)
-                if sizeClass == .compact { Spacer() }
+                if listenOn || model.speaker.isReading(article.id) {
+                    listenButton(for: article)
+                    if sizeClass == .compact { Spacer() }
+                }
                 Button {
                     showingTextSettings = true
                 } label: {
@@ -426,10 +451,17 @@ struct ReaderView: View {
     private func intelligenceItems(for article: Article) -> some View {
         if pageHTML != nil {
             if ArticleAssistant.isAvailable {
+                if !keyPointsOn, let articleText, articleText.wordCount > 150 {
+                    Button {
+                        showingKeyPoints = true
+                    } label: {
+                        Label("Key Points", systemImage: "list.bullet")
+                    }
+                }
                 Button {
                     showingAsk = true
                 } label: {
-                    Label("Ask About This Article", systemImage: "sparkles")
+                    Label("Ask AI", systemImage: "sparkles")
                 }
             }
             if let foreignLanguage, let text = articleText {

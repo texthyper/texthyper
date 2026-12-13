@@ -1,6 +1,7 @@
 import AppIntents
 import CoreSpotlight
 import Foundation
+import Sentry
 import SwiftData
 import TexthyperKit
 
@@ -23,8 +24,28 @@ actor SpotlightIndexer {
     /// Goes up on sign-out, so a pass that was waiting on the index when
     /// it happened doesn't write back what it had indexed.
     private var generation = 0
+    /// One pass at a time, so two don't save over each other's state; a
+    /// sync during a pass gets one more pass after it.
+    private var running = false
+    private var again = false
+    /// Only the first failure per launch goes to Sentry: one that comes back
+    /// every sync (a locked device) would otherwise send an event each time.
+    private var reported = false
 
     func update(from container: ModelContainer) async {
+        guard !running else {
+            again = true
+            return
+        }
+        running = true
+        repeat {
+            again = false
+            await pass(from: container)
+        } while again
+        running = false
+    }
+
+    private func pass(from container: ModelContainer) async {
         guard CSSearchableIndex.isIndexingAvailable() else { return }
         let started = generation
         var state = load()
@@ -41,16 +62,20 @@ actor SpotlightIndexer {
 
         do {
             for batch in changedArticles.chunked(500) {
+                guard generation == started else { return }
                 try await index.indexAppEntities(batch.map(ArticleEntity.init))
                 for article in batch {
                     state.articles[article.id] = article.updatedAt
                 }
+                saveUnlessSignedOut(state, since: started)
             }
             for batch in changedHighlights.chunked(500) {
+                guard generation == started else { return }
                 try await index.indexAppEntities(batch.map { HighlightEntity($0, articleTitle: titles[$0.articleID] ?? "") })
                 for highlight in batch {
                     state.highlights[highlight.id] = highlight.updatedAt
                 }
+                saveUnlessSignedOut(state, since: started)
             }
             if !goneArticles.isEmpty {
                 try await index.deleteAppEntities(identifiedBy: Array(goneArticles), ofType: ArticleEntity.self)
@@ -66,7 +91,17 @@ actor SpotlightIndexer {
             }
         } catch {
             // Partly done is kept; the next sync carries on from there.
+            if !reported {
+                reported = true
+                SentrySDK.capture(error: error)
+            }
         }
+        saveUnlessSignedOut(state, since: started)
+    }
+
+    /// Saved after every batch, so a first pass over a large library that
+    /// the system suspends halfway carries on next time instead of starting over.
+    private func saveUnlessSignedOut(_ state: Indexed, since started: Int) {
         if generation == started { save(state) }
     }
 

@@ -123,17 +123,6 @@ enum TexthyperIntentError: Error, CustomLocalizedStringResourceConvertible {
 struct TexthyperShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
-            intent: ListenToNextArticleIntent(),
-            phrases: [
-                "Read my next article in \(.applicationName)",
-                "Read my next \(.applicationName) article",
-                "Play my next article in \(.applicationName)",
-                "Listen to \(.applicationName)",
-            ],
-            shortTitle: "Read Next Article",
-            systemImageName: "headphones"
-        )
-        AppShortcut(
             intent: SaveArticleIntent(),
             phrases: [
                 "Save to \(.applicationName)",
