@@ -111,7 +111,7 @@ object HighlightCard {
         canvas.drawLayout(title, PAD.toFloat(), y)
         y += title.height + 10
         canvas.drawLayout(meta, PAD.toFloat(), y)
-        val mark = "texthyper"
+        val mark = "Texthyper"
         canvas.drawText(mark, SIDE - PAD - wordmark.measureText(mark), SIDE - PAD - wordmark.descent(), wordmark)
         return bitmap
     }

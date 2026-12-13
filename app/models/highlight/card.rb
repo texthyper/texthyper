@@ -80,7 +80,7 @@ class Highlight::Card
       y += layer.height + 10
     end
 
-    wordmark = text_layer("texthyper", font: "Geist Medium #{size == "wide" ? 20 : 24}", file: FONTS[:sans], width: 300, color: colors[:muted])
+    wordmark = text_layer("Texthyper", font: "Geist Medium #{size == "wide" ? 20 : 24}", file: FONTS[:sans], width: 300, color: colors[:muted])
     image.composite2(wordmark, :over, x: width - pad - wordmark.width, y: height - pad - wordmark.height - 2)
   end
 

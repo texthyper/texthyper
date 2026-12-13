@@ -44,7 +44,7 @@ struct HighlightCard: View, Sendable {
                         .foregroundStyle(Self.muted)
                         .lineLimit(1)
                     Spacer(minLength: 16)
-                    Text("texthyper")
+                    Text("Texthyper")
                         .font(.system(size: 8, weight: .medium))
                         .foregroundStyle(Self.muted)
                 }
