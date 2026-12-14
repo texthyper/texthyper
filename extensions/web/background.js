@@ -75,7 +75,7 @@ async function savePage(tab) {
     page = null;
   }
 
-  const body = page ? { url: page.url, title: page.title, html: page.html } : { url: tab.url, title: tab.title };
+  const body = page?.url ? { url: page.url, title: page.title, html: page.html } : { url: tab.url, title: tab.title };
   try {
     const article = await request("POST", "/api/v1/articles", body);
     await show(tab, { state: "saved", article });

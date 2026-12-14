@@ -97,6 +97,22 @@ marked up differently and already extract well; they are left to the
 extractor. A page saved from a logged-in browser may be marked up
 differently too, and then also goes through the extractor as before.
 
+### Google Docs
+
+The Docs editor draws a document's text on a canvas, so its page (fetched,
+or sent by the extension) holds only the ruler, the menus and a
+screen-reader notice. `Article::GoogleDoc` reads the same document's
+`/mobilebasic` view instead, which is plain HTML with the whole text, its
+title and its images (`/export?format=html` has the text too, but no title
+and its images inline as base64). A stored editor page (it contains
+`kix-appview`) is ignored and the Doc fetched. A Doc that isn't shared
+publicly answers 401 (or with a page that isn't the plain view, which has
+a `doc-content` container), and the article fails with a note on how to save
+it. A Doc never comes from the Wayback Machine, which only keeps the editor.
+The browser extension and the iOS share extension fetch `/mobilebasic` from
+the open Doc itself, with the reader's Google login, so a private Doc saved
+from them keeps its text. Slides, Sheets and Drive files are not handled yet.
+
 ### Formulas
 
 Defuddle turns what MathJax, KaTeX and Wikipedia put on a page into `<math>`

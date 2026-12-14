@@ -6,14 +6,29 @@
   const ext = globalThis.browser ?? globalThis.chrome;
   const MAX_HTML = 5 * 1024 * 1024;
 
-  globalThis.__texthyperCollect = () => {
-    const html = document.documentElement.outerHTML;
+  globalThis.__texthyperCollect = async () => {
+    const html = (await googleDocText()) ?? document.documentElement.outerHTML;
     return {
       url: document.location.href,
       title: document.title,
       html: html.length > MAX_HTML ? null : html
     };
   };
+
+  // A Google Doc's editor draws its text on a canvas, so its page holds only
+  // the ruler and menus. The Doc's plain view has the text, and fetched from
+  // the page it opens with the reader's Google login, so a private Doc saves too.
+  async function googleDocText() {
+    const doc = location.href.match(/^https:\/\/docs\.google\.com\/document\/(?:u\/\d+\/)?d\/[\w-]{25,}/);
+    if (!doc) return null;
+    try {
+      const response = await (globalThis.content?.fetch ?? fetch)(`${doc[0]}/mobilebasic`, { credentials: "include" });
+      const html = response.ok ? await response.text() : "";
+      return html.includes('class="doc-content') ? html : null;
+    } catch {
+      return null;
+    }
+  }
 
   ext.runtime.onMessage.addListener((message) => {
     if (message.type === "result") render(message);

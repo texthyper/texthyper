@@ -5,7 +5,7 @@
 # unreachable comes from the Wayback Machine instead, with its lead image.
 # wayback_only: skips the live fetch for an article whose live fetch already
 # failed. Failures leave the article listed as failed with its URL and the
-# reason.
+# reason. A Google Doc is read from its plain view (Article::GoogleDoc).
 class Article::Extraction
   MAX_IMAGES = 20
   # Every Wayback request counts against its tight limits, so a page from it
@@ -21,11 +21,11 @@ class Article::Extraction
   end
 
   def run
-    html = article.original_html.presence || fetch
+    html = stored_page || fetch
     post = Article::XPost.find(html, article.url)
     result = extract_page(html, post)
     content = Article::Sanitizer.sanitize(result["content_html"], base_url: article.url)
-    titles = [ article.title, result["title"] ]
+    titles = [ google_doc? ? Article::GoogleDoc.title(article.title) : article.title, result["title"] ]
     if post
       if (shared = extract_shared(post))
         result, content = shared
@@ -61,6 +61,16 @@ class Article::Extraction
   end
 
   private
+    # A Google Doc's editor page has none of its text: fetch the Doc instead.
+    def stored_page
+      html = article.original_html.presence
+      html unless google_doc? && Article::GoogleDoc.editor_page?(html)
+    end
+
+    def google_doc?
+      Article::GoogleDoc.document?(article.url)
+    end
+
     def fetch
       page, source = fetch_live_or_archived
       article.original_html = page.body
@@ -69,8 +79,16 @@ class Article::Extraction
       page.body
     end
 
+    # The Wayback Machine keeps a Google Doc's editor page, which has none
+    # of its text, so a Doc is only ever fetched live.
     def fetch_live_or_archived
-      @wayback_only ? fetch_from_wayback(Article::Fetcher::Error.new(article.error_message)) : fetch_live
+      if google_doc?
+        [ Article::GoogleDoc.fetch_page(article.url), "fetched" ]
+      elsif @wayback_only
+        fetch_from_wayback(Article::Fetcher::Error.new(article.error_message))
+      else
+        fetch_live
+      end
     end
 
     def fetch_live

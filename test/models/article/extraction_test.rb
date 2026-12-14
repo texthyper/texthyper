@@ -268,6 +268,79 @@ class Article::ExtractionTest < ActiveSupport::TestCase
     assert_equal %(<p>I'm enjoying this essay. <a href="https://example.com/essay" rel="noopener noreferrer" target="_blank">example.com/essay</a></p>), article.content_html
   end
 
+  test "a Google Doc is read from its plain view, not the editor" do
+    article = Article.save_url(users(:marc), url: "https://docs.google.com/document/u/0/d/1vBNgz7XNOkUkIKA5IeGlQ90aeJukh0ZWmTkOMN91SiI/edit?tab=t.0")
+    stub_page("https://docs.google.com/document/d/1vBNgz7XNOkUkIKA5IeGlQ90aeJukh0ZWmTkOMN91SiI/mobilebasic", body: google_doc_page)
+
+    extract_by_url(article, article.url => extractor_result(title: "Walking", lead_image_url: "", content_html: "<p>Half the walk is but retracing our steps.</p>"))
+    article.reload
+
+    assert_equal "ready", article.status
+    assert_equal "Walking", article.title
+    assert_equal "fetched", article.original_source
+    assert_includes article.original_html, "doc-content"
+  end
+
+  test "a Google Doc's editor page from the extension is replaced by the Doc's text, under the Doc's own title" do
+    article = Article.save_url(users(:marc), url: "https://docs.google.com/document/d/1-3hlokizhGPhnOqNg5ZilQ-1XnVux9t1/edit", title: "Walking - Google Docs", html: google_doc_editor_page)
+    stub_page("https://docs.google.com/document/d/1-3hlokizhGPhnOqNg5ZilQ-1XnVux9t1/mobilebasic", body: google_doc_page)
+    pages = []
+
+    Article::Extraction.new(article, extractor: ->(html, _url) { pages << html; extractor_result(title: "Walking", lead_image_url: "", content_html: "<p>Half the walk is but retracing our steps.</p>") }).run
+    article.reload
+
+    assert_equal [ google_doc_page ], pages
+    assert_equal "ready", article.status
+    assert_equal "Walking", article.title
+    assert_equal "fetched", article.original_source
+  end
+
+  test "a Google Doc's text the extension sent is kept" do
+    article = Article.save_url(users(:marc), url: "https://docs.google.com/document/d/1-3hlokizhGPhnOqNg5ZilQ-1XnVux9t1/edit", html: google_doc_page)
+
+    extract(article, extractor_result(lead_image_url: "", content_html: "<p>Half the walk is but retracing our steps.</p>"))
+
+    assert_equal "ready", article.reload.status
+    assert_equal "client", article.original_source
+    assert_not_requested :get, %r{docs\.google\.com}
+  end
+
+  test "a private Google Doc fails with how to save it, without asking the Wayback Machine" do
+    article = Article.save_url(users(:marc), url: "https://docs.google.com/document/d/1a01tK4xx_cppQ9-0KtA9PD1ozlD1CN3RNDYX-1dxCIg/edit?usp=sharing")
+    stub_page("https://docs.google.com/document/d/1a01tK4xx_cppQ9-0KtA9PD1ozlD1CN3RNDYX-1dxCIg/mobilebasic", status: 401, body: "sign in")
+
+    extract(article)
+    article.reload
+
+    assert_equal "failed", article.status
+    assert_equal Article::GoogleDoc::PRIVATE, article.error_message
+    assert_not article.wayback_worth_trying?
+    assert_not_requested :get, %r{web\.archive\.org}
+  end
+
+  test "a Google Doc answered with a sign-in page fails as private" do
+    article = Article.save_url(users(:marc), url: "https://docs.google.com/document/d/1a01tK4xx_cppQ9-0KtA9PD1ozlD1CN3RNDYX-1dxCIg/edit")
+    stub_page("https://docs.google.com/document/d/1a01tK4xx_cppQ9-0KtA9PD1ozlD1CN3RNDYX-1dxCIg/mobilebasic", body: "<html><title>Sign in - Google Accounts</title><form>Email</form></html>")
+
+    extract(article)
+
+    assert_equal "failed", article.reload.status
+    assert_equal Article::GoogleDoc::PRIVATE, article.error_message
+  end
+
+  test "a Google Doc Google turns away is blocked, not private, and never comes from the Wayback Machine" do
+    article = Article.save_url(users(:marc), url: "https://docs.google.com/document/d/1a01tK4xx_cppQ9-0KtA9PD1ozlD1CN3RNDYX-1dxCIg/edit")
+    stub_page("https://docs.google.com/document/d/1a01tK4xx_cppQ9-0KtA9PD1ozlD1CN3RNDYX-1dxCIg/mobilebasic", status: 403, body: "unusual traffic")
+
+    extract(article)
+    assert_equal "failed", article.reload.status
+    assert article.blocked?
+
+    Article::Extraction.new(article, extractor: ->(*) { extractor_result }, wayback_only: true).run
+    assert_equal "failed", article.reload.status
+    assert_not_requested :get, %r{web\.archive\.org}
+  end
+
   test "the job leaves an article alone that another job finished" do
     @article.update!(status: "ready")
     ArticleExtractionJob.perform_now(@article)
@@ -288,6 +361,21 @@ class Article::ExtractionTest < ActiveSupport::TestCase
   end
 
   private
+    def google_doc_editor_page
+      <<~HTML
+        <html><head><title>Walking - Google Docs</title></head>
+        <body><div id="docs-editor"><div class="kix-appview-editor"><div class="kix-page"><canvas></canvas></div></div></div>
+        <div>1 2 3 4 5 6 7 8 9 10</div><p>Screen reader support enabled.</p></body></html>
+      HTML
+    end
+
+    def google_doc_page
+      <<~HTML
+        <html><head><title>Walking</title></head>
+        <body><div class="doc-content"><p>I wish to speak a word for Nature.</p><p>Half the walk is but retracing our steps.</p></div></body></html>
+      HTML
+    end
+
     # A page as Pandoc writes it (sections around headings, a "header" row
     # in tables), with the annotations gwern.net adds to its text.
     def pandoc_page
