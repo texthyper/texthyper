@@ -7,12 +7,22 @@
   <p class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" id="alert"><%= @alert %></p>
 <% end %>
 
-<%= form_with url: login_path, class: "space-y-3" do |form| %>
+<%= form_with url: login_path, class: "flex flex-col gap-3" do |form| %>
   <%# Invisible mode never shows UI inline; when it cannot pass silently the
       form posts without a token and the interstitial takes over (HumanChallenge). %>
   <%= human_verification_tag "sign_in", invisible: true, class: "absolute size-0 overflow-hidden" %>
   <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "email", placeholder: "Email address", value: @email_address, aria: { label: "Email address" }, class: "field bg-canvas ring-1 ring-line focus:ring-2 focus:ring-ink px-4 py-3.5 text-[17px]" %>
-  <%= form.submit "Continue", class: "button-signup button-large w-full" %>
+  <%# Continue stays the first submit button, so Enter keeps the address as
+      typed; order-1 shows the suggestion above it anyway. %>
+  <%= form.submit "Continue", class: "button-signup button-large w-full order-2" %>
+  <% if @suggestion %>
+    <%= form.hidden_field :checked_email_address, value: @email_address %>
+    <div class="order-1 text-[15px] leading-normal text-ink text-pretty" id="suggestion" role="status">
+      <%= "That address looks incomplete." if @incomplete %>
+      Did you mean <%= form.button @suggestion, name: "use_suggestion", value: "1", class: "font-semibold underline underline-offset-2 hover:text-ink-soft cursor-pointer" %>?
+      <% unless @incomplete %><span class="text-ink-soft">If not, press Continue to use it as typed.</span><% end %>
+    </div>
+  <% end %>
 <% end %>
 
 <% if User.signups_allowed? %>

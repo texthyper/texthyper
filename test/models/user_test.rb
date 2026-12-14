@@ -9,6 +9,15 @@ class UserTest < ActiveSupport::TestCase
     assert_not User.new(email_address: "nope").valid?
   end
 
+  test "an address whose domain has no real ending is refused, but only when it changes" do
+    user = User.new(email_address: "new@gmail")
+    assert_not user.valid?
+    assert_includes user.errors.full_messages, "Email address looks incomplete. Check the part after the @"
+
+    users(:marc).update_columns email_address: "marc@legacy"
+    assert users(:marc).valid?
+  end
+
   test "preferences fall back to defaults and are validated on update" do
     marc = users(:marc)
     assert_equal "sepia", marc.theme

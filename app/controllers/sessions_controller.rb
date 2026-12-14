@@ -26,7 +26,7 @@ class SessionsController < ApplicationController
   end
 
   def create
-    @email_address = params[:email_address].to_s
+    @email_address = chosen_email_address
     user = User.find_by(email_address: @email_address)
 
     if user
@@ -34,6 +34,8 @@ class SessionsController < ApplicationController
       sent_code(user)
     elsif !User.signups_allowed?
       @alert = "Sign-ups are closed on this instance."
+      render :new, status: :unprocessable_entity
+    elsif @suggestion = typo_suggestion
       render :new, status: :unprocessable_entity
     else
       user = User.new(email_address: @email_address)
@@ -53,6 +55,21 @@ class SessionsController < ApplicationController
   end
 
   private
+    # The suggestion's button sends the address as typed with use_suggestion.
+    def chosen_email_address
+      typed = params[:email_address].to_s
+      params[:use_suggestion].present? && EmailAddress.new(typed).suggestion || typed
+    end
+
+    # A new address that looks mistyped gets one "Did you mean" first.
+    # Continue on that page (checked_email_address unchanged) keeps the address
+    # as typed, unless it cannot work at all, which User then refuses.
+    def typo_suggestion
+      email = EmailAddress.new(@email_address)
+      @incomplete = !email.complete?
+      email.suggestion unless email.complete? && params[:checked_email_address] == @email_address
+    end
+
     # Only this browser can enter the code (see LoginCodesController). The
     # same address again is the code page's "Send a new code".
     def sent_code(user)
@@ -62,7 +79,7 @@ class SessionsController < ApplicationController
     end
 
     def human_challenge
-      { url: login_path, method: :post, turnstile_action: "sign_in", fields: { email_address: params[:email_address] }.compact_blank }
+      { url: login_path, method: :post, turnstile_action: "sign_in", fields: params.permit(:email_address, :checked_email_address, :use_suggestion).to_h.compact_blank }
     end
 
     def rate_limited

@@ -54,6 +54,7 @@ gem "ruby-vips", require: false
 gem "nokogiri"
 gem "rubyzip"
 gem "csv"
+gem "public_suffix" # EmailAddress: is the domain's ending real
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false

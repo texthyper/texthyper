@@ -47,6 +47,47 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_includes ActionMailer::Base.deliveries.last.html_part.body.to_s, "Welcome to Texthyper"
   end
 
+  test "a mistyped new address gets a suggestion before any account or email" do
+    assert_no_difference "User.count" do
+      assert_no_emails { post login_path, params: { email_address: "new@gmai.com" } }
+    end
+    assert_response :unprocessable_entity
+    assert_select "#suggestion", /Did you mean/
+    assert_select "#suggestion button[name=use_suggestion]", "new@gmail.com"
+    assert_select "input[name=checked_email_address][value='new@gmai.com']"
+  end
+
+  test "taking the suggestion signs up with the corrected address" do
+    assert_difference "User.count" do
+      perform_enqueued_jobs { post login_path, params: { email_address: "new@gmai.com", checked_email_address: "new@gmai.com", use_suggestion: "1" } }
+    end
+    assert_redirected_to new_login_code_path
+    assert_equal [ "new@gmail.com" ], ActionMailer::Base.deliveries.last.to
+  end
+
+  test "Continue after the suggestion keeps the address as typed" do
+    assert_difference "User.count" do
+      post login_path, params: { email_address: "new@gmai.com", checked_email_address: "new@gmai.com" }
+    end
+    assert_redirected_to new_login_code_path
+    assert_equal "new@gmai.com", session[:login_code_email]
+  end
+
+  test "an incomplete address cannot be kept as typed" do
+    assert_no_difference "User.count" do
+      post login_path, params: { email_address: "new@gmail", checked_email_address: "new@gmail" }
+    end
+    assert_response :unprocessable_entity
+    assert_select "#suggestion", /looks incomplete. Did you mean/
+    assert_select "#suggestion", { text: /as typed/, count: 0 }
+  end
+
+  test "a known address is never second-guessed" do
+    @user.update_columns email_address: "marc@gmai.com"
+    post login_path, params: { email_address: "marc@gmai.com" }
+    assert_redirected_to new_login_code_path
+  end
+
   test "a new address is turned away when sign-ups are closed" do
     ENV["ALLOW_SIGNUPS"] = "false"
     assert_no_difference "User.count" do

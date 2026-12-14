@@ -19,6 +19,7 @@ class User < ApplicationRecord
   normalizes :email_address, with: ->(e) { e.strip.downcase }
 
   validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validate :email_address_complete, if: -> { email_address.present? && will_save_change_to_email_address? }
 
   # The one-click link in a login email (Sessions::PasswordlessesController).
   # Tied to the address, so a link sent to an old one stops working when it
@@ -64,4 +65,10 @@ class User < ApplicationRecord
     end
     DestroyUserJob.perform_later(self)
   end
+
+  private
+    # name@gmail passes the format check but no email can reach it.
+    def email_address_complete
+      errors.add :email_address, "looks incomplete. Check the part after the @" unless EmailAddress.new(email_address).complete?
+    end
 end

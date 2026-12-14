@@ -92,4 +92,12 @@ class Api::V1::TokensControllerTest < ActionDispatch::IntegrationTest
     get api_v1_me_path, headers: api_headers("bogus")
     assert_response :unauthorized
   end
+
+  test "an address with no real ending gets no account and no code" do
+    assert_no_difference "User.count" do
+      assert_no_enqueued_emails { post api_v1_login_codes_path, params: { email: "new@gmail" }, as: :json }
+    end
+    assert_response :unprocessable_entity
+    assert_includes response.parsed_body["errors"], "Email address looks incomplete. Check the part after the @"
+  end
 end
