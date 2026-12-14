@@ -21,9 +21,23 @@ const DOCUMENT_NODE = 9
 const DOCUMENT_FRAGMENT_NODE = 11
 const WHITESPACE = /\s/
 const WORD_CHAR = /[\p{L}\p{N}\p{M}'’-]/u
+const LOOSE_CHAR = /[\p{L}\p{N}]/u
+const LOOSE_MINIMUM = 4
+const LETTER = /[\p{L}\p{N}\p{M}]/u
 
 export function normalizeText(text) {
   return text.replace(/\s+/g, " ").trim()
+}
+
+// Typographic variants folded to their plain form, one character for one, so
+// offsets into the folded text are offsets into the text. A quote saved as
+// "can’t" still finds "can't": Instapaper and Kindle exports, and extractors,
+// disagree about curly quotes and dashes.
+const TYPOGRAPHIC_VARIANTS = /[‘’‚‛′`´“”„‟″‐‑‒–—―−]/g
+const PLAIN_FORMS = { "“": "\"", "”": "\"", "„": "\"", "‟": "\"", "″": "\"", "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "―": "-", "−": "-" }
+
+export function foldTypography(text) {
+  return text.replace(TYPOGRAPHIC_VARIANTS, (ch) => PLAIN_FORMS[ch] ?? "'")
 }
 
 // The normalized text of a root element and, for every character in it, the
@@ -44,6 +58,22 @@ export class TextIndex {
   get length() {
     return this.text.length
   }
+
+  // The text with typography folded (foldTypography): same length, same offsets.
+  get folded() {
+    return (this.#folded ??= foldTypography(this.text))
+  }
+
+  #folded
+
+  // Only the letters and digits of the text, lowercased, and for each the
+  // offset it came from: what a passage still reads as when spacing,
+  // punctuation and case differ.
+  get loose() {
+    return (this.#loose ??= looseForm(this.text))
+  }
+
+  #loose
 
   #build() {
     const chars = []
@@ -227,7 +257,7 @@ function toRange(selection) {
 // --- Anchoring ---------------------------------------------------------------
 
 // Finds a highlight's passage in the text. Returns { start, end, method }
-// with method "position", "quote" or "fuzzy", or null when the passage is
+// with method "position", "quote", "loose" or "fuzzy", or null when the passage is
 // gone (the highlight is then orphaned: kept, listed, but not painted).
 //
 //   highlight.quote            { exact, prefix, suffix }
@@ -235,18 +265,21 @@ function toRange(selection) {
 //   highlight.content_version  digest of the HTML the highlight was made on
 //   contentVersion             digest of the HTML being shown now
 export function anchor(index, highlight, contentVersion = null) {
-  const text = index.text
-  const quote = highlight.quote || null
   const position = highlight.position || null
   const madeOn = highlight.content_version ?? highlight.contentVersion ?? null
-  const exact = quote?.exact ? normalizeText(quote.exact) : null
+  const exact = highlight.quote?.exact ? foldTypography(normalizeText(highlight.quote.exact)) : null
 
   if (position && madeOn && contentVersion && madeOn === contentVersion) {
-    const found = text.slice(position.start, position.end)
+    const found = index.folded.slice(position.start, position.end)
     if (found.length > 0 && (!exact || found === exact)) {
       return { start: position.start, end: position.end, method: "position" }
     }
   }
+
+  // Quote and fuzzy matching run on folded text, so typography never
+  // decides whether a passage is found.
+  const text = index.folded
+  const quote = { ...highlight.quote, exact }
 
   if (!exact) {
     if (position && position.end <= text.length && position.start < position.end) {
@@ -261,8 +294,59 @@ export function anchor(index, highlight, contentVersion = null) {
     return { start, end: start + exact.length, method: "quote" }
   }
 
-  const fuzzy = fuzzyFind(text, { ...quote, exact }, position)
+  const loose = looseFind(index, exact, position, quote)
+  if (loose) return { ...loose, method: "loose" }
+
+  const fuzzy = fuzzyFind(text, quote, position)
   return fuzzy ? { ...fuzzy, method: "fuzzy" } : null
+}
+
+// The quote matched on letters and digits alone (TextIndex#loose), for a
+// passage whose spacing or punctuation changed: "York - not" for
+// "York—not", "fauna . . ." for "fauna...", "Why?" for "“Why?”". A match
+// must start and end on word boundaries; among several, the surroundings
+// decide as in the quote step. Punctuation the quote starts or ends with is
+// taken along where the text has it too.
+function looseFind(index, exact, position, quote) {
+  const needle = looseForm(exact).text
+  if (needle.length < LOOSE_MINIMUM) return null
+
+  const text = index.folded
+  const { text: loose, offsets } = index.loose
+  const spans = []
+  for (const at of allIndexesOf(loose, needle)) {
+    const start = offsets[at]
+    const last = offsets[at + needle.length - 1]
+    const end = last + (text.codePointAt(last) > 0xffff ? 2 : 1)
+    if (LETTER.test(text[start - 1] ?? " ") || LETTER.test(text[end] ?? " ")) continue
+    spans.push([start, end])
+  }
+  if (spans.length === 0) return null
+  let [start, end] = bestSpan(text, spans, quote, position)
+
+  const lead = exact.match(/^[^\p{L}\p{N}\s]*/u)[0]
+  const trail = exact.match(/[^\p{L}\p{N}]*$/u)[0]
+  while (start > 0 && text[start - 1] !== " " && lead.includes(text[start - 1])) start--
+  while (end < text.length && text[end] !== " " && trail.includes(text[end])) end++
+  return { start, end }
+}
+
+// The letters and digits of a text, lowercased, with the offset each came
+// from (a letter outside the BMP keeps its two code units, both mapped).
+function looseForm(text) {
+  let loose = ""
+  const offsets = []
+  for (let i = 0; i < text.length; ) {
+    const ch = String.fromCodePoint(text.codePointAt(i))
+    if (LOOSE_CHAR.test(ch)) {
+      const lower = ch.toLowerCase()
+      const kept = lower.length === ch.length ? lower : ch
+      loose += kept
+      for (let k = 0; k < kept.length; k++) offsets.push(i)
+    }
+    i += ch.length
+  }
+  return { text: loose, offsets }
 }
 
 function allIndexesOf(text, needle) {
@@ -281,23 +365,29 @@ function allIndexesOf(text, needle) {
 // the stored prefix and suffix best; ties go to the one nearest the stored
 // position.
 function bestMatch(text, matches, length, quote, position) {
-  if (matches.length === 1) return matches[0]
-  let best = matches[0]
+  return bestSpan(text, matches.map((at) => [at, at + length]), quote, position)[0]
+}
+
+function bestSpan(text, spans, quote, position) {
+  if (spans.length === 1) return spans[0]
+  let best = spans[0]
   let bestScore = -Infinity
-  for (const at of matches) {
-    let score = contextScore(text, at, at + length, quote)
-    if (position) score -= Math.abs(at - position.start) / Math.max(text.length, 1)
+  for (const span of spans) {
+    let score = contextScore(text, span[0], span[1], quote)
+    if (position) score -= Math.abs(span[0] - position.start) / Math.max(text.length, 1)
     if (score > bestScore) {
-      best = at
+      best = span
       bestScore = score
     }
   }
   return best
 }
 
+// Whitespace is collapsed but not trimmed: the space a prefix ends with is
+// part of the context.
 function contextScore(text, start, end, quote) {
-  const prefix = quote.prefix ? normalizeText(quote.prefix) : ""
-  const suffix = quote.suffix ? normalizeText(quote.suffix) : ""
+  const prefix = quote.prefix ? foldTypography(quote.prefix.replace(/\s+/g, " ")) : ""
+  const suffix = quote.suffix ? foldTypography(quote.suffix.replace(/\s+/g, " ")) : ""
   let score = 0
   for (let i = 1; i <= prefix.length; i++) {
     if (text[start - i] === prefix[prefix.length - i]) score++
@@ -316,8 +406,8 @@ function contextScore(text, start, end, quote) {
 // above FUZZY_THRESHOLD wins.
 function fuzzyFind(text, quote, position) {
   const exact = quote.exact
-  const prefix = quote.prefix ? normalizeText(quote.prefix) : ""
-  const suffix = quote.suffix ? normalizeText(quote.suffix) : ""
+  const prefix = quote.prefix ? foldTypography(normalizeText(quote.prefix)) : ""
+  const suffix = quote.suffix ? foldTypography(normalizeText(quote.suffix)) : ""
   const candidates = []
   const slack = Math.max(16, Math.round(exact.length * 0.5))
 
@@ -338,6 +428,17 @@ function fuzzyFind(text, quote, position) {
   if (suffix.length >= 8) {
     for (const at of allIndexesOf(text, suffix)) {
       candidates.push([Math.max(0, at - exact.length), at])
+    }
+  }
+  // The quote's own opening and closing words, for highlights stored without
+  // context or position (imports): a passage with a word changed mid-way.
+  const edge = Math.min(24, Math.floor(exact.length / 3))
+  if (edge >= 8) {
+    for (const at of allIndexesOf(text, exact.slice(0, edge))) {
+      candidates.push([at, Math.min(text.length, at + exact.length)])
+    }
+    for (const at of allIndexesOf(text, exact.slice(-edge))) {
+      candidates.push([Math.max(0, at + edge - exact.length), at + edge])
     }
   }
   if (position) {

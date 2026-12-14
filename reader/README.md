@@ -31,8 +31,11 @@ Re-anchoring (`anchor`) tries, in order:
 
 1. **position**, when the highlight's `content_version` equals the version being shown and the text at `position` equals `quote.exact`;
 2. **quote**, an exact search for `quote.exact`; when it occurs more than once, the occurrence whose surroundings match `prefix` and `suffix` best (nearest the stored position on a tie);
-3. **fuzzy**, candidates taken from the prefix and suffix and from windows around the stored position, snapped to word boundaries, scored by bigram Dice similarity; the best above `0.75` wins;
-4. otherwise the highlight is **orphaned**: not painted, but still listed with its text and comment. Nothing is silently lost.
+3. **loose**, the quote's letters and digits alone, lowercased, searched in the text's letters and digits: spacing, punctuation and case may differ ("York - not" finds "York—not", "fauna . . ." finds "fauna...");
+4. **fuzzy**, candidates taken from the prefix and suffix, from the quote's own first and last words, and from windows around the stored position, snapped to word boundaries, scored by bigram Dice similarity; the best above `0.75` wins;
+5. otherwise the highlight is **orphaned**: not painted, but still listed with its text and comment. Nothing is silently lost.
+
+Steps 2 to 4 compare text with typography folded (`foldTypography`: curly quotes, primes and dashes to their plain form, one character for one), so a quote saved as "can’t" finds "can't". Imported highlights (Instapaper, Kindle) carry only `quote.exact`, so these steps are what places them.
 
 ## API
 
@@ -57,7 +60,7 @@ const selectors = reader.describeSelection(window.getSelection())
 // optional color ("yellow" default, "green", "blue", "pink", "purple") and
 // comment (truthy adds data-comment="true" for the dotted underline).
 const results = reader.paintAll(highlights)
-// Map of String(id) → { start, end, method: "position" | "quote" | "fuzzy" } or { orphaned: true }
+// Map of String(id) → { start, end, method: "position" | "quote" | "loose" | "fuzzy" } or { orphaned: true }
 
 reader.paint(highlight)          // one highlight; repainting replaces its marks
 reader.remove(id)                // unpaint
@@ -77,7 +80,7 @@ reader.anchor(highlight)         // anchor without painting
 reader.destroy()                 // remove the tap listener
 ```
 
-Lower-level pieces are exported too: `normalizeText`, `TextIndex`,
+Lower-level pieces are exported too: `normalizeText`, `foldTypography`, `TextIndex`,
 `describeSelection(index, rangeOrSelection)`, `selectorsFor(text, start, end)`,
 `anchor(index, highlight, contentVersion)`, `paint(index, start, end, { id, color, comment })`,
 `unpaint(root, id)`, `marksFor(root, id)`, `similarity(a, b)`.

@@ -239,6 +239,70 @@ describe("anchor", () => {
     assert.equal(index.text.slice(found.start, found.end), "Whoso would be a man, must be a nonconformist.")
   })
 
+  describe("imported highlights (quote only, no context or position)", () => {
+    const article = (html) => {
+      const dom = new JSDOM(`<!doctype html><html><body><article>${html}</article></body></html>`)
+      return new TextIndex(dom.window.document.querySelector("article"))
+    }
+    const anchorQuote = (index, exact) => {
+      const found = anchor(index, { quote: { exact } })
+      return found && { method: found.method, text: index.text.slice(found.start, found.end) }
+    }
+
+    test("matches a curly apostrophe against a straight one", () => {
+      const index = article("<p>So easy to oversee. The founders can't enrich themselves without also enriching the investors. Why do founders</p>")
+      assert.deepEqual(anchorQuote(index, "The founders can’t enrich themselves without also enriching the investors."), {
+        method: "quote", text: "The founders can't enrich themselves without also enriching the investors."
+      })
+    })
+
+    test("matches when spacing and dashes differ", () => {
+      const index = article("<p>specific to New York—not unique to New York, but specific to New York—that make it</p>")
+      assert.deepEqual(anchorQuote(index, "New York - not unique to New York, but specific to New York - that"), {
+        method: "loose", text: "New York—not unique to New York, but specific to New York—that"
+      })
+    })
+
+    test("matches across missing spaces between blocks and dropped quotation marks", () => {
+      const index = article("<p>The value in figuring out the “Why?” behind things.</p><p>Use the Theory of Constraints.</p><p>When that gets you far.</p>")
+      assert.equal(anchorQuote(index, "The value in figuring out the Why? behind things.").text, "The value in figuring out the “Why?” behind things.")
+      assert.equal(anchorQuote(index, "Use the Theory of Constraints. When that gets you far.").text, "Use the Theory of Constraints.When that gets you far.")
+    })
+
+    test("fuzzy-matches a changed word from the quote's own ends", () => {
+      const index = article("<p>Leading text. Optimizing is redesigning — it’s just keeping score while you’re at it: optimization can’t happen.</p>")
+      assert.deepEqual(anchorQuote(index, "Optimizing is redesigning — it’s just keeping score while it’s at it."), {
+        method: "fuzzy", text: "Optimizing is redesigning — it’s just keeping score while you’re at it"
+      })
+    })
+
+    test("takes along all the punctuation the quote ends with", () => {
+      const index = article("<p>of flora and fauna... things that took</p>")
+      assert.deepEqual(anchorQuote(index, "of flora and fauna . . ."), { method: "loose", text: "of flora and fauna..." })
+    })
+
+    test("never matches inside a word", () => {
+      assert.equal(anchorQuote(article("<p>The metadata was lost.</p>"), "Data"), null)
+      assert.equal(anchorQuote(article("<p>He is an artist now.</p>"), "art is"), null)
+    })
+
+    test("matches letters outside the Basic Multilingual Plane", () => {
+      const index = article("<p>Mathematical 𝐀𝐁𝐂𝐃 letters here.</p>")
+      assert.equal(anchorQuote(index, "𝐀𝐁𝐂𝐃 Letters!").text, "𝐀𝐁𝐂𝐃 letters")
+    })
+
+    test("picks the repeated passage its context points to", () => {
+      const index = article("<p>The cat sat. Later the cat sat again near here.</p>")
+      const found = anchor(index, { quote: { exact: "the Cat sat", prefix: "Later ", suffix: " again" } })
+      assert.deepEqual([found.method, found.start], ["loose", index.text.indexOf("the cat sat again")])
+    })
+
+    test("still orphans a passage that is not there", () => {
+      const index = article("<p>Something went wrong. Wait a moment and try again.</p>")
+      assert.equal(anchorQuote(index, "because you've entered some data into a form."), null)
+    })
+  })
+
   test("returns null when the passage is gone", () => {
     const { root: newRoot } = load("article-reextracted.html")
     const newIndex = new TextIndex(newRoot)
