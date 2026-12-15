@@ -44,6 +44,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -290,7 +291,15 @@ fun LibraryPane(
             if (section == Section.Notes) {
                 NotesList(container, onOpen = onOpenArticle)
             } else if (articles != null && visible.isEmpty()) {
-                if (firstSync && query.isBlank()) FirstSync(pulling?.articles ?: 0) else EmptyState(section, query)
+                if (firstSync && query.isBlank()) {
+                    FirstSync(pulling?.articles ?: 0)
+                } else {
+                    val libraryEmpty by dao.observeLibraryEmpty().collectAsStateWithLifecycle(initialValue = false)
+                    val importUrl = container.session.account.collectAsStateWithLifecycle().value?.importUrl
+                    // Only once a sync has shown the account itself is empty, not while its library has yet to arrive.
+                    val synced = syncState?.lastSyncedAt != null
+                    EmptyState(section, query, importUrl.takeIf { libraryEmpty && synced && section == Section.Home && query.isBlank() })
+                }
             } else {
                 LazyColumn(Modifier.fillMaxSize().testTag("article-list"), state = listState) {
                     items(visible, key = { it.id }) { article ->
@@ -573,7 +582,8 @@ private fun FirstSync(articles: Int) {
 }
 
 @Composable
-private fun EmptyState(section: Section, query: String) {
+private fun EmptyState(section: Section, query: String, importUrl: String? = null) {
+    val context = LocalContext.current
     val (title, body) = when {
         query.isNotBlank() -> "No matches" to "Nothing in ${section.title} matches “$query”."
         section == Section.Home -> "Nothing to read" to "Save articles from your browser's share menu, the browser extension, or the + button."
@@ -581,12 +591,21 @@ private fun EmptyState(section: Section, query: String) {
         section == Section.Archive -> "Archive is empty" to "Archived articles are kept here, in full."
         else -> "Nothing here yet" to ""
     }
-    Message(title, body)
+    if (importUrl == null) {
+        Message(title, body)
+    } else {
+        Message(title, "$body\n\nComing from Pocket, Instapaper, or another app? Bring your library with you.") {
+            OutlinedButton(
+                onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(importUrl))) },
+                modifier = Modifier.padding(top = 20.dp).testTag("import-library"),
+            ) { Text("Import your library") }
+        }
+    }
 }
 
 /** Scrollable, so pull to refresh works on an empty list. */
 @Composable
-private fun Message(title: String, body: String, modifier: Modifier = Modifier) {
+private fun Message(title: String, body: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
     LazyColumn(modifier.fillMaxSize()) {
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -600,6 +619,7 @@ private fun Message(title: String, body: String, modifier: Modifier = Modifier) 
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
+                action()
             }
         }
     }

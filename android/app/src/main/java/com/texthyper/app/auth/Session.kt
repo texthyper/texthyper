@@ -15,7 +15,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class Account(val serverUrl: String, val email: String)
+data class Account(val serverUrl: String, val email: String) {
+    /**
+     * The web page that takes an export from Pocket, Instapaper and the rest.
+     * Importing lives on the web only; `from` tells the server's log that the
+     * visit came from this app.
+     */
+    val importUrl: String get() = "$serverUrl/import?from=android"
+}
 
 /**
  * Which server this install talks to and the API token for it. The token

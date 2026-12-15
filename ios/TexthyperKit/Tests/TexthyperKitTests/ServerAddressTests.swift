@@ -49,4 +49,13 @@ struct ServerAddressTests {
         #expect(ServerAddress.label(for: URL(string: "https://example.org/texthyper")!) == "example.org/texthyper")
         #expect(ServerAddress.label(for: ServerSettings.defaultDevelopmentURL) == "http://localhost:3000")
     }
+
+    @Test func importPageIsOnTheAccountsServer() throws {
+        let defaults = try #require(UserDefaults(suiteName: "import-url-\(UUID().uuidString)"))
+        let settings = ServerSettings(defaults: defaults)
+        settings.serverURL = ServerSettings.productionURL
+        #expect(settings.importURL.absoluteString == "https://app.texthyper.com/import?from=ios")
+        try settings.useServer(at: "example.org/texthyper/")
+        #expect(settings.importURL.absoluteString == "https://example.org/texthyper/import?from=ios")
+    }
 }

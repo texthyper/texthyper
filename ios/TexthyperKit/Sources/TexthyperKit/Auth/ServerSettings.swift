@@ -44,6 +44,13 @@ public struct ServerSettings: Sendable {
         nonmutating set { defaults.set(newValue.absoluteString, forKey: Self.serverURLKey) }
     }
 
+    /// The web page that takes an export from Pocket, Instapaper and the rest.
+    /// Importing lives on the web only; `from` tells the server's log that
+    /// the visit came from this app.
+    public var importURL: URL {
+        serverURL.appending(path: "import").appending(queryItems: [URLQueryItem(name: "from", value: "ios")])
+    }
+
     /// Takes the sign-in screen's server field. Leaving it empty goes back to
     /// the default server.
     public func useServer(at address: String) throws(ServerAddress.Invalid) {

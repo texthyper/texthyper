@@ -53,6 +53,14 @@ struct SettingsView: View {
                     Text("Sync")
                 }
 
+                Section {
+                    Link("Import Library", destination: model.settings.importURL)
+                } header: {
+                    Text("Library")
+                } footer: {
+                    Text("Bring your articles from Pocket, Instapaper, Readwise, and other apps. Opens Texthyper on the web, where you sign in with the same email.")
+                }
+
                 Section("Appearance") {
                     Toggle("Section Counts", isOn: $showCounts)
                         .tint(.inkFill)

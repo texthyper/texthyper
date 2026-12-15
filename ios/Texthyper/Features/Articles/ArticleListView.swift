@@ -37,6 +37,7 @@ private struct ArticleList: View {
     @State private var isSelecting = false
     @State private var multiSelection = Set<String>()
     @State private var sheet: ArticleSheet?
+    @State private var libraryIsEmpty = false
 
     init(section: LibrarySection, sort: Binding<ArticleSort>, search: String, limit: Binding<Int>, selectedArticleID: Binding<String?>) {
         self.section = section
@@ -232,6 +233,12 @@ private struct ArticleList: View {
         }
     }
 
+    /// Only once a sync has shown the account itself is empty: before that,
+    /// an empty list may be a library that has not arrived (offline, a failed pull).
+    private var offersImport: Bool {
+        libraryIsEmpty && model.lastSyncedAt != nil
+    }
+
     private var sectionEmptyState: some View {
         Group {
             switch section {
@@ -240,6 +247,17 @@ private struct ArticleList: View {
                     Label("Nothing to read", systemImage: "tray")
                 } description: {
                     Text("Save a link from Safari's share sheet or tap + to add one.")
+                    if offersImport {
+                        Text("Coming from Pocket, Instapaper, or another app? Bring your library with you.")
+                    }
+                } actions: {
+                    if offersImport {
+                        Link("Import Your Library", destination: model.settings.importURL)
+                            .accessibilityIdentifier("import-library")
+                    }
+                }
+                .task(id: model.storeRevision) {
+                    libraryIsEmpty = (try? context.fetchCount(FetchDescriptor<Article>())) == 0
                 }
             case .liked:
                 ContentUnavailableView("No liked articles", systemImage: "heart", description: Text("Swipe right on an article to like it."))

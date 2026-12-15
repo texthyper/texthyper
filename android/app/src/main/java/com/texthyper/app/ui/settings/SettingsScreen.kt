@@ -134,6 +134,15 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 supportingContent = { Text(if (storageBytes < 0) "…" else Formatter.formatShortFileSize(context, storageBytes)) },
             )
 
+            account?.let { signedIn ->
+                Group("Library")
+                ListItem(
+                    headlineContent = { Text("Import library") },
+                    supportingContent = { Text("From Pocket, Instapaper, Readwise, and other apps. Opens Texthyper in your browser, where you sign in with the same email.") },
+                    modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(signedIn.importUrl))) },
+                )
+            }
+
             Group("Sharing")
             ListItem(
                 headlineContent = { Text("Close the Saved card after") },
