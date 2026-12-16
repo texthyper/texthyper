@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFileMove
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Menu
@@ -133,6 +134,7 @@ fun LibraryPane(
     var selecting by remember(section.key) { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var addingLink by remember { mutableStateOf(false) }
+    var editingTitle by remember { mutableStateOf<Article?>(null) }
     var organize by remember { mutableStateOf<Organize?>(null) }
     var reporting by remember { mutableStateOf<String?>(null) }
     var sortMenu by remember { mutableStateOf(false) }
@@ -340,6 +342,7 @@ fun LibraryPane(
                                 onPatch = { patch(listOf(article.id), it) },
                                 onMove = { organize = Organize.Move(setOf(article.id)) },
                                 onTags = { organize = Organize.Tags(setOf(article.id)) },
+                                onEditTitle = { editingTitle = article },
                                 onDelete = { delete(listOf(article.id)) },
                                 onShare = {
                                     val send = Intent(Intent.ACTION_SEND).setType("text/plain")
@@ -378,6 +381,14 @@ fun LibraryPane(
                 }
             },
             onDismiss = { addingLink = false },
+        )
+    }
+
+    editingTitle?.let { article ->
+        EditTitlePrompt(
+            current = article.title,
+            onSave = { patch(listOf(article.id), ArticlePatch(title = it)) },
+            onDismiss = { editingTitle = null },
         )
     }
 
@@ -505,6 +516,7 @@ private fun ArticleWithMenu(
     onPatch: (ArticlePatch) -> Unit,
     onMove: () -> Unit,
     onTags: () -> Unit,
+    onEditTitle: () -> Unit,
     onDelete: () -> Unit,
     onShare: () -> Unit,
     onOpenOriginal: () -> Unit,
@@ -526,6 +538,10 @@ private fun ArticleWithMenu(
             DropdownMenuItem(text = { Text(if (article.archived) "Move to Home" else "Archive") }, leadingIcon = { Icon(if (article.archived) Icons.Outlined.Unarchive else Icons.Outlined.Archive, null) }, onClick = { menu = false; onPatch(ArticlePatch(archived = !article.archived)) })
             DropdownMenuItem(text = { Text("Move to folder…") }, leadingIcon = { Icon(Icons.Outlined.DriveFileMove, null) }, onClick = { menu = false; onMove() })
             DropdownMenuItem(text = { Text("Tags…") }, leadingIcon = { Icon(Icons.Outlined.Sell, null) }, onClick = { menu = false; onTags() })
+            // A local id changes once the save uploads, which would lose an edit still being typed.
+            if (!isLocalId(article.id)) {
+                DropdownMenuItem(text = { Text("Edit title…") }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { menu = false; onEditTitle() })
+            }
             DropdownMenuItem(text = { Text("Share link") }, leadingIcon = { Icon(Icons.Outlined.Share, null) }, onClick = { menu = false; onShare() })
             DropdownMenuItem(text = { Text("Open original") }, leadingIcon = { Icon(Icons.Outlined.OpenInBrowser, null) }, onClick = { menu = false; onOpenOriginal() })
             if (!isLocalId(article.id)) {

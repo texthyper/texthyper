@@ -74,6 +74,7 @@ class ReaderController(
     private var restored = false
     private var painted = emptySet<String>()
     private var latestHighlights = emptyList<Highlight>()
+    private var latestTitle: String? = null
     private var progressJob: Job? = null
 
     init {
@@ -127,6 +128,13 @@ class ReaderController(
         if (pageReady) paint(highlights)
     }
 
+    fun titleChanged(title: String) {
+        latestTitle = title
+        if (pageReady) showTitle(title)
+    }
+
+    private fun showTitle(title: String) = webView.evaluate("document.querySelector('.th-title').textContent = ${quoted(title)}")
+
     private fun paint(highlights: List<Highlight>) {
         val ids = highlights.map { it.id }.toSet()
         (painted - ids).forEach { webView.evaluate("window.texthyper.remove(${quoted(it)})") }
@@ -144,6 +152,7 @@ class ReaderController(
             "ready" -> {
                 pageReady = true
                 _load.value = ReaderLoad.Ready
+                latestTitle?.let(::showTitle)
                 paint(latestHighlights)
                 restorePosition()
             }

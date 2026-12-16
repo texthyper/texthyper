@@ -36,8 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.texthyper.app.data.Folder
 import com.texthyper.app.data.Tag
@@ -154,6 +156,26 @@ fun TagsSheet(
     }
 }
 
+/** The server refuses longer titles. */
+private const val MAX_TITLE_LENGTH = 500
+
+@Composable
+fun EditTitlePrompt(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    TextPrompt(
+        title = "Edit title",
+        label = "Title",
+        confirm = "Save",
+        initial = current,
+        maxLines = 4,
+        onConfirm = { text ->
+            val title = text.replace(Regex("\\s+"), " ").take(MAX_TITLE_LENGTH).trim()
+            if (title != current) onSave(title)
+            onDismiss()
+        },
+        onDismiss = onDismiss,
+    )
+}
+
 @Composable
 fun TextPrompt(
     title: String,
@@ -161,10 +183,12 @@ fun TextPrompt(
     confirm: String,
     initial: String = "",
     keyboardType: KeyboardType = KeyboardType.Text,
+    maxLines: Int = 1,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var text by remember { mutableStateOf(initial) }
+    var field by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    val text = field.text
     val focus = remember { FocusRequester() }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -172,10 +196,11 @@ fun TextPrompt(
         text = {
             Column {
                 OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
+                    value = field,
+                    onValueChange = { field = it },
                     label = { Text(label) },
-                    singleLine = true,
+                    singleLine = maxLines == 1,
+                    maxLines = maxLines,
                     keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { if (text.isNotBlank()) onConfirm(text.trim()) }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("prompt-field"),

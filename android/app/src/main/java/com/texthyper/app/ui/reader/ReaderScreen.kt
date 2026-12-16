@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MoreVert
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.texthyper.app.AppContainer
 import com.texthyper.app.api.ArticlePatch
 import com.texthyper.app.data.isLocalId
+import com.texthyper.app.ui.library.EditTitlePrompt
 import com.texthyper.app.ui.library.ReportSheet
 import com.texthyper.app.ui.theme.ArticleTitleStyle
 import com.texthyper.app.ui.theme.BrandColors
@@ -115,12 +117,14 @@ fun ReaderScreen(
             controller.open(current)
         }
     }
+    LaunchedEffect(article?.title) { article?.let { controller.titleChanged(it.title) } }
     LaunchedEffect(highlights) { controller.highlightsChanged(highlights) }
     LaunchedEffect(settings, systemDark) { controller.applySettings(settings) }
 
     var showTextSettings by remember { mutableStateOf(false) }
     var showHighlights by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var editingTitle by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
 
     val chrome = chromeFor(settings.resolvedTheme(systemDark))
@@ -208,6 +212,14 @@ fun ReaderScreen(
                                         )
                                         if (!isLocalId(current.id)) {
                                             DropdownMenuItem(
+                                                text = { Text("Edit title…") },
+                                                leadingIcon = { Icon(Icons.Outlined.Edit, null) },
+                                                onClick = {
+                                                    menuOpen = false
+                                                    editingTitle = true
+                                                },
+                                            )
+                                            DropdownMenuItem(
                                                 text = { Text("Report a problem") },
                                                 leadingIcon = { Icon(Icons.Outlined.Flag, null) },
                                                 onClick = {
@@ -280,6 +292,18 @@ fun ReaderScreen(
                     controller.showHighlight(id)
                 },
                 onDismiss = { showHighlights = false },
+            )
+        }
+        if (editingTitle) {
+            EditTitlePrompt(
+                current = article?.title.orEmpty(),
+                onSave = { title ->
+                    scope.launch {
+                        container.changes.patch(articleId, ArticlePatch(title = title))
+                        container.requestSync()
+                    }
+                },
+                onDismiss = { editingTitle = false },
             )
         }
         if (reporting) {
