@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Key points and reading aloud: the two that run on their own once on.
 struct IntelligenceSection: View {
+    @Environment(AppModel.self) private var model
     @AppStorage(ReaderSettings.keyPointsKey) private var keyPoints = false
     @AppStorage(ArticleSpeaker.enabledKey) private var listen = false
     @AppStorage(ArticleSpeaker.usePersonalVoiceKey) private var personalVoice = false
@@ -17,6 +18,7 @@ struct IntelligenceSection: View {
             Toggle("Listen (Beta)", isOn: $listen)
                 .tint(.inkFill)
             if listen {
+                NaturalVoiceRows(voices: model.speaker.naturalVoices)
                 Toggle("Read Aloud in My Personal Voice", isOn: $personalVoice)
                     .tint(.inkFill)
                     .onChange(of: personalVoice) { _, on in

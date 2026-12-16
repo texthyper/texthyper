@@ -2,15 +2,17 @@ import AVFoundation
 import MediaPlayer
 import NaturalLanguage
 import Observation
+import Sentry
 import TexthyperKit
 
-/// Reads an article aloud, a paragraph at a time, in the best voice the
+/// Reads an article aloud, a paragraph at a time, in a natural voice when
+/// one is downloaded and the article is in English, else in the best voice the
 /// device has for its language (the user's Personal Voice when they chose
 /// it). It shows in Now Playing on the Lock Screen, in Control Center and in
 /// CarPlay, whose buttons pause, resume and skip a paragraph back or ahead.
 @MainActor
 @Observable
-final class ArticleSpeaker: NSObject {
+final class ArticleSpeaker {
     struct Item: Equatable {
         let articleID: String
         let title: String
@@ -22,23 +24,25 @@ final class ArticleSpeaker: NSObject {
     private(set) var item: Item?
     private(set) var paragraph = 0
     private(set) var isPlaying = false
+    /// The natural voice is loading, and nothing sounds yet.
+    private(set) var isPreparing = false
+    let naturalVoices = NaturalVoices()
     var rate: Rate = .normal {
         didSet {
             UserDefaults.standard.set(rate.rawValue, forKey: "listen.rate")
-            if isPlaying {
-                restartParagraph()
-            }
+            engine?.setRate(rate.rawValue)
+            updateNowPlaying()
         }
     }
 
     /// Called as reading moves on, with how far through the article it is.
     @ObservationIgnored var onProgress: ((_ articleID: String, _ fraction: Double) -> Void)?
 
-    @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
-    /// Utterances cancelled on purpose (a skip, a new rate) still report
-    /// that they finished; only the current one moves reading on.
-    @ObservationIgnored private var current: AVSpeechUtterance?
-    @ObservationIgnored private var voice: AVSpeechSynthesisVoice?
+    @ObservationIgnored private var engine: (any SpeechEngine)?
+    @ObservationIgnored private var voiceInUse: NaturalVoice?
+    /// Paused by a call or another app, to go on when that ends.
+    @ObservationIgnored private var isInterrupted = false
+    @ObservationIgnored private var audioSessionEvents: [Task<Void, Never>] = []
 
     enum Rate: Double, CaseIterable, Identifiable {
         case slow = 0.85, normal = 1, fast = 1.25, faster = 1.5, fastest = 1.75
@@ -50,22 +54,16 @@ final class ArticleSpeaker: NSObject {
         var title: String {
             rawValue.formatted(.number.precision(.fractionLength(0 ... 2))) + "×"
         }
-
-        var utteranceRate: Float {
-            let base = AVSpeechUtteranceDefaultSpeechRate
-            return min(AVSpeechUtteranceMaximumSpeechRate, base * Float(rawValue))
-        }
     }
 
     static let usePersonalVoiceKey = "listen.personalVoice"
     /// Listen in the reader's bar, while the system voices are only good enough for a beta.
     static let enabledKey = "listen.enabled"
 
-    override init() {
-        super.init()
-        synthesizer.delegate = self
+    init() {
         rate = Rate(rawValue: UserDefaults.standard.double(forKey: "listen.rate")) ?? .normal
         setUpRemoteCommands()
+        followAudioSession()
     }
 
     var fraction: Double {
@@ -79,17 +77,15 @@ final class ArticleSpeaker: NSObject {
 
     /// Starts reading, from about where the reader left off.
     func play(articleID: String, title: String, site: String, text: ArticleText, from fraction: Double) {
-        // Speaking queues; whatever was reading (or paused) makes way.
-        current = nil
-        synthesizer.stopSpeaking(at: .immediate)
+        engine?.stop()
+        unloadVoice()
         let paragraphs = [title] + text.paragraphs
         let language = Self.language(of: text)
         item = Item(articleID: articleID, title: title, site: site, paragraphs: paragraphs, language: language)
-        voice = Self.bestVoice(for: language)
         let start = fraction > 0.02 && fraction < 0.98 ? Int(Double(text.paragraphs.count) * fraction) + 1 : 0
         paragraph = min(start, paragraphs.count - 1)
-        activateAudioSession()
-        speakCurrent()
+        engine = naturalEngine(for: language) ?? systemEngine(for: language)
+        speakFromParagraph()
     }
 
     func togglePlayback() {
@@ -98,68 +94,100 @@ final class ArticleSpeaker: NSObject {
 
     func pause() {
         guard item != nil else { return }
-        synthesizer.pauseSpeaking(at: .word)
+        isInterrupted = false
+        engine?.pause()
         isPlaying = false
         updateNowPlaying()
     }
 
     func resume() {
         guard item != nil else { return }
+        isInterrupted = false
         activateAudioSession()
-        if synthesizer.isPaused {
-            synthesizer.continueSpeaking()
-            isPlaying = true
-            updateNowPlaying()
+        isPlaying = true
+        if let engine {
+            engine.resume()
         } else {
-            speakCurrent()
+            speakFromParagraph()
         }
+        updateNowPlaying()
     }
 
     func skip(_ delta: Int) {
         guard let item else { return }
         paragraph = min(max(0, paragraph + delta), item.paragraphs.count - 1)
-        restartParagraph()
+        speakFromParagraph()
     }
 
     func stop() {
-        current = nil
-        synthesizer.stopSpeaking(at: .immediate)
+        engine?.stop()
+        engine = nil
+        unloadVoice()
         item = nil
         isPlaying = false
+        isPreparing = false
+        isInterrupted = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         MPNowPlayingInfoCenter.default().playbackState = .stopped
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    private func restartParagraph() {
-        current = nil
-        synthesizer.stopSpeaking(at: .immediate)
-        speakCurrent()
-    }
-
-    private func speakCurrent() {
-        guard let item, item.paragraphs.indices.contains(paragraph) else { return }
-        let utterance = AVSpeechUtterance(string: item.paragraphs[paragraph])
-        utterance.voice = voice
-        utterance.rate = rate.utteranceRate
-        utterance.prefersAssistiveTechnologySettings = false
-        // A breath between paragraphs, a longer one after the title.
-        utterance.postUtteranceDelay = paragraph == 0 ? 0.6 : 0.25
-        current = utterance
-        synthesizer.speak(utterance)
+    private func speakFromParagraph() {
+        guard let item else { return }
+        let engine = engine ?? systemEngine(for: item.language)
+        self.engine = engine
+        activateAudioSession()
         isPlaying = true
+        engine.speak(item.paragraphs, from: paragraph)
         updateNowPlaying()
     }
 
-    private func finished(_ utterance: AVSpeechUtterance) {
-        guard utterance === current, let item else { return }
-        onProgress?(item.articleID, Double(paragraph + 1) / Double(item.paragraphs.count))
-        if paragraph + 1 < item.paragraphs.count {
-            paragraph += 1
-            speakCurrent()
+    private func finished(_ index: Int) {
+        guard let item else { return }
+        onProgress?(item.articleID, Double(index + 1) / Double(item.paragraphs.count))
+        if index + 1 < item.paragraphs.count {
+            paragraph = index + 1
+            updateNowPlaying()
         } else {
             stop()
         }
+    }
+
+    // MARK: Engines
+
+    private func naturalEngine(for language: String?) -> (any SpeechEngine)? {
+        guard !UserDefaults.standard.bool(forKey: Self.usePersonalVoiceKey),
+              let voice = naturalVoices.voice(for: language) else { return nil }
+        let engine = NaturalSpeech(model: voice.model, rate: rate.rawValue)
+        voiceInUse = voice
+        isPreparing = true
+        engine.onParagraphSpoken = { [weak self] in self?.finished($0) }
+        engine.onStart = { [weak self] in self?.isPreparing = false }
+        // The system's voice takes over where the natural one gave up.
+        engine.onFailure = { [weak self, weak engine] error in
+            guard let self, let engine, self.engine === engine else { return }
+            SentrySDK.capture(error: error)
+            engine.stop()
+            unloadVoice()
+            isPreparing = false
+            self.engine = nil
+            if isPlaying { speakFromParagraph() }
+        }
+        return engine
+    }
+
+    /// Frees the model's memory.
+    private func unloadVoice() {
+        guard let model = voiceInUse?.model else { return }
+        voiceInUse = nil
+        Task { await model.unload() }
+    }
+
+    private func systemEngine(for language: String?) -> any SpeechEngine {
+        isPreparing = false
+        let engine = SystemSpeech(voice: Self.bestVoice(for: language), rate: rate.rawValue)
+        engine.onParagraphSpoken = { [weak self] in self?.finished($0) }
+        return engine
     }
 
     // MARK: Voice
@@ -208,6 +236,40 @@ final class ArticleSpeaker: NSObject {
         try? session.setActive(true)
     }
 
+    /// Pauses for a call or another app's sound, and when the headphones come off.
+    private func followAudioSession() {
+        let center = NotificationCenter.default
+        audioSessionEvents = [
+            Task { [weak self] in
+                let events = center.notifications(named: AVAudioSession.interruptionNotification).map { event in
+                    (type: event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, options: event.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt)
+                }
+                for await event in events {
+                    let options = AVAudioSession.InterruptionOptions(rawValue: event.options ?? 0)
+                    self?.interruption(began: event.type == AVAudioSession.InterruptionType.began.rawValue, shouldResume: options.contains(.shouldResume))
+                }
+            },
+            Task { [weak self] in
+                let reasons = center.notifications(named: AVAudioSession.routeChangeNotification).map { event in
+                    event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+                }
+                for await reason in reasons where reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                    self?.pause()
+                }
+            },
+        ]
+    }
+
+    private func interruption(began: Bool, shouldResume: Bool) {
+        if began {
+            guard isPlaying else { return }
+            pause()
+            isInterrupted = true
+        } else if isInterrupted, shouldResume {
+            resume()
+        }
+    }
+
     private func updateNowPlaying() {
         guard let item else { return }
         let wordsPerSecond = 2.6 * rate.rawValue
@@ -253,12 +315,5 @@ final class ArticleSpeaker: NSObject {
             MainActor.assumeIsolated { self?.stop() }
             return .success
         }
-    }
-}
-
-extension ArticleSpeaker: AVSpeechSynthesizerDelegate {
-    nonisolated func speechSynthesizer(_: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        nonisolated(unsafe) let utterance = utterance
-        Task { @MainActor in self.finished(utterance) }
     }
 }

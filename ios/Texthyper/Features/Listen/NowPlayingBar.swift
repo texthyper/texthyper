@@ -16,6 +16,10 @@ struct NowPlayingBar: View {
                         Image(systemName: "waveform")
                             .symbolEffect(.variableColor.iterative, isActive: speaker.isPlaying)
                             .foregroundStyle(.secondary)
+                            .opacity(speaker.isPreparing ? 0 : 1)
+                            .overlay {
+                                if speaker.isPreparing { ProgressView() }
+                            }
                         VStack(alignment: .leading, spacing: 1) {
                             Text(item.title)
                                 .font(.subheadline.weight(.semibold))

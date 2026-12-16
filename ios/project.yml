@@ -52,6 +52,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: TexthyperKit
+        products: [TexthyperKit, TexthyperVoice]
       - package: Sentry
       - target: TexthyperShare
         embed: true
