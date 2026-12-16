@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The article being read aloud, over the list while the reader is closed:
-/// tap to open it, pause, or stop.
+/// The article being read aloud, over the list and the reader: tap to open
+/// it, pause, change the speed, or stop.
 struct NowPlayingBar: View {
     let speaker: ArticleSpeaker
     let open: (String) -> Void

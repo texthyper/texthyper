@@ -291,7 +291,7 @@ struct ReaderView: View {
                     if twoPages, !pagesFillWindow { barBacking(insets: geometry.safeAreaInsets) }
                 }
                 .overlay(alignment: .topLeading) {
-                    highlightToolbar(insets: geometry.safeAreaInsets)
+                    highlightToolbar(insets: insetsAbovePlayer(geometry.safeAreaInsets))
                 }
                 .animation(.easeOut(duration: 0.15), value: toolbarAnchor != nil)
             }
@@ -342,6 +342,13 @@ struct ReaderView: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .transition(.opacity)
+    }
+
+    /// The player floats over the reader, at the bottom, while an article is read aloud.
+    private func insetsAbovePlayer(_ insets: EdgeInsets) -> EdgeInsets {
+        var insets = insets
+        if model.speaker.item != nil { insets.bottom += 64 }
+        return insets
     }
 
     @ViewBuilder

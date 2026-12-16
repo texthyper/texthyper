@@ -18,6 +18,10 @@ struct MainSplitView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .doubleColumn
     @State private var compactColumn: NavigationSplitViewColumn = .content
     @State private var pagesFillWindow = false
+    /// What the home indicator takes of the window.
+    @State private var homeIndicatorInset: CGFloat = 0
+    @State private var listBottom = ColumnBottom()
+    @State private var readerBottom = ColumnBottom()
     /// The article just archived from the reader, for the toast that undoes it.
     @State private var archivedID: String?
 
@@ -43,9 +47,15 @@ struct MainSplitView: View {
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                // Clear of the list's bottom bar when it shows the sync status.
-                .padding(.bottom, sizeClass == .compact ? 56 : 24)
+                .padding(.bottom, bottomPadding)
+                .ignoresSafeArea(.container, edges: .bottom)
                 .animation(.smooth, value: showsNowPlaying)
+                .animation(.smooth, value: bottomPadding)
+            }
+            .background {
+                Color.clear
+                    .ignoresSafeArea(.keyboard)
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { homeIndicatorInset = $0 }
             }
             .onAppear { if let id = model.initialArticleID { articleToOpen = id } }
             .onChange(of: model.openRequest, initial: true) { _, request in
@@ -78,28 +88,34 @@ struct MainSplitView: View {
         NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
             SectionsView(selection: $section)
         } content: {
-            if let section {
-                if section == .notes {
-                    NotesListView(selectedArticleID: $selectedArticleID)
+            Group {
+                if let section {
+                    if section == .notes {
+                        NotesListView(selectedArticleID: $selectedArticleID)
+                    } else {
+                        ArticleListView(section: section, selectedArticleID: $selectedArticleID)
+                            .id(section)
+                    }
                 } else {
-                    ArticleListView(section: section, selectedArticleID: $selectedArticleID)
-                        .id(section)
+                    ContentUnavailableView("Choose a section", systemImage: "sidebar.left")
                 }
-            } else {
-                ContentUnavailableView("Choose a section", systemImage: "sidebar.left")
             }
+            .reportsBottom(to: $listBottom)
         } detail: {
-            if let selectedArticleID {
-                ReaderView(articleID: selectedArticleID, highlightID: openedAt?.articleID == selectedArticleID ? openedAt?.highlightID : nil) { replacement in
-                    // Not when the reader is already on its way out.
-                    if self.selectedArticleID == selectedArticleID { self.selectedArticleID = replacement }
-                } onArchived: {
-                    closeArchived(selectedArticleID)
+            Group {
+                if let selectedArticleID {
+                    ReaderView(articleID: selectedArticleID, highlightID: openedAt?.articleID == selectedArticleID ? openedAt?.highlightID : nil) { replacement in
+                        // Not when the reader is already on its way out.
+                        if self.selectedArticleID == selectedArticleID { self.selectedArticleID = replacement }
+                    } onArchived: {
+                        closeArchived(selectedArticleID)
+                    }
+                        .id(selectedArticleID)
+                } else {
+                    ContentUnavailableView("Select an article", systemImage: "doc.text")
                 }
-                    .id(selectedArticleID)
-            } else {
-                ContentUnavailableView("Select an article", systemImage: "doc.text")
             }
+            .reportsBottom(to: $readerBottom)
         }
         .onChange(of: section) { _, _ in
             selectedArticleID = nil
@@ -116,12 +132,16 @@ struct MainSplitView: View {
         .onChange(of: readerSettings.twoPagesAvailable) { _, _ in giveReaderTheWindow() }
     }
 
-    /// Reading aloud, with nothing under the bar it would cover: on a
-    /// compact screen the reader's own bar is at the bottom, and its Listen
-    /// button is the control there.
+    /// Two pages have the whole window to themselves.
     private var showsNowPlaying: Bool {
-        guard model.speaker.item != nil, !pagesFillWindow else { return false }
-        return sizeClass != .compact || selectedArticleID == nil || compactColumn != .detail
+        model.speaker.item != nil && !pagesFillWindow
+    }
+
+    /// Just above the bottom bars and keyboard of the columns on screen, or
+    /// without any, as low as the system's own floating bars.
+    private var bottomPadding: CGFloat {
+        let inset = [listBottom, readerBottom].filter(\.isOnScreen).map(\.inset).max() ?? 0
+        return inset > homeIndicatorInset ? inset + 8 : 20
     }
 
     /// Back to the list the article was opened from, which no longer shows it.
@@ -145,6 +165,20 @@ struct MainSplitView: View {
     private func giveReaderTheWindow() {
         guard selectedArticleID != nil, readerSettings.twoPages, readerSettings.twoPagesAvailable else { return }
         withAnimation { columnVisibility = .detailOnly }
+    }
+}
+
+/// What bars, keyboard and home indicator take from the bottom of a column.
+private struct ColumnBottom {
+    var isOnScreen = false
+    var inset: CGFloat = 0
+}
+
+private extension View {
+    func reportsBottom(to column: Binding<ColumnBottom>) -> some View {
+        onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { column.wrappedValue.inset = $0 }
+            .onAppear { column.wrappedValue.isOnScreen = true }
+            .onDisappear { column.wrappedValue.isOnScreen = false }
     }
 }
 
