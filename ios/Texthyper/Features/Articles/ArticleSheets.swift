@@ -152,6 +152,7 @@ struct TagEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
+                        addTag()
                         for article in articles {
                             model.setTags(article, selected.sorted())
                         }

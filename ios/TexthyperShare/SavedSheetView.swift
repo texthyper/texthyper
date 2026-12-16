@@ -242,6 +242,7 @@ struct ShareTagPicker: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
+                        addTag()
                         Task { await model.apply(ArticlePatch(tags: selected.sorted())) }
                         dismiss()
                     }

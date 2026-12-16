@@ -98,7 +98,7 @@ fun MoveSheet(
     }
 }
 
-/** Tags for one or more articles; checked tags apply to all of them. Dismissing saves. */
+/** Tags for one or more articles; checked tags apply to all of them. Dismissing saves, including a tag still in the field. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TagsSheet(
@@ -111,10 +111,23 @@ fun TagsSheet(
     var newTag by remember { mutableStateOf("") }
     val names = (allTags.map { it.name } + extra).distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
 
-    ModalBottomSheet(onDismissRequest = { onDone(names.filter { it.lowercase() in checked }.toSet()) }) {
+    fun addTag() {
+        val name = newTag.trim()
+        if (name.isEmpty()) return
+        if (names.none { it.equals(name, ignoreCase = true) }) extra = extra + name
+        checked = checked + name.lowercase()
+        newTag = ""
+    }
+
+    fun finish() {
+        addTag()
+        onDone((names + extra).distinctBy { it.lowercase() }.filter { it.lowercase() in checked }.toSet())
+    }
+
+    ModalBottomSheet(onDismissRequest = ::finish) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Tags", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            TextButton(onClick = { onDone(names.filter { it.lowercase() in checked }.toSet()) }) { Text("Done") }
+            TextButton(onClick = ::finish) { Text("Done") }
         }
         OutlinedTextField(
             value = newTag,
@@ -122,14 +135,7 @@ fun TagsSheet(
             placeholder = { Text("New tag") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = {
-                val name = newTag.trim()
-                if (name.isNotEmpty()) {
-                    extra = extra + name
-                    checked = checked + name.lowercase()
-                    newTag = ""
-                }
-            }),
+            keyboardActions = KeyboardActions(onDone = { addTag() }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
         )
         LazyColumn(Modifier.padding(bottom = 24.dp)) {
