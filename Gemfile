@@ -49,7 +49,7 @@ gem "pagy"
 # Article archive: the original page, the extracted article and its images.
 # Pages and images are fetched by Article::Fetcher (Net::HTTP, public
 # addresses only) and thumbnails come from libvips through image_processing.
-gem "image_processing", "~> 2.2"
+gem "image_processing", "~> 2.3"
 gem "ruby-vips", require: false
 gem "nokogiri"
 gem "rubyzip"
