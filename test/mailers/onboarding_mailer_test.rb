@@ -12,11 +12,11 @@ class OnboardingMailerTest < ActionMailer::TestCase
     assert_equal "List-Unsubscribe=One-Click", email["List-Unsubscribe-Post"].value
   end
 
-  test "reading tips link the latest save" do
-    email = OnboardingMailer.with(user: users(:marc)).reading_tips
-    latest = users(:marc).articles.order(created_at: :desc).first
+  test "reading tips link the library and name none of the reader's articles" do
+    body = OnboardingMailer.with(user: users(:marc)).reading_tips.body.to_s
 
-    assert_includes email.body.to_s, "http://app.localhost/articles/#{latest.id}"
+    assert_includes body, "http://app.localhost/\n"
+    users(:marc).articles.each { |article| assert_not_includes body, article.display_title }
   end
 
   test "the late code email links the login and can be unsubscribed from" do

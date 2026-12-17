@@ -17,8 +17,6 @@ class OnboardingMailer < ApplicationMailer
   end
 
   def reading_tips
-    @count = @user.articles.count
-    @latest = @user.articles.order(created_at: :desc).first
     mail to: @user.email_address, subject: "A few things for reading in Texthyper"
   end
 
