@@ -12,6 +12,17 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if model.isBeta {
+                    Section {
+                        LabeledContent("Beta version", value: BetaFeedback.version)
+                        BetaFeedbackButton()
+                    } header: {
+                        Text("TestFlight Beta")
+                    } footer: {
+                        Text("You get new versions before everyone else, so some things may not work yet. Feedback opens an email to us with your version and device filled in.")
+                    }
+                }
+
                 Section("Account") {
                     LabeledContent("Email", value: model.settings.accountEmail ?? "—")
                     LabeledContent("Server") {

@@ -67,7 +67,10 @@ targets:
         INFOPLIST_FILE: Texthyper/Info.plist
         GENERATE_INFOPLIST_FILE: "NO"
         CODE_SIGN_ENTITLEMENTS: Texthyper/Texthyper.entitlements
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # "Beta" in builds for testers (ios-testflight.yml): their own icon,
+        # and the beta notice and feedback button.
+        RELEASE_CHANNEL: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon$(RELEASE_CHANNEL)
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       configs:
         # Release (archives for TestFlight) signs manually with the persistent

@@ -141,6 +141,11 @@ private struct ArticleList: View {
 
     @ToolbarContentBuilder
     private func toolbar(_ visibleArticles: [Article]) -> some ToolbarContent {
+        if model.isBeta, !isSelecting {
+            ToolbarItem(placement: .topBarTrailing) {
+                BetaFeedbackButton()
+            }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             if isSelecting {
                 Button("Done") { isSelecting = false }

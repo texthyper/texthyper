@@ -21,6 +21,8 @@ final class AppModel {
     /// An article to open, asked for from outside the app (Spotlight, Siri, a shortcut).
     var openRequest: OpenRequest?
 
+    /// A build for testers, which says so and asks for feedback.
+    let isBeta: Bool
     private(set) var isSignedIn: Bool
     private(set) var isSyncing = false
     var lastSyncError: String?
@@ -63,6 +65,9 @@ final class AppModel {
         container = (try? Store.sharedContainer()) ?? Self.recoverContainer()
         let settings = settings
         var initialArticleID: String?
+        // Set when building (project.yml), not read from the sandbox receipt:
+        // App Review runs in the sandbox too, and turns down betas.
+        var isBeta = Bundle.main.object(forInfoDictionaryKey: "ReleaseChannel") as? String == "Beta"
         #if DEBUG
             // `--fixtures` runs against the bundled demo account (`--fixtures screenshots`
             // against the one the App Store screenshots use); `--reset` wipes local data first.
@@ -88,11 +93,14 @@ final class AppModel {
             if let index = arguments.firstIndex(of: "--open"), index + 1 < arguments.count {
                 initialArticleID = arguments[index + 1]
             }
+            // `--beta` shows what testers see.
+            if arguments.contains("--beta") { isBeta = true }
             if arguments.contains("--hitches") {
                 HitchMonitor.shared.start()
             }
         #endif
         self.initialArticleID = initialArticleID
+        self.isBeta = isBeta
         engine = SyncEngine(modelContainer: container, storage: storage) { settings.makeClient() }
         isSignedIn = settings.isSignedIn
         serverMode = settings.mode
