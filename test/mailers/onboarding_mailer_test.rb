@@ -18,4 +18,14 @@ class OnboardingMailerTest < ActionMailer::TestCase
 
     assert_includes email.body.to_s, "http://app.localhost/articles/#{latest.id}"
   end
+
+  test "the late code email links the login and can be unsubscribed from" do
+    email = OnboardingMailer.with(user: users(:other)).late_code
+
+    assert_equal "Your Texthyper login code", email.subject
+    assert_equal [ "hey@marckohlbrugge.com" ], email.reply_to
+    assert_equal "text/plain", email.mime_type
+    assert_includes email.body.to_s, "https://app.texthyper.com\n"
+    assert_includes email.body.to_s, "/unsubscribe?token="
+  end
 end

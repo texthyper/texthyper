@@ -22,6 +22,12 @@ class OnboardingMailer < ApplicationMailer
     mail to: @user.email_address, subject: "A few things for reading in Texthyper"
   end
 
+  # A one-off (TXT-164) for launch signups who never got in because an
+  # import held up their login code on December 11 and 12, 2026.
+  def late_code
+    mail to: @user.email_address, subject: "Your Texthyper login code"
+  end
+
   private
     # A link in the footer, and the one-click header mail apps show as
     # their own Unsubscribe button.

@@ -11,4 +11,8 @@ class OnboardingMailerPreview < ActionMailer::Preview
   def reading_tips
     OnboardingMailer.with(user: User.first).reading_tips
   end
+
+  def late_code
+    OnboardingMailer.with(user: User.first).late_code
+  end
 end
