@@ -12,6 +12,13 @@ class OnboardingMailerTest < ActionMailer::TestCase
     assert_equal "List-Unsubscribe=One-Click", email["List-Unsubscribe-Post"].value
   end
 
+  test "the first-save nudge links both phone apps" do
+    body = OnboardingMailer.with(user: users(:other)).first_save.body.to_s
+
+    assert_includes body, "iPhone and iPad: #{Rails.configuration.texthyper.app_store_url}"
+    assert_includes body, "Android: #{Rails.configuration.texthyper.play_store_url}"
+  end
+
   test "reading tips link the library and name none of the reader's articles" do
     body = OnboardingMailer.with(user: users(:marc)).reading_tips.body.to_s
 
