@@ -86,7 +86,13 @@ object ReaderPage {
 
     fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
-    private val STYLESHEET = """
+    /**
+     * No hyphenation, automatic or soft (`&shy;`): in a paragraph with a
+     * hyphenated line break, Chromium on Android puts the selection handles
+     * in the wrong place, and dragging one jumps the selection to the end of
+     * the paragraph (TXT-191).
+     */
+    internal val STYLESHEET = """
         @font-face { font-family: "Literata"; src: url("/assets/fonts/Literata.ttf") format("truetype"); font-weight: 200 900; font-style: normal; }
         @font-face { font-family: "Literata"; src: url("/assets/fonts/Literata-Italic.ttf") format("truetype"); font-weight: 200 900; font-style: italic; }
         @font-face { font-family: "Geist"; src: url("/assets/fonts/Geist.ttf") format("truetype"); font-weight: 100 900; }
@@ -111,7 +117,7 @@ object ReaderPage {
         .th-header { margin-bottom: 1.6em; }
         .th-title { font-size: 1.55em; line-height: 1.2; margin: 0 0 0.45em; font-weight: 600; letter-spacing: -0.015em; }
         .th-byline { color: var(--th-muted); font-family: "Geist", sans-serif; font-size: 0.72em; margin: 0; }
-        article { text-align: var(--th-align); hyphens: auto; -webkit-hyphens: auto; }
+        article { text-align: var(--th-align); hyphens: none; }
         article p, article ul, article ol, article blockquote, article pre, article figure, article table { margin: 0 0 1.1em; }
         article h1, article h2, article h3, article h4 { line-height: 1.25; margin: 1.6em 0 0.6em; font-weight: 650; text-align: left; }
         article h1 { font-size: 1.35em; } article h2 { font-size: 1.25em; } article h3 { font-size: 1.1em; } article h4 { font-size: 1em; }
@@ -120,7 +126,7 @@ object ReaderPage {
         article figure { margin-left: 0; margin-right: 0; }
         article figcaption { font-size: 0.78em; color: var(--th-muted); margin-top: 0.5em; text-align: left; font-family: "Geist", sans-serif; }
         article blockquote { border-left: 3px solid var(--th-rule); margin-left: 0; padding-left: 1em; color: var(--th-muted); }
-        article pre { background: var(--th-code-bg); padding: 0.9em 1em; border-radius: 8px; overflow-x: auto; font-size: 0.8em; line-height: 1.5; text-align: left; hyphens: none; }
+        article pre { background: var(--th-code-bg); padding: 0.9em 1em; border-radius: 8px; overflow-x: auto; font-size: 0.8em; line-height: 1.5; text-align: left; }
         article code { font-family: ui-monospace, monospace; font-size: 0.88em; background: var(--th-code-bg); padding: 0.1em 0.3em; border-radius: 4px; }
         article pre code { background: none; padding: 0; font-size: inherit; }
         article hr { border: 0; border-top: 1px solid var(--th-rule); margin: 2em 0; }
