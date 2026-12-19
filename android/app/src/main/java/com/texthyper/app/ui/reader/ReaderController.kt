@@ -2,6 +2,7 @@ package com.texthyper.app.ui.reader
 
 import android.content.Context
 import android.net.Uri
+import android.view.HapticFeedbackConstants
 import com.texthyper.app.AppContainer
 import com.texthyper.app.api.ApiError
 import com.texthyper.app.api.ApiJson
@@ -76,11 +77,16 @@ class ReaderController(
     private var latestHighlights = emptyList<Highlight>()
     private var latestTitle: String? = null
     private var progressJob: Job? = null
+    /** While highlighting on lift: the passage selected, stored once the selection ends. */
+    private var pendingSelection: Pair<QuoteSelector, PositionSelector>? = null
 
     init {
         webView.onMessage = ::handle
         webView.onSelectionAction = ::createFromSelection
         webView.onOpenExternal = { onOpenLink(it) }
+        webView.highlightsOnLift = { container.readerSettings.settings.value.highlightOnLift }
+        webView.onSelectionMoved = ::followSelection
+        webView.onSelectionEnded = ::commitSelection
     }
 
     suspend fun open(article: Article) {
@@ -144,6 +150,8 @@ class ReaderController(
             val decoded = result?.let { runCatching { ApiJson.parseToJsonElement(ApiJson.decodeFromString<String>(it)).jsonObject }.getOrNull() }
             _orphaned.value = decoded?.filterValues { (it as? JsonObject)?.get("orphaned")?.jsonPrimitive?.booleanOrNull == true }?.keys.orEmpty()
         }
+        // Painting anew drops the outline of the highlight whose sheet is open.
+        _tappedHighlight.value?.resolve(highlights)?.let { webView.evaluate("window.texthyper.setActive(${quoted(it.id)})") }
     }
 
     private fun handle(message: String) {
@@ -169,6 +177,11 @@ class ReaderController(
                 _tappedHighlight.value = HighlightSheetRequest(highlight, editNote = false)
             }
             "openLink" -> json["url"]?.jsonPrimitive?.content?.let { onOpenLink(Uri.parse(it)) }
+            "paragraphDoubleTapped" -> {
+                val quote = json["quote"]?.let { ApiJson.decodeFromJsonElement(QuoteSelector.serializer(), it) } ?: return
+                val position = json["position"]?.let { ApiJson.decodeFromJsonElement(PositionSelector.serializer(), it) } ?: return
+                highlightParagraph(quote, position)
+            }
         }
     }
 
@@ -197,29 +210,85 @@ class ReaderController(
         }
     }
 
-    /** Called with the selection menu still open; [done] closes it. */
-    private fun createFromSelection(action: SelectionAction, done: () -> Unit) {
-        webView.evaluate("JSON.stringify(window.texthyper.currentSelection())") { result ->
-            done()
-            val selectors = result
+    private fun currentSelection(result: (Pair<QuoteSelector, PositionSelector>?) -> Unit) {
+        webView.evaluate("JSON.stringify(window.texthyper.currentSelection())") { value ->
+            val selectors = value
                 ?.let { runCatching { ApiJson.decodeFromString<String>(it) }.getOrNull() }
                 ?.takeUnless { it == "null" }
                 ?.let { runCatching { ApiJson.parseToJsonElement(it).jsonObject }.getOrNull() }
-                ?: return@evaluate
-            val quote = ApiJson.decodeFromJsonElement(QuoteSelector.serializer(), selectors.getValue("quote"))
-            val position = ApiJson.decodeFromJsonElement(PositionSelector.serializer(), selectors.getValue("position"))
+            result(
+                selectors?.let {
+                    ApiJson.decodeFromJsonElement(QuoteSelector.serializer(), it.getValue("quote")) to
+                        ApiJson.decodeFromJsonElement(PositionSelector.serializer(), it.getValue("position"))
+                },
+            )
+        }
+    }
+
+    /** Called with the selection menu still open; [done] closes it. */
+    private fun createFromSelection(action: SelectionAction, done: () -> Unit) {
+        currentSelection { selection ->
+            done()
+            pendingSelection = null
+            val (quote, position) = selection ?: return@currentSelection
             webView.evaluate("window.texthyper.clearSelection()")
             scope.launch {
-                val highlight = container.changes.createHighlight(
-                    articleId,
-                    HighlightInput(quote, position, article?.contentVersion.orEmpty()),
-                )
-                container.requestSync()
+                val highlight = store(quote, position)
                 if (action == SelectionAction.Note) {
                     _tappedHighlight.value = HighlightSheetRequest(highlight, editNote = true)
                 }
             }
         }
+    }
+
+    /**
+     * A double tap: the whole paragraph, in the colour last picked, with its
+     * sheet open so Delete is one tap away. One already there just opens.
+     */
+    private fun highlightParagraph(quote: QuoteSelector, position: PositionSelector) {
+        webView.evaluate("window.texthyper.clearSelection()")
+        pendingSelection = null
+        scope.launch {
+            val highlight = store(quote, position)
+            webView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            // Painted now rather than when the list of highlights catches up, so it can show as active.
+            webView.evaluate("window.texthyper.paint(${highlight.toJs()})")
+            webView.evaluate("window.texthyper.setActive(${quoted(highlight.id)})")
+            _tappedHighlight.value = HighlightSheetRequest(highlight, editNote = false)
+        }
+    }
+
+    private fun followSelection() {
+        currentSelection { selection ->
+            webView.selectionInArticle = selection != null
+            if (selection != null) pendingSelection = selection
+        }
+    }
+
+    /**
+     * The menu went away without Highlight or Note. The page answers in
+     * order, so asking once more lets the reads still on their way land
+     * first (a handle let go just before the tap). A selection that is
+     * still there was only the menu restarting, not the selection ending.
+     */
+    private fun commitSelection() {
+        currentSelection { selection ->
+            if (selection != null) return@currentSelection
+            webView.selectionInArticle = false
+            val (quote, position) = pendingSelection ?: return@currentSelection
+            pendingSelection = null
+            // On the app's scope: leaving the reader ends the selection, and the screen's scope with it.
+            container.scope.launch { store(quote, position) }
+        }
+    }
+
+    /** A new highlight, or the one already over exactly this passage. */
+    private suspend fun store(quote: QuoteSelector, position: PositionSelector): Highlight {
+        latestHighlights.firstOrNull { it.positionStart == position.start && it.positionEnd == position.end }?.let { return it }
+        val color = container.readerSettings.settings.value.highlightColor
+        val highlight = container.changes.createHighlight(articleId, HighlightInput(quote, position, article?.contentVersion.orEmpty(), color = color))
+        container.requestSync()
+        return highlight
     }
 
     fun dismissHighlight() {
@@ -233,6 +302,7 @@ class ReaderController(
     }
 
     fun updateHighlight(id: String, color: String? = null, comment: String? = null) {
+        if (color != null) container.readerSettings.update { it.copy(highlightColor = color) }
         scope.launch {
             container.changes.updateHighlight(id, color = color, comment = comment?.takeIf { it.isNotBlank() }, clearComment = comment != null && comment.isBlank())
             container.requestSync()

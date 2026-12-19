@@ -34,10 +34,11 @@ struct ReaderView: View {
     @State private var paintResults: [String: ReaderController.PaintResult] = [:]
     @State private var paintedIDs: Set<String> = []
     @State private var paintedSignature: [String]?
-    /// The passage being selected with a long press and the handles. It is a
-    /// highlight in all but name: it shows in the highlight colour and is
-    /// stored as one when the selection ends. (Not sooner, because painting the mark under
-    /// a live selection would take the selection handles away.)
+    /// With highlighting on lift, the passage being selected with a long
+    /// press and the handles. It is a highlight in all but name: it shows in
+    /// the highlight colour and is stored as one when the selection ends.
+    /// (Not sooner, because painting the mark under a live selection would
+    /// take the selection handles away.)
     @State private var pendingSelection: ReaderController.Selection?
     /// The highlight that was tapped.
     @State private var focusedHighlight: Highlight?
@@ -51,6 +52,9 @@ struct ReaderView: View {
     @State private var ignoreTapsUntil = Date.distantPast
     /// The colour of the next highlight: the last one picked.
     @AppStorage("reader.highlightColor") private var highlightColor = "yellow"
+    @AppStorage(ReaderSettings.highlightOnLiftKey) private var highlightOnLift = false
+    @AppStorage(ReaderSettings.selectionIntroSeenKey) private var selectionIntroSeen = false
+    @State private var showingSelectionIntro = false
     /// The bottom bar steps aside while reading down and comes back with a
     /// tap, a scroll back up, or the end of the article.
     @State private var barHidden = false
@@ -214,6 +218,14 @@ struct ReaderView: View {
                 .presentationDetents([.medium, .large])
             }
         }
+        .sheet(isPresented: $showingSelectionIntro) {
+            SelectionIntroView { keepOldWay in
+                highlightOnLift = keepOldWay
+                showingSelectionIntro = false
+            }
+            // Seen once it is on screen: a reader closed before it showed asks again next time.
+            .onAppear { selectionIntroSeen = true }
+        }
         .sheet(isPresented: $showingAsk) {
             if let article {
                 AskArticleView(articleID: article.id, title: article.title)
@@ -256,9 +268,8 @@ struct ReaderView: View {
         .onChange(of: settings.width) { _, _ in pushSettings() }
         .onChange(of: settings.justify) { _, _ in pushSettings() }
         .onChange(of: colorScheme) { _, _ in pushSettings() }
-        .onChange(of: highlightColor, initial: true) { _, color in
-            controller.setHighlightColor(color, tint: UIColor(HighlightColor(color).tint))
-        }
+        .onChange(of: highlightColor, initial: true) { _, _ in applySelectionStyle() }
+        .onChange(of: highlightOnLift, initial: true) { _, _ in applySelectionStyle() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { controller.flushProgress() }
         }
@@ -586,6 +597,12 @@ struct ReaderView: View {
                 controller.remove(id: ReaderController.slideID)
             }
         }
+        controller.onParagraphDoubleTapped = { paragraph in
+            Task { await highlightParagraph(paragraph) }
+        }
+        controller.onSelectionAction = { action in
+            Task { await highlightSelection(action) }
+        }
         controller.onSelectionCleared = {
             selectionEndedAt = .now
             commitSelection()
@@ -604,6 +621,8 @@ struct ReaderView: View {
             withAnimation { barHidden = down }
         }
         controller.onTap = {
+            // The second tap of a double tap, which opened a toolbar of its own.
+            if Date.now.timeIntervalSince(controller.doubleTappedAt) < 0.6 { return }
             if focusedHighlight != nil {
                 unfocus()
             } else if isPlainTap(at: .now) {
@@ -615,6 +634,25 @@ struct ReaderView: View {
                     withAnimation { barHidden.toggle() }
                 }
             }
+        }
+    }
+
+    private func applySelectionStyle() {
+        controller.highlightsOnLift = highlightOnLift
+        let tint = highlightOnLift ? UIColor(HighlightColor(highlightColor).tint) : nil
+        controller.setHighlightColor(highlightColor, tint: tint)
+    }
+
+    /// Someone who has highlighted before learns, once, that a selection no
+    /// longer becomes a highlight on its own, and may keep the old way.
+    /// Nobody else has anything to unlearn.
+    private func introduceSelectionMenu() {
+        guard !selectionIntroSeen else { return }
+        let highlighted = ((try? context.fetchCount(FetchDescriptor<Highlight>())) ?? 0) > 0
+        if highlighted, !highlightOnLift {
+            showingSelectionIntro = true
+        } else {
+            selectionIntroSeen = true
         }
     }
 
@@ -630,6 +668,7 @@ struct ReaderView: View {
         controller.showPages()
         try? await Task.sleep(for: .milliseconds(300))
         restoredPosition = true
+        introduceSelectionMenu()
     }
 
     private func pushSettings() {
@@ -659,20 +698,51 @@ struct ReaderView: View {
         paintedIDs = current
     }
 
-    /// Shows the toolbar by the current selection, once it has settled.
-    /// A single word picked up by a quick touch (a double tap) is taken for
-    /// an accident and let go; a long press on a word, or any touch that
-    /// leaves more than one word selected, is meant.
+    /// With highlighting on lift, takes the selection for the highlight it
+    /// becomes, once it has settled. A single word picked up by a quick touch
+    /// (a double tap) is taken for an accident and let go; a long press on a
+    /// word, or any touch that leaves more than one word selected, is meant.
     private func followSelection(held: TimeInterval? = nil) async {
         guard controller.hasSelection, !isScrolling, let selection = await controller.currentSelection() else { return }
         guard controller.hasSelection, !isScrolling else { return }
-        if pendingSelection == nil, let held, held < 0.35, !selection.quote.exact.contains(" ") {
+        if Date.now.timeIntervalSince(controller.doubleTappedAt) < 1 {
+            controller.clearSelection()
+            return
+        }
+        if highlightOnLift, pendingSelection == nil, let held, held < 0.35, !selection.quote.exact.contains(" ") {
             ignoreTapsUntil = .now.addingTimeInterval(1)
             controller.clearSelection()
             return
         }
         if focusedHighlight != nil { unfocus() }
+        guard highlightOnLift else { return }
         pendingSelection = selection
+    }
+
+    /// The whole paragraph, in the colour last picked, with its toolbar open
+    /// so Delete is one tap away. One already there just shows its toolbar.
+    private func highlightParagraph(_ paragraph: ReaderController.Selection) async {
+        // Two quick taps to stop a fling are not a request.
+        guard !isScrolling else { return }
+        ignoreTapsUntil = .now.addingTimeInterval(0.5)
+        pendingSelection = nil
+        await controller.endSelection()
+        guard let highlight = store(paragraph) else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        await repaint()
+        controller.setActive(highlight.id)
+        focusedHighlight = highlight
+        toolbarAnchor = await controller.highlightRect(highlight.id)
+    }
+
+    /// Highlight or Note from the selection's menu.
+    private func highlightSelection(_ action: SelectionAction) async {
+        guard let selection = await controller.currentSelection() else { return }
+        await controller.endSelection()
+        guard let highlight = store(selection) else { return }
+        if action == .note {
+            editingNote = NoteTarget(highlight: highlight)
+        }
     }
 
     /// Stores the selected passage as a highlight when the selection ends.

@@ -21,7 +21,7 @@ final class PerformanceUITests: XCTestCase {
     private func scrollArticle(launchArguments: [String]) {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = launchArguments
+        app.launchArguments = launchArguments + ["-reader.selectionIntroSeen", "YES"]
         app.launch()
 
         let row = app.staticTexts["Walking 1"]

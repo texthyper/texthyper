@@ -10,7 +10,7 @@ final class ReadingFlowUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         // One column, also on an open iPhone Duo: two pages are TwoPagesUITests'.
-        app.launchArguments = ["--fixtures", "--reset", "-reader.twoPages", "NO"]
+        app.launchArguments = ["--fixtures", "--reset", "-reader.twoPages", "NO", "-reader.selectionIntroSeen", "YES"]
         app.launch()
     }
 
@@ -33,10 +33,6 @@ final class ReadingFlowUITests: XCTestCase {
         sleep(1)
         snapshot("reader")
 
-        // A quick double tap on a word is not a highlight.
-        firstWord.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).doubleTap()
-        XCTAssertFalse(toolbarNote.waitForExistence(timeout: 2), "a double tap does not highlight")
-
         // Sliding a finger along a line highlights what it passes, with
         // nothing popping up.
         firstWord.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1))
@@ -48,9 +44,8 @@ final class ReadingFlowUITests: XCTestCase {
         // WebKit's accessibility frames drift after a scripted scroll.)
         let secondWord = webView.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "It states that")).firstMatch
         XCTAssertTrue(secondWord.waitForExistence(timeout: 5))
-        // A long press selects a word with handles; it is stored when the
-        // selection ends (a tap in the margin). Tapping a highlight brings up
-        // its toolbar.
+        // A long press selects a word with handles and the menu; Highlight
+        // there stores it. Tapping a highlight brings up its toolbar.
         // (A fixed point: the highlight splits the paragraph's element. On its
         // first line: the middle of the frame can fall between two lines.)
         // (Measured from the web view, not the app: an open iPhone Duo is
@@ -60,8 +55,14 @@ final class ReadingFlowUITests: XCTestCase {
         let word = webView.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.minX - page.minX + frame.width * 0.3, dy: frame.minY - page.minY + 14))
         word.press(forDuration: 1.2)
-        sleep(1)
-        margin(of: webView).tap()
+        let highlight = app.descendants(matching: .any)["Highlight"].firstMatch
+        // A scripted press selects but doesn't always bring up the menu; a
+        // tap on the selection does, as it does for a finger.
+        if !highlight.waitForExistence(timeout: 2) { word.tap() }
+        XCTAssertTrue(highlight.waitForExistence(timeout: 5), "the selection's menu offers Highlight")
+        XCTAssertTrue(app.descendants(matching: .any)["Copy"].firstMatch.exists, "and keeps the system's Copy")
+        snapshot("selection-menu")
+        highlight.tap()
         sleep(1)
         word.tap()
         XCTAssertTrue(toolbarNote.waitForExistence(timeout: 5), "tapping a highlight shows its toolbar")
@@ -83,6 +84,70 @@ final class ReadingFlowUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["2 Highlights"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Second wind is real."].exists)
         snapshot("highlights-panel")
+    }
+
+    /// With text selected, a sideways drag is a handle being moved, not a
+    /// slide: it must not paint a highlight of its own (build 307 did).
+    func testDraggingFromASelectionDoesNotHighlight() {
+        let title = app.staticTexts["The Energies of Men"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap()
+        let webView = app.webViews.firstMatch
+        let paragraph = webView.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "It states that")).firstMatch
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 10))
+        sleep(1)
+
+        let frame = paragraph.frame
+        let page = webView.frame
+        let word = webView.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.minX - page.minX + frame.width * 0.3, dy: frame.minY - page.minY + 14))
+        word.press(forDuration: 1.2)
+        sleep(1)
+        word.press(forDuration: 0.05, thenDragTo: word.withOffset(CGVector(dx: 150, dy: 0)))
+        sleep(1)
+        margin(of: webView).tap()
+        sleep(1)
+
+        let highlights = app.buttons["Highlights"].firstMatch
+        if !highlights.waitForExistence(timeout: 2) {
+            margin(of: webView).tap()
+        }
+        highlights.tap()
+        XCTAssertTrue(app.staticTexts["No highlights"].waitForExistence(timeout: 5), "no highlight was made")
+    }
+
+    /// A double tap on a paragraph highlights all of it and opens its
+    /// toolbar; doing it again finds the same highlight, not a second one.
+    func testDoubleTapHighlightsAParagraph() {
+        let title = app.staticTexts["The Energies of Men"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        title.tap()
+        let webView = app.webViews.firstMatch
+        let paragraph = webView.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "It states that")).firstMatch
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 10))
+        sleep(1)
+
+        let spot = paragraph.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        spot.doubleTap()
+        XCTAssertTrue(app.descendants(matching: .any)["highlight-toolbar"].firstMatch.waitForExistence(timeout: 5), "the new highlight's toolbar opens")
+        sleep(1)
+        XCTAssertFalse(app.descendants(matching: .any)["Highlight"].firstMatch.exists, "no word stays selected with its menu")
+        snapshot("double-tap-paragraph")
+
+        margin(of: webView).tap()
+        sleep(1)
+        spot.doubleTap()
+        XCTAssertTrue(toolbarNote.waitForExistence(timeout: 5), "a double tap on the highlight shows its toolbar")
+        margin(of: webView).tap()
+        sleep(1)
+
+        let highlights = app.buttons["Highlights"].firstMatch
+        if !highlights.waitForExistence(timeout: 2) {
+            margin(of: webView).tap()
+        }
+        highlights.tap()
+        XCTAssertTrue(app.navigationBars["1 Highlight"].waitForExistence(timeout: 5), "one highlight, not two")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "It states that “second wind” is a reality")).firstMatch.exists, "the whole paragraph")
     }
 
     func testTextSettingsSwitchTheme() {

@@ -93,7 +93,7 @@ final class ScreenshotUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         XCUIDevice.shared.orientation = UIDevice.current.userInterfaceIdiom == .pad ? .landscapeLeft : .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["--fixtures", "screenshots", "--reset"]
+        app.launchArguments = ["--fixtures", "screenshots", "--reset", "-reader.selectionIntroSeen", "YES"]
         app.launch()
         return app
     }

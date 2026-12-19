@@ -13,6 +13,13 @@
 export const CONTEXT_LENGTH = 32
 export const FUZZY_THRESHOLD = 0.75
 export const HIGHLIGHT_SELECTOR = "mark[data-highlight-id]"
+// What a double tap highlights whole: text paragraphs and list items, not
+// headings, captions, code or tables.
+const PARAGRAPH_SELECTOR = "p, li"
+const NOT_A_PARAGRAPH = "h1, h2, h3, h4, h5, h6, figure, figcaption, pre, table, [data-formula]"
+// How soon and how close a second tap must land to make a double tap.
+const DOUBLE_TAP_MS = 350
+const DOUBLE_TAP_DISTANCE = 30
 export const DEFAULT_COLOR = "yellow"
 
 const TEXT_NODE = 3
@@ -579,6 +586,7 @@ export class Reader {
 
   #index
   #handleClick
+  #lastTap = null
 
   get index() {
     if (!this.#index) this.#index = new TextIndex(this.root)
@@ -595,6 +603,34 @@ export class Reader {
 
   describeSelection(selection, options) {
     return describeSelection(this.index, selection, options)
+  }
+
+  // The paragraph or list item around a node, as a highlight would cover it
+  // whole; null outside the article and for what isn't running text.
+  describeParagraph(node) {
+    const element = node?.nodeType === 1 ? node : node?.parentElement
+    const block = element?.closest?.(PARAGRAPH_SELECTOR)
+    if (!block || !this.root.contains(block) || block.closest(NOT_A_PARAGRAPH)) return null
+    const range = block.ownerDocument.createRange()
+    range.selectNodeContents(block)
+    // A list item's own text, not the list nested under it.
+    const nested = [...block.children].find((child) => child.matches("ul, ol"))
+    if (nested) range.setEndBefore(nested)
+    return this.describeSelection(range)
+  }
+
+  // Called with every tap (a click's target and position): the paragraph,
+  // as describeParagraph has it, when this tap is the second of two quick
+  // ones on the same paragraph; otherwise null. The first tap has already
+  // done whatever a tap does, so taps stay instant.
+  doubleTap({ target, clientX, clientY }, now = performance.now()) {
+    const block = target?.closest?.(PARAGRAPH_SELECTOR) ?? null
+    const last = this.#lastTap
+    this.#lastTap = { block, x: clientX, y: clientY, at: now }
+    if (!block || !last || last.block !== block) return null
+    if (now - last.at > DOUBLE_TAP_MS || Math.hypot(clientX - last.x, clientY - last.y) > DOUBLE_TAP_DISTANCE) return null
+    this.#lastTap = null
+    return this.describeParagraph(block)
   }
 
   anchor(highlight) {

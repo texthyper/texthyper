@@ -26,6 +26,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -77,6 +78,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val syncState by dao.observeSyncState().collectAsStateWithLifecycle(initialValue = null)
     val pending by dao.observePendingCount().collectAsStateWithLifecycle(initialValue = 0)
     val progress by container.syncEngine.progress.collectAsStateWithLifecycle()
+    val readerSettings by container.readerSettings.settings.collectAsStateWithLifecycle()
     var storageBytes by remember { mutableLongStateOf(-1L) }
     var shareDelay by remember { mutableStateOf(container.preferences.shareDismissSeconds) }
     var delayMenu by remember { mutableStateOf(false) }
@@ -142,6 +144,19 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(signedIn.importUrl))) },
                 )
             }
+
+            Group("Reading")
+            ListItem(
+                headlineContent = { Text("Highlight when I lift my finger") },
+                supportingContent = { Text("Selected text becomes a highlight right away, without the menu for copying or sharing it.") },
+                trailingContent = {
+                    Switch(
+                        checked = readerSettings.highlightOnLift,
+                        onCheckedChange = { on -> container.readerSettings.update { it.copy(highlightOnLift = on) } },
+                    )
+                },
+                modifier = Modifier.clickable { container.readerSettings.update { it.copy(highlightOnLift = !it.highlightOnLift) } },
+            )
 
             Group("Sharing")
             ListItem(

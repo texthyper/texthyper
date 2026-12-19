@@ -30,6 +30,11 @@ final class ReaderController {
     var onHighlightTapped: ((String, CGRect) -> Void)?
     /// A tap on the text that hit neither a link nor a highlight.
     var onTap: (() -> Void)?
+    /// A double tap on a paragraph, with the whole paragraph.
+    var onParagraphDoubleTapped: ((Selection) -> Void)?
+    /// When the last double tap landed. WebKit selects a word with the same
+    /// double tap, which the reader lets go.
+    @ObservationIgnored private(set) var doubleTappedAt = Date.distantPast
     /// A finger came down on the page, or the last one lifted. Selecting text
     /// (the long press, dragging a handle) ends with a lift, which is when
     /// the selection is what the reader meant.
@@ -39,6 +44,11 @@ final class ReaderController {
     var onSelectionCleared: (() -> Void)?
     /// A slide along the text ended; `endSlide()` has the passage.
     var onSlideEnded: (() -> Void)?
+    /// Highlight or Note picked in the selection's menu.
+    var onSelectionAction: ((SelectionAction) -> Void)?
+    /// The old way: a selection is a highlight as soon as the finger lifts,
+    /// and has no menu (`ReaderSettings.highlightOnLiftKey`).
+    @ObservationIgnored var highlightsOnLift = false
     /// Whether a slide may start under the finger that just came down; nil
     /// until the page has answered.
     private(set) var slidable: Bool?
@@ -247,6 +257,24 @@ final class ReaderController {
         }
     }
 
+    /// A double tap landed where the last finger came down: a highlight
+    /// shows its toolbar, a paragraph becomes one.
+    func doubleTapped() {
+        doubleTappedAt = .now
+        Task {
+            guard let raw = await call("window.texthyper.doubleTapTarget()") as? [String: Any] else {
+                // Nothing to highlight (a heading, code, a link): the word WebKit selected stays.
+                doubleTappedAt = .distantPast
+                return
+            }
+            if let id = raw["highlight"] as? String {
+                onHighlightTapped?(id, Self.rect(from: raw["rect"]))
+            } else if let paragraph = Self.selection(from: raw) {
+                onParagraphDoubleTapped?(paragraph)
+            }
+        }
+    }
+
     func currentSelection() async -> Selection? {
         Self.selection(from: await call("window.texthyper.currentSelection()"))
     }
@@ -299,9 +327,10 @@ final class ReaderController {
         webView?.endEditing(true)
     }
 
-    /// The selection is drawn in the web view's tint, so a passage being
-    /// selected already looks like the highlight it becomes.
-    func setHighlightColor(_ name: String, tint: UIColor) {
+    /// When the selection becomes a highlight on lift, it is drawn in the
+    /// highlight's colour, so it already looks like what it becomes; nil
+    /// leaves the usual selection colour.
+    func setHighlightColor(_ name: String, tint: UIColor?) {
         highlightColor = name
         selectionTint = tint
         webView?.tintColor = tint
@@ -351,12 +380,19 @@ final class ReaderController {
     }
 }
 
-/// A selection in the article becomes a highlight with our own toolbar, so
-/// the system edit menu stays away there. Elsewhere (the title) it is the
-/// usual Copy and Look Up.
+enum SelectionAction {
+    case highlight, note
+}
+
+/// A selection in the article gets Highlight and Note ahead of the system's
+/// Copy, Look Up, Translate and Share. With highlighting on lift it has no
+/// menu at all: the selection is the highlight. Elsewhere (the title) it is
+/// the usual menu.
 final class HighlightingWebView: WKWebView {
     /// Whether the selection is inside the article body.
     var canHighlight: () -> Bool = { true }
+    var highlightsOnLift: () -> Bool = { false }
+    var onSelectionAction: (SelectionAction) -> Void = { _ in }
     /// The view was laid out or moved to a window: where the two pages go may have changed.
     var onLayout: () -> Void = {}
 
@@ -373,7 +409,15 @@ final class HighlightingWebView: WKWebView {
     override func buildMenu(with builder: any UIMenuBuilder) {
         super.buildMenu(with: builder)
         guard canHighlight() else { return }
-        builder.replaceChildren(ofMenu: .root) { _ in [] }
+        if highlightsOnLift() {
+            builder.replaceChildren(ofMenu: .root) { _ in [] }
+            return
+        }
+        let actions = UIMenu(options: .displayInline, children: [
+            UIAction(title: String(localized: "Highlight")) { [weak self] _ in self?.onSelectionAction(.highlight) },
+            UIAction(title: String(localized: "Note")) { [weak self] _ in self?.onSelectionAction(.note) },
+        ])
+        builder.insertChild(actions, atStartOfMenu: .root)
     }
 }
 
@@ -388,9 +432,16 @@ final class TouchTracker: UIGestureRecognizer, UIGestureRecognizerDelegate {
     var onMoreFingers: (() -> Void)?
     /// With how long the touch lasted, from the first finger down.
     var onAllUp: ((TimeInterval) -> Void)?
+    /// Two quick taps close together. Counted here rather than with a tap
+    /// recognizer, which WebKit's own double tap (selecting a word) keeps
+    /// from ever firing, and so that single taps never wait for a second.
+    var onDoubleTap: (() -> Void)?
     private var active = 0
     private var began = Date.now
     private var start = CGPoint.zero
+    private var moved = false
+    private var fingers = 0
+    private var lastTap: (at: Date, point: CGPoint)?
 
     init() {
         super.init(target: nil, action: nil)
@@ -404,9 +455,12 @@ final class TouchTracker: UIGestureRecognizer, UIGestureRecognizerDelegate {
         if active == 0 {
             began = .now
             start = touches.first.map { $0.location(in: view) } ?? .zero
+            moved = false
+            fingers = 0
             onDown?()
         }
         active += touches.count
+        fingers += touches.count
         if active > 1 {
             onMoreFingers?()
         }
@@ -414,7 +468,9 @@ final class TouchTracker: UIGestureRecognizer, UIGestureRecognizerDelegate {
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         guard active == 1, event.allTouches?.count == 1, let touch = touches.first else { return }
-        onMove?(start, touch.location(in: view))
+        let point = touch.location(in: view)
+        if hypot(point.x - start.x, point.y - start.y) > 10 { moved = true }
+        onMove?(start, point)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with _: UIEvent) {
@@ -433,7 +489,22 @@ final class TouchTracker: UIGestureRecognizer, UIGestureRecognizerDelegate {
         active = max(0, active - count)
         guard active == 0 else { return }
         state = .failed
-        onAllUp?(Date.now.timeIntervalSince(began))
+        let held = Date.now.timeIntervalSince(began)
+        onAllUp?(held)
+        countTap(held: held)
+    }
+
+    private func countTap(held: TimeInterval) {
+        guard fingers == 1, !moved, held < 0.3 else {
+            lastTap = nil
+            return
+        }
+        if let last = lastTap, began.timeIntervalSince(last.at) < 0.35, hypot(start.x - last.point.x, start.y - last.point.y) < 30 {
+            lastTap = nil
+            onDoubleTap?()
+        } else {
+            lastTap = (.now, start)
+        }
     }
 
     func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool {
@@ -444,10 +515,13 @@ final class TouchTracker: UIGestureRecognizer, UIGestureRecognizerDelegate {
 /// A finger put on the text and moved sideways: the passage it passes over
 /// becomes a highlight, with no long press first. A drag that goes mostly up
 /// or down fails at once and is the scroll it always was; one that starts at
-/// the screen's edge is left to the back swipe.
+/// the screen's edge is left to the back swipe. While text is selected, a
+/// finger is dragging a handle or about to tap the selection away, so no
+/// slide starts.
 final class SlideRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
     /// Whether the page says a slide may start here; nil while it hasn't answered.
     var canSlide: () -> Bool? = { nil }
+    var hasSelection: () -> Bool = { false }
     private(set) var start = CGPoint.zero
     private var began = Date.now
 
@@ -465,7 +539,7 @@ final class SlideRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
         }
         start = touch.location(in: view)
         began = .now
-        if start.x < 16 || start.x > view.bounds.width - 16 {
+        if hasSelection() || start.x < 16 || start.x > view.bounds.width - 16 {
             state = .failed
         }
     }
@@ -563,6 +637,8 @@ struct ReaderWebView: UIViewRepresentable {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.allowsLinkPreview = false
         webView.canHighlight = { [controller] in controller.hasSelection }
+        webView.highlightsOnLift = { [controller] in controller.highlightsOnLift }
+        webView.onSelectionAction = { [controller] action in controller.onSelectionAction?(action) }
         let touches = TouchTracker()
         touches.onDown = { [controller] in
             controller.touchBegan()
@@ -570,11 +646,13 @@ struct ReaderWebView: UIViewRepresentable {
         }
         let slide = SlideRecognizer()
         slide.canSlide = { [controller] in controller.slidable }
+        slide.hasSelection = { [controller] in controller.hasSelection }
         slide.addTarget(context.coordinator, action: #selector(Coordinator.slid(_:)))
         webView.addGestureRecognizer(slide)
         let container = Container(webView: webView)
         context.coordinator.install(on: webView, in: container, slide: slide)
         touches.onMove = { [weak coordinator = context.coordinator] from, to in coordinator?.touchMoved(from: from, to: to) }
+        touches.onDoubleTap = { [controller] in controller.doubleTapped() }
         touches.onMoreFingers = { [weak coordinator = context.coordinator] in coordinator?.touchesEnded() }
         touches.onAllUp = { [controller, weak coordinator = context.coordinator] held in
             coordinator?.touchesEnded()

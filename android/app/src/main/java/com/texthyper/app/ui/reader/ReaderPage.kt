@@ -210,12 +210,18 @@ object ReaderPage {
           metrics: scrollMetrics
         };
 
+        // Every tap acts at once; a second quick one on the same paragraph
+        // highlights it whole (reader.doubleTap). A tap on a highlight or a
+        // link doesn't start one.
         document.addEventListener("click", (event) => {
+          const onHighlight = event.target?.closest?.(".th-highlight");
           const link = event.target?.closest?.("a[href]");
-          if (link && !event.target.closest(".th-highlight")) {
+          if (link && !onHighlight) {
             event.preventDefault();
             post("openLink", { url: link.href });
           }
+          const paragraph = reader.doubleTap(onHighlight || link ? {} : event);
+          if (paragraph) post("paragraphDoubleTapped", paragraph);
         });
 
         post("ready");

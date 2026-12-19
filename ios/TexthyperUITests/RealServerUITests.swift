@@ -19,7 +19,9 @@ final class RealServerUITests: XCTestCase {
         continueAfterFailure = false
 
         let app = XCUIApplication()
-        app.launchArguments = ["--reset", "--sign-out", "--server", server]
+        // Highlights the old way, on lift: these tests are about sync, and
+        // `ReadingFlowUITests` covers the selection menu.
+        app.launchArguments = ["--reset", "--sign-out", "--server", server, "-reader.highlightOnLift", "YES", "-reader.selectionIntroSeen", "YES"]
         app.launch()
 
         // Sign in.
@@ -105,7 +107,7 @@ final class RealServerUITests: XCTestCase {
 
         // Online: sign in and open the newest article so its text is on disk.
         var app = XCUIApplication()
-        app.launchArguments = ["--reset", "--sign-out", "--server", server]
+        app.launchArguments = ["--reset", "--sign-out", "--server", server, "-reader.highlightOnLift", "YES", "-reader.selectionIntroSeen", "YES"]
         app.launch()
         addUIInterruptionMonitor(withDescription: "Save Password") { alert in
             guard alert.buttons["Not Now"].exists else { return false }
@@ -170,7 +172,7 @@ final class RealServerUITests: XCTestCase {
 
         // Back online: the queue uploads on launch.
         app = XCUIApplication()
-        app.launchArguments = ["--server", server]
+        app.launchArguments = ["--server", server, "-reader.highlightOnLift", "YES", "-reader.selectionIntroSeen", "YES"]
         app.launch()
         XCTAssertTrue(firstRow.waitForExistence(timeout: 10))
         sleep(8)

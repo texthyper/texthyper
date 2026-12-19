@@ -62,6 +62,12 @@ final class ReaderSettings {
     static let lineHeightRange = 0 ... 4
     /// Key points at the top of articles, where Apple Intelligence is on.
     static let keyPointsKey = "reader.keyPoints"
+    /// A selection becomes a highlight when the finger lifts, with no menu:
+    /// how the app worked until December 2026. Off: the selection keeps the
+    /// system menu, with Highlight and Note first.
+    static let highlightOnLiftKey = "reader.highlightOnLift"
+    /// The sheet that told someone used to highlighting on lift about the change has shown.
+    static let selectionIntroSeenKey = "reader.selectionIntroSeen"
 
     var theme: Theme { didSet { save() } }
     var fontID: String { didSet { save() } }

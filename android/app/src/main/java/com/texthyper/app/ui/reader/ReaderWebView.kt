@@ -77,13 +77,32 @@ enum class SelectionAction { Highlight, Note }
 
 /**
  * The article WebView. Adds Highlight and Note to the text selection menu
- * and passes the bridge's messages to [onMessage].
+ * and passes the bridge's messages to [onMessage]. With [highlightsOnLift],
+ * the menu has only those two, and a selection that ends without them is
+ * handed to [onSelectionEnded] to become a highlight.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 class ReaderWebView(context: Context, private val assets: ReaderAssets) : WebView(context) {
     var onMessage: (String) -> Unit = {}
     var onSelectionAction: (action: SelectionAction, done: () -> Unit) -> Unit = { _, done -> done() }
     var onOpenExternal: (Uri) -> Unit = {}
+    var highlightsOnLift: () -> Boolean = { false }
+    /**
+     * Whether the selection is in the article body, as the page last said.
+     * Only there does highlighting on lift take Copy and the rest away; the
+     * title keeps the usual menu.
+     */
+    var selectionInArticle = false
+        set(value) {
+            if (field == value) return
+            field = value
+            actionMode?.invalidate()
+        }
+    private var actionMode: ActionMode? = null
+    /** The selection was made or moved while highlighting on lift. */
+    var onSelectionMoved: () -> Unit = {}
+    /** The selection went away without Highlight or Note being picked. */
+    var onSelectionEnded: () -> Unit = {}
 
     init {
         settings.javaScriptEnabled = true
@@ -120,31 +139,58 @@ class ReaderWebView(context: Context, private val assets: ReaderAssets) : WebVie
         super.startActionMode(HighlightActions(callback), type)
 
     private inner class HighlightActions(private val wrapped: ActionMode.Callback) : ActionMode.Callback2() {
+        /** Highlight or Note was picked, so the selection's end is not a highlight of its own. */
+        private var picked = false
+
         override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+            picked = false
+            actionMode = mode
             val created = wrapped.onCreateActionMode(mode, menu)
             menu.add(Menu.NONE, ID_HIGHLIGHT, 0, "Highlight")
             menu.add(Menu.NONE, ID_NOTE, 1, "Note")
+            onlyOurs(menu)
             return created
         }
 
-        override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = wrapped.onPrepareActionMode(mode, menu)
+        override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
+            val changed = wrapped.onPrepareActionMode(mode, menu)
+            onlyOurs(menu)
+            return changed
+        }
+
+        /** Copy and the rest would end the selection, which highlights it. */
+        private fun onlyOurs(menu: Menu) {
+            if (!highlightsOnLift() || !selectionInArticle) return
+            (menu.size() - 1 downTo 0).map { menu.getItem(it) }
+                .filter { it.itemId != ID_HIGHLIGHT && it.itemId != ID_NOTE }
+                .forEach { menu.removeItem(it.itemId) }
+        }
 
         // The selection is read before the menu closes: closing it clears the selection.
         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean = when (item.itemId) {
             ID_HIGHLIGHT -> {
+                picked = true
                 onSelectionAction(SelectionAction.Highlight) { mode.finish() }
                 true
             }
             ID_NOTE -> {
+                picked = true
                 onSelectionAction(SelectionAction.Note) { mode.finish() }
                 true
             }
             else -> wrapped.onActionItemClicked(mode, item)
         }
 
-        override fun onDestroyActionMode(mode: ActionMode) = wrapped.onDestroyActionMode(mode)
+        override fun onDestroyActionMode(mode: ActionMode) {
+            wrapped.onDestroyActionMode(mode)
+            if (actionMode === mode) actionMode = null
+            if (highlightsOnLift() && !picked) onSelectionEnded()
+        }
 
+        // Asked again whenever the selection moves, so the passage is known
+        // before it goes away.
         override fun onGetContentRect(mode: ActionMode, view: View, outRect: Rect) {
+            if (highlightsOnLift()) onSelectionMoved()
             if (wrapped is ActionMode.Callback2) wrapped.onGetContentRect(mode, view, outRect) else super.onGetContentRect(mode, view, outRect)
         }
     }

@@ -6,10 +6,35 @@ import XCTest
 /// the page edges, brings the bars back with a tap on the middle, then goes
 /// back to one column from Text Settings.
 final class TwoPagesUITests: XCTestCase {
+    /// A double tap on a paragraph highlights it on two pages too.
+    func testDoubleTapHighlightsAParagraph() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--fixtures", "--reset", "-reader.twoPages", "YES", "-reader.pageTurns", "YES", "-reader.selectionIntroSeen", "YES"]
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
+
+        let title = app.staticTexts["The Energies of Men"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let window = app.windows.firstMatch.frame
+        try XCTSkipUnless(window.width >= 700 && window.width > window.height, "no room for two pages on this screen")
+        title.tap()
+
+        let webView = app.webViews.firstMatch
+        let opening = webView.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Though it would seem")).firstMatch
+        XCTAssertTrue(opening.waitForExistence(timeout: 10))
+        pause()
+        // Inward: the outer quarter of the pages turns them.
+        opening.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).doubleTap()
+        XCTAssertTrue(app.descendants(matching: .any)["highlight-toolbar"].firstMatch.waitForExistence(timeout: 5), "the paragraph's toolbar opens")
+        XCTAssertTrue(opening.isHittable, "no page turned")
+        snapshot(app, "double-tap-two-pages")
+    }
+
     func testTurningPages() throws {
         let app = XCUIApplication()
         // On an iPad two pages are off until asked for.
-        app.launchArguments = ["--fixtures", "--reset", "-reader.twoPages", "YES", "-reader.pageTurns", "YES"]
+        app.launchArguments = ["--fixtures", "--reset", "-reader.twoPages", "YES", "-reader.pageTurns", "YES", "-reader.selectionIntroSeen", "YES"]
         if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
         app.launch()
         defer { XCUIDevice.shared.orientation = .portrait }

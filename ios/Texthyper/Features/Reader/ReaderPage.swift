@@ -586,6 +586,25 @@ enum ReaderPage {
       },
       paint(highlight) { return reader.paint(highlight); },
       remove(id) { reader.remove(id); },
+      // What a double tap where the last finger came down lands on: a
+      // highlight ({ highlight, rect }), a whole paragraph (selectors), or
+      // null (a link, a heading, a page's edge in two pages).
+      doubleTapTarget() {
+        if (!touchOrigin) return null;
+        const element = document.elementFromPoint(touchOrigin.x, touchOrigin.y);
+        const mark = element?.closest?.(".th-highlight");
+        if (mark) {
+          const id = mark.dataset.highlightId;
+          return { highlight: id, rect: reader.boundingRect(id) };
+        }
+        if (!element || element.closest("a[href]")) return null;
+        if (spread) {
+          const box = document.body.getBoundingClientRect();
+          const x = (touchOrigin.x - box.left) / box.width;
+          if (x < 0.25 || x > 0.75) return null;
+        }
+        return reader.describeParagraph(element);
+      },
       // The selection as a highlight would cover it (whole words, see
       // snapToWords), and where it is on screen.
       currentSelection() {

@@ -28,6 +28,14 @@ data class ReaderSettings(
     /** 1 narrow, 2 medium, 3 wide; the web app's three widths. */
     val width: Int = 2,
     val justify: Boolean = false,
+    /**
+     * A selection becomes a highlight when it ends, with only Highlight and
+     * Note in its menu: the iOS app's old way, kept there as a setting. Off:
+     * the system menu, with Highlight and Note first.
+     */
+    val highlightOnLift: Boolean = false,
+    /** The colour of the next highlight: the last one picked. */
+    val highlightColor: String = "yellow",
 ) {
     fun resolvedTheme(systemDark: Boolean): String = when (theme) {
         ReaderTheme.System -> if (systemDark) "dark" else "light"

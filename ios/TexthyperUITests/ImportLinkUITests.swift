@@ -31,7 +31,7 @@ final class ImportLinkUITests: XCTestCase {
 
     private func launch(account: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--fixtures", account, "--reset"]
+        app.launchArguments = ["--fixtures", account, "--reset", "-reader.selectionIntroSeen", "YES"]
         app.launch()
         return app
     }

@@ -423,6 +423,54 @@ describe("Reader", () => {
     assert.equal(taps.length, 1)
   })
 
+  test("describes the paragraph or list item around a node, whole", () => {
+    const { root } = load()
+    const reader = new Reader(root)
+    const trust = [...root.querySelectorAll("p")].find((p) => p.textContent.startsWith("Trust thyself"))
+    const paragraph = reader.describeParagraph(trust.firstChild)
+    assert.equal(paragraph.quote.exact, normalizeText(trust.textContent))
+    assert.equal(reader.text.slice(paragraph.position.start, paragraph.position.end), paragraph.quote.exact)
+
+    const item = reader.describeParagraph(root.querySelector("li strong"))
+    assert.equal(item.quote.exact, "Whoso would be a man, must be a nonconformist.")
+    assert.ok(reader.describeParagraph(root.querySelector("blockquote p")), "a quoted paragraph counts")
+  })
+
+  test("a list item is its own text, without the list nested under it", () => {
+    const dom = new JSDOM(`<!doctype html><body><article id="article"><ul><li>Point A<ul><li>sub 1</li><li>sub 2</li></ul></li></ul></article>`)
+    const root = dom.window.document.getElementById("article")
+    const reader = new Reader(root)
+    assert.equal(reader.describeParagraph(root.querySelector("li")).quote.exact, "Point A")
+    assert.equal(reader.describeParagraph(root.querySelector("li li")).quote.exact, "sub 1")
+  })
+
+  test("leaves headings, captions and code alone", () => {
+    const { root } = load()
+    const reader = new Reader(root)
+    for (const selector of ["h2", "figcaption", "pre code"]) {
+      assert.equal(reader.describeParagraph(root.querySelector(selector)), null, selector)
+    }
+    assert.equal(reader.describeParagraph(null), null)
+  })
+
+  test("a second tap on the same paragraph, soon and close by, is a double tap", () => {
+    const { dom, root } = load()
+    const reader = new Reader(root)
+    const [first, second] = root.querySelectorAll("li")
+    const tap = (target, x, y) => ({ target, clientX: x, clientY: y })
+    assert.equal(reader.doubleTap(tap(first, 10, 10), 0), null, "one tap is not")
+    assert.equal(reader.doubleTap(tap(first, 14, 12), 250).quote.exact, "To be great is to be misunderstood.")
+    assert.equal(reader.doubleTap(tap(first, 14, 12), 400), null, "a third tap starts over")
+
+    assert.equal(reader.doubleTap(tap(first, 10, 10), 1000), null)
+    assert.equal(reader.doubleTap(tap(first, 10, 10), 1500), null, "too slow")
+    assert.equal(reader.doubleTap(tap(first, 80, 10), 1600), null, "too far")
+    assert.equal(reader.doubleTap(tap(second, 80, 10), 1700), null, "another paragraph")
+    assert.equal(reader.doubleTap(tap(root.querySelector("h2"), 0, 0), 1800), null)
+    assert.equal(reader.doubleTap(tap(root.querySelector("h2"), 0, 0), 1900), null, "not on a heading")
+    void dom
+  })
+
   test("visiblePosition is null where the browser cannot hit-test text", () => {
     const { root } = load()
     const reader = new Reader(root)
