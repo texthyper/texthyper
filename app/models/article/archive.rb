@@ -79,8 +79,11 @@ module Article::Archive
     content_html.gsub(/(src|href)="\/rails\//, "\\1=\"#{host.chomp("/")}/rails/")
   end
 
+  # Only for a lead image the analyzer could read: the content type comes
+  # from the publisher's server, so a "PNG" can be empty or an HTML page,
+  # and libvips raises on every request for its variant.
   def thumbnail
-    return nil unless lead_image.attached? && lead_image.variable?
+    return nil unless lead_image.attached? && lead_image.variable? && lead_image.metadata["width"]
     lead_image.variant(resize_to_fill: [ 160, 160 ], format: :webp, saver: { quality: 80 })
   end
 

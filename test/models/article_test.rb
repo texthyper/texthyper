@@ -233,4 +233,20 @@ class ArticleTest < ActiveSupport::TestCase
     assert_equal "Article", Deletion.last.record_type
     assert_equal article.id, Deletion.last.record_id
   end
+
+  test "thumbnail for a lead image libvips can read" do
+    article = articles(:emerson)
+    article.lead_image.attach(io: StringIO.new(ArticleTestHelper::PIXEL_GIF), filename: "lead.gif", content_type: "image/gif")
+    article.lead_image.analyze
+
+    assert_not_nil article.thumbnail
+  end
+
+  test "no thumbnail when the lead image is not a readable image" do
+    article = articles(:emerson)
+    article.lead_image.attach(io: StringIO.new(""), filename: "preview.png", content_type: "image/png")
+    article.lead_image.analyze
+
+    assert_nil article.thumbnail
+  end
 end
