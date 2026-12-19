@@ -63,6 +63,17 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "show puts a YouTube video above its description, ready to play in place" do
+    @article.update!(url: "https://youtu.be/3DUXXTvx3iI?si=abc")
+    get article_path(@article)
+    assert_select "[data-controller=video][data-video-embed-url-value='https://www.youtube-nocookie.com/embed/3DUXXTvx3iI'] button[data-action='video#play'] img[src='https://i.ytimg.com/vi/3DUXXTvx3iI/hqdefault.jpg']"
+  end
+
+  test "show has no video for an article" do
+    get article_path(@article)
+    assert_select "[data-controller=video]", count: 0
+  end
+
   test "show renders the reader with highlights" do
     get article_path(@article)
     assert_response :success

@@ -52,6 +52,21 @@
             <% end %>
           </header>
 
+          <% if (video_id = @article.youtube_video_id) %>
+            <div class="mb-10 aspect-video overflow-hidden rounded-xl bg-black" data-controller="video"
+                 data-video-embed-url-value="<%= Article::YoutubeVideo.embed_url(video_id) %>" data-video-title-value="<%= @article.display_title %>">
+              <button type="button" class="group relative block size-full cursor-pointer" data-action="video#play" aria-label="Play video">
+                <img src="<%= @article.lead_image.attached? ? rails_storage_proxy_path(@article.lead_image) : "https://i.ytimg.com/vi/#{video_id}/hqdefault.jpg" %>" alt=""
+                     class="size-full object-cover outline-1 -outline-offset-1 outline-ink/10 rounded-xl">
+                <span class="absolute inset-0 grid place-items-center pointer-events-none">
+                  <span class="grid place-items-center size-16 rounded-full bg-black/60 text-white backdrop-blur-sm transition-[background-color,scale] duration-150 ease-out [@media(hover:hover)]:group-hover:bg-black/80 group-active:scale-[0.97]">
+                    <%= icon "play", filled: true, class: "size-6 translate-x-0.5" %>
+                  </span>
+                </span>
+              </button>
+            </div>
+          <% end %>
+
           <% if @article.ready? %>
             <div class="reader-body" data-reader-target="body" data-action="mouseup->reader#selectionChanged keyup->reader#selectionChanged"><%= @article.content_html.html_safe %></div>
           <% elsif @article.pending? %>

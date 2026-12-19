@@ -121,7 +121,7 @@ class ReaderController(
         val current = container.db.library().article(article.id) ?: article
         this.article = current
         val settings = container.readerSettings.settings.value.toJs(systemDark())
-        assets.imageSources = ReaderPage.imageSources(html)
+        assets.imageSources = ReaderPage.imageSources(html + ReaderPage.video(current))
         webView.loadDataWithBaseURL(ReaderPage.baseUrl(article.id), ReaderPage.html(current, html, settings), "text/html", "utf-8", null)
     }
 

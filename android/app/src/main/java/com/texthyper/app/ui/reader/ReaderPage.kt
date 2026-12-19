@@ -2,6 +2,7 @@ package com.texthyper.app.ui.reader
 
 import com.texthyper.app.data.Article
 import com.texthyper.app.data.ArticleStorage
+import com.texthyper.app.data.YouTubeVideo
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.serialization.json.JsonObject
@@ -43,6 +44,7 @@ object ReaderPage {
               <h1 class="th-title">${escape(article.title)}</h1>
               <p class="th-byline">$byline</p>
             </header>
+            ${rewriteImages(video(article))}
             <article id="article">${rewriteImages(contentHtml)}</article>
             <footer class="th-footer"><a href="${escape(article.url)}">View original</a></footer>
             </main>
@@ -55,6 +57,24 @@ object ReaderPage {
             </html>
         """.trimIndent()
     }
+
+    /**
+     * A saved YouTube video: its thumbnail with a play button, above the
+     * description. A link, so the page's link handler opens it in YouTube.
+     * Outside `#article`, where highlights are anchored. Empty for anything
+     * that isn't a video.
+     */
+    fun video(article: Article): String {
+        val video = YouTubeVideo.from(article.url) ?: return ""
+        return """<a class="th-video" href="${escape(video.watchUrl)}" aria-label="Play on YouTube">""" +
+            """<img src="${escape(video.thumbnailUrl(article.leadImageUrl))}" alt="" """ +
+            """onerror="this.onerror = null; this.src = '${escape(video.youTubeThumbnailUrl)}'">""" +
+            """<span class="th-video-play" aria-hidden="true">$PLAY_ICON</span></a>"""
+    }
+
+    // Heroicons play, solid.
+    private const val PLAY_ICON =
+        """<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd"/></svg>"""
 
     /**
      * Every remote image goes through `images/<file>`: [ReaderAssets] serves
@@ -117,6 +137,13 @@ object ReaderPage {
         .th-header { margin-bottom: 1.6em; }
         .th-title { font-size: 1.55em; line-height: 1.2; margin: 0 0 0.45em; font-weight: 600; letter-spacing: -0.015em; }
         .th-byline { color: var(--th-muted); font-family: "Geist", sans-serif; font-size: 0.72em; margin: 0; }
+        .th-video { position: relative; display: block; aspect-ratio: 16 / 9; margin: 0 0 1.6em; border-radius: 6px; overflow: hidden; background: var(--th-code-bg); transition: scale 150ms ease-out; }
+        .th-video:active { scale: 0.98; }
+        .th-video img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .th-video::after { content: ""; position: absolute; inset: 0; border-radius: inherit; outline: 1px solid rgba(0, 0, 0, 0.1); outline-offset: -1px; pointer-events: none; }
+        :root[data-theme="dark"] .th-video::after, :root[data-theme="black"] .th-video::after { outline-color: rgba(255, 255, 255, 0.1); }
+        .th-video-play { position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #ffffff; pointer-events: none; }
+        .th-video-play svg { width: 28px; height: 28px; margin-left: 3px; }
         article { text-align: var(--th-align); hyphens: none; }
         article p, article ul, article ol, article blockquote, article pre, article figure, article table { margin: 0 0 1.1em; }
         article h1, article h2, article h3, article h4 { line-height: 1.25; margin: 1.6em 0 0.6em; font-weight: 650; text-align: left; }

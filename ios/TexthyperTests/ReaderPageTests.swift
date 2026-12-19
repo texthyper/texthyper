@@ -36,6 +36,21 @@ struct ReaderPageTests {
         #expect(html.contains("--th-font: \(settings.font.css)"))
     }
 
+    /// A saved YouTube video shows its thumbnail above the description, as a
+    /// link to the video and outside the text highlights anchor to.
+    @Test func showsAYouTubeVideoAboveTheArticle() throws {
+        let now = Date()
+        let article = Article(dto: ArticleDTO(id: "1", url: "https://youtu.be/dQw4w9WgXcQ", title: "T", siteName: "YouTube", savedAt: now, createdAt: now, updatedAt: now))
+        let html = ReaderPage.html(for: article, contentHTML: "<p>About</p>", storage: .temporary(), settings: [:])
+        let video = try #require(html.range(of: #"<a class="th-video" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ""#))
+        let body = try #require(html.range(of: #"<article id="article">"#))
+        #expect(video.upperBound < body.lowerBound)
+        #expect(html.contains("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"))
+
+        let page = Article(dto: ArticleDTO(id: "2", url: "https://example.com/watch?v=dQw4w9WgXcQ", title: "T", savedAt: now, createdAt: now, updatedAt: now))
+        #expect(!ReaderPage.html(for: page, contentHTML: "<p>x</p>", storage: .temporary(), settings: [:]).contains("th-video\""))
+    }
+
     @Test func imageURLsAreFoundInDocumentOrderWithoutDuplicates() {
         let html = #"<img src="https://a.test/1.png"><img src="/relative.png"><img src="https://a.test/2.png"><img src="https://a.test/1.png">"#
         let urls = ArticleStorage.imageURLs(in: html).map(\.absoluteString)

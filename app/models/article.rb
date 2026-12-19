@@ -156,6 +156,10 @@ class Article < ApplicationRecord
     [ (word_count / WORDS_PER_MINUTE.to_f).ceil, 1 ].max
   end
 
+  def youtube_video_id
+    Article::YoutubeVideo.id_for(url)
+  end
+
   def display_title
     title.presence || domain.presence || url
   end

@@ -5,7 +5,8 @@
 # unreachable comes from the Wayback Machine instead, with its lead image.
 # wayback_only: skips the live fetch for an article whose live fetch already
 # failed. Failures leave the article listed as failed with its URL and the
-# reason. A Google Doc is read from its plain view (Article::GoogleDoc).
+# reason. A Google Doc is read from its plain view (Article::GoogleDoc), a
+# YouTube video from YouTube (Article::YoutubeVideo).
 class Article::Extraction
   MAX_IMAGES = 20
   # Every Wayback request counts against its tight limits, so a page from it
@@ -21,35 +22,11 @@ class Article::Extraction
   end
 
   def run
-    html = stored_page || fetch
-    post = Article::XPost.find(html, article.url)
-    result = extract_page(html, post)
-    content = Article::Sanitizer.sanitize(result["content_html"], base_url: article.url)
-    titles = [ google_doc? ? Article::GoogleDoc.title(article.title) : article.title, result["title"] ]
-    if post
-      if (shared = extract_shared(post))
-        result, content = shared
-        titles = [ result["title"], article.title ]
-      else
-        content = Article::Sanitizer.sanitize(post.to_html, base_url: article.url)
-        result = result.merge("excerpt" => post.text)
-      end
+    if (video_id = Article::YoutubeVideo.id_for(article.url))
+      store_video(video_id)
+    else
+      store_page
     end
-    content = archive_images(content)
-    archive_lead_image(result["lead_image_url"])
-    archive_favicon(result["favicon_url"])
-
-    article.set_content(content)
-    article.update!(
-      title: titles.map { it.to_s.squish.truncate(500) }.find(&:present?) || article.domain.to_s,
-      author: result["author"].to_s.squish.truncate(255).presence,
-      site_name: result["site_name"].to_s.squish.truncate(255).presence || article.domain,
-      published_at: parse_time(result["published_at"]),
-      excerpt: result["excerpt"].to_s.squish.truncate(600).presence || article.content_text.to_s.truncate(400),
-      lead_image_url: result["lead_image_url"].to_s.truncate(2048).presence,
-      status: "ready",
-      error_message: nil
-    )
     article
   rescue Article::Fetcher::Error, Article::Extractor::Error => e
     fail_with(e.message)
@@ -61,6 +38,72 @@ class Article::Extraction
   end
 
   private
+    def store_page
+      html = stored_page || fetch
+      post = Article::XPost.find(html, article.url)
+      result = extract_page(html, post)
+      content = Article::Sanitizer.sanitize(result["content_html"], base_url: article.url)
+      titles = [ google_doc? ? Article::GoogleDoc.title(article.title) : article.title, result["title"] ]
+      if post
+        if (shared = extract_shared(post))
+          result, content = shared
+          titles = [ result["title"], article.title ]
+        else
+          content = Article::Sanitizer.sanitize(post.to_html, base_url: article.url)
+          result = result.merge("excerpt" => post.text)
+        end
+      end
+      content = archive_images(content)
+      archive_lead_image(result["lead_image_url"])
+      archive_favicon(result["favicon_url"])
+
+      article.set_content(content)
+      article.update!(
+        title: titles.map { it.to_s.squish.truncate(500) }.find(&:present?) || article.domain.to_s,
+        author: result["author"].to_s.squish.truncate(255).presence,
+        site_name: result["site_name"].to_s.squish.truncate(255).presence || article.domain,
+        published_at: parse_time(result["published_at"]),
+        excerpt: result["excerpt"].to_s.squish.truncate(600).presence || article.content_text.to_s.truncate(400),
+        lead_image_url: result["lead_image_url"].to_s.truncate(2048).presence,
+        status: "ready",
+        error_message: nil
+      )
+    end
+
+    # A video's own text is its description; the readers show the video
+    # above it, its thumbnail as the lead image.
+    def store_video(video_id)
+      @video = true
+      video = Article::YoutubeVideo.new(video_id).load(article.original_html)
+      if video.fetched_page && article.original_source != "client"
+        article.original_html = video.fetched_page
+        article.original_source = "fetched"
+        article.save!
+      end
+      content = Article::Sanitizer.sanitize(video.content_html, base_url: video.watch_url)
+      thumbnail_url = archive_thumbnail(video)
+
+      article.set_content(content)
+      article.update!(
+        title: video.title.squish.truncate(500),
+        author: video.channel.to_s.squish.truncate(255).presence,
+        site_name: "YouTube",
+        published_at: parse_time(video.published_at),
+        excerpt: article.content_text.to_s.squish.truncate(600).presence,
+        lead_image_url: thumbnail_url,
+        status: "ready",
+        error_message: nil
+      )
+    end
+
+    # An earlier extraction of the video's empty page may have left
+    # YouTube's logo as the lead image.
+    def archive_thumbnail(video)
+      return article.lead_image_url if article.lead_image.attached? && video.thumbnail_urls.include?(article.lead_image_url)
+      article.lead_image.purge if article.lead_image.attached?
+      video.thumbnail_urls.find { archive_lead_image(it) }
+    end
+
     # A Google Doc's editor page has none of its text: fetch the Doc instead.
     def stored_page
       html = article.original_html.presence
@@ -133,8 +176,9 @@ class Article::Extraction
       article.original_source == "wayback"
     end
 
+    # A video's thumbnail is always on YouTube, whatever its page came from.
     def fetch_image(url)
-      if from_wayback?
+      if from_wayback? && !@video
         Article::Wayback.fetch_image(url, at: article.saved_at)
       else
         Article::Fetcher.fetch_image(url)

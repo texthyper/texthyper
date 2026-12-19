@@ -59,6 +59,7 @@ enum ReaderPage {
           <h1 class="th-title">\(escape(article.title))</h1>
           <p class="th-byline">\(byline.joined(separator: " · "))</p>
         </header>
+        \(videoSection(for: article, manifest: manifest))
         \(keyPointsSection(keyPoints))
         <article id="article">\(body)</article>
         <footer class="th-footer">
@@ -72,6 +73,21 @@ enum ReaderPage {
         <script type="module" src="/reader/bridge.js"></script>
         </body>
         </html>
+        """
+    }
+
+    /// A saved YouTube video: its thumbnail with a play button, a link the
+    /// reader opens in YouTube. Outside `#article`, like the key points, so
+    /// highlights still anchor to the description alone.
+    static func videoSection(for article: Article, manifest: [String: String]) -> String {
+        guard let video = YouTubeVideo(url: article.url) else { return "" }
+        let thumbnail = video.thumbnailURL(leadImage: article.thumbnailURL).absoluteString
+        let src = manifest[thumbnail].map { "images/\($0)" } ?? thumbnail
+        return """
+        <a class="th-video" href="\(escape(video.watchURL.absoluteString))" aria-label="Play on YouTube">\
+        <img src="\(escape(src))" alt="" onerror="this.onerror = null; this.src = '\(escape(video.youTubeThumbnailURL.absoluteString))'">\
+        <span class="th-video-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11.24-6.86a1 1 0 0 0 0-1.72L9.5 4.28A1 1 0 0 0 8 5.14z"/></svg></span>\
+        </a>
         """
     }
 
@@ -239,6 +255,22 @@ enum ReaderPage {
     @media (prefers-reduced-motion: reduce) { .th-keypoints-pending li { animation: none; } }
     .th-keypoints-note { color: var(--th-muted); margin: -0.4em 0 0.8em; font-size: 0.9em; }
     .th-keypoints-ask { color: var(--th-link); font-weight: 600; text-decoration: none; }
+    .th-video {
+      position: relative; display: block; aspect-ratio: 16 / 9; margin: 0 0 1.6em;
+      border-radius: 6px; overflow: hidden; background: var(--th-code-bg);
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent; break-inside: avoid;
+    }
+    .th-video img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .th-video-play {
+      position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+      display: grid; place-items: center; border-radius: 50%;
+      background: rgba(0, 0, 0, 0.6); color: #fff;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease-out, background-color 0.15s ease-out;
+    }
+    .th-video-play svg { width: 30px; height: 30px; fill: currentColor; margin-left: 3px; }
+    .th-video:active .th-video-play { transform: scale(0.94); background: rgba(0, 0, 0, 0.72); }
     .th-footer { margin-top: 3em; padding-top: 1em; border-top: 1px solid var(--th-rule); font-size: 0.8em; }
     .th-footer a { color: var(--th-muted); }
     /* The tapped highlight: a deeper shade, not an outline, which would box

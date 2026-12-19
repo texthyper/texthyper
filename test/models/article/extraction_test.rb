@@ -360,6 +360,39 @@ class Article::ExtractionTest < ActiveSupport::TestCase
     assert @article.favicon.attached?
   end
 
+  test "a YouTube video gets its title, channel and thumbnail, and its description as the text" do
+    article = Article.save_url(users(:marc), url: "https://youtu.be/3DUXXTvx3iI?si=abc")
+    stub_request(:get, %r{\Ahttps://www\.youtube\.com/oembed\?}).to_return(status: 200, headers: { "Content-Type" => "application/json" },
+      body: { title: "Walking", author_name: "Thoreau Reads", thumbnail_url: "https://i.ytimg.com/vi/3DUXXTvx3iI/hqdefault.jpg" }.to_json)
+    stub_page("https://www.youtube.com/watch?v=3DUXXTvx3iI", body: %(<html><script>{"shortDescription":"Half the walk is but retracing our steps."}</script></html>))
+    stub_request(:get, "https://i.ytimg.com/vi/3DUXXTvx3iI/maxresdefault.jpg").to_return(status: 404)
+    stub_image("https://i.ytimg.com/vi/3DUXXTvx3iI/hqdefault.jpg", content_type: "image/jpeg")
+
+    Article::Extraction.new(article, extractor: ->(*) { flunk "a video isn't extracted" }).run
+    article.reload
+
+    assert_equal "ready", article.status
+    assert_equal "Walking", article.title
+    assert_equal "Thoreau Reads", article.author
+    assert_equal "YouTube", article.site_name
+    assert_equal "<p>Half the walk is but retracing our steps.</p>", article.content_html
+    assert_equal 8, article.word_count
+    assert_equal "https://i.ytimg.com/vi/3DUXXTvx3iI/hqdefault.jpg", article.lead_image_url
+    assert article.lead_image.attached?
+    assert_equal "3DUXXTvx3iI", article.youtube_video_id
+  end
+
+  test "a YouTube video that is gone fails with a reason" do
+    article = Article.save_url(users(:marc), url: "https://www.youtube.com/watch?v=3DUXXTvx3iI")
+    stub_request(:get, %r{\Ahttps://www\.youtube\.com/oembed\?}).to_return(status: 404)
+    stub_page("https://www.youtube.com/watch?v=3DUXXTvx3iI", body: "<html><title> - YouTube</title></html>")
+
+    extract(article)
+
+    assert_equal "failed", article.reload.status
+    assert_equal Article::YoutubeVideo::NOT_FOUND, article.error_message
+  end
+
   private
     def google_doc_editor_page
       <<~HTML
