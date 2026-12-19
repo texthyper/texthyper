@@ -39,7 +39,7 @@ It ships in two places:
 
 ### The highlights widget
 
-`TexthyperWidget` shows one of your highlights at random on the home or lock screen, a new one every three hours, and reloads whenever the app finishes a sync. It reads the local store in the app group, so it works offline and needs no token. Tapping it opens `texthyper://articles/<id>?highlight=<id>`, which opens the article at that passage.
+`TexthyperWidget` shows one of your highlights at random on the home or lock screen, a new one every three hours, and reloads whenever the app finishes a sync. It reads the local store in the app group, so it works offline and needs no token. It lays each candidate out at the widget's size and picks passages that show whole, down to 75% of the text size; when there are too few, the shortest of the rest are cut with an ellipsis. Tapping it opens `texthyper://articles/<id>?highlight=<id>`, which opens the article at that passage.
 
 ### Siri, Spotlight and Apple Intelligence
 
