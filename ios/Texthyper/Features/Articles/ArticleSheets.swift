@@ -355,10 +355,9 @@ struct AddLinkView: View {
                     .autocorrectionDisabled()
                     .submitLabel(.done)
                     .onSubmit(save)
-                if UIPasteboard.general.hasURLs {
-                    Button("Paste from Clipboard") {
-                        text = UIPasteboard.general.url?.absoluteString ?? text
-                    }
+                PasteButton(payloadType: String.self) { strings in
+                    guard let string = strings.first else { return }
+                    text = string.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
             }
             .navigationTitle("Add Link")
