@@ -26,6 +26,7 @@ import com.texthyper.app.data.SyncOutcome
 import com.texthyper.app.data.TexthyperDatabase
 import com.texthyper.app.data.libraryCounts
 import com.texthyper.app.ui.reader.ReaderSettingsStore
+import com.texthyper.app.ui.whatsnew.WhatsNewStore
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +57,7 @@ class AppContainer(private val context: Context) {
     val changes = LocalChanges(db, storage)
     val readerSettings = ReaderSettingsStore(context)
     val preferences = AppPreferences(context)
+    val whatsNew = WhatsNewStore(context)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Kept warm for a moment after the drawer closes, so reopening it doesn't count again. */

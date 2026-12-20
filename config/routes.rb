@@ -34,6 +34,7 @@ Rails.application.routes.draw do
       resource :search, only: :show
       resource :me, only: %i[ show update destroy ]
       post "me/deletion_code", to: "deletion_codes#create", as: :me_deletion_code
+      resources :prompt_events, only: :create
     end
   end
 

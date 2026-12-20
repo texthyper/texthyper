@@ -268,6 +268,44 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /prompt_events:
+    post:
+      tags: [Account]
+      summary: Count what the What's New or review screen did
+      operationId: createPromptEvent
+      description: |
+        The apps send one when the What's New or review screen shows, and when
+        someone taps Rate or Send feedback on it, so we can see whether asking
+        for reviews works. `requested` is a tap that asked for the system's own
+        rating card; `rated` is one that opened the store's review page. The platform comes from the token. Limited to 30 an
+        hour per account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt, name]
+              properties:
+                prompt:
+                  type: string
+                  enum: [whats_new, review]
+                name:
+                  type: string
+                  enum: [shown, requested, rated, feedback]
+                app_version:
+                  type: string
+                  maxLength: 50
+      responses:
+        "201":
+          description: Counted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
   /me:
     get:
       tags: [Account]

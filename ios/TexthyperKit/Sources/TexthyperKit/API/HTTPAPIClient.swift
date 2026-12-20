@@ -76,6 +76,10 @@ public struct HTTPAPIClient: APIClient {
         try await sendIgnoringBody("POST", "articles/\(id)/reports", bodyData: APIJSON.encoder.encode(input))
     }
 
+    public func recordPromptEvent(_ event: PromptEvent) async throws {
+        try await sendIgnoringBody("POST", "prompt_events", bodyData: APIJSON.encoder.encode(event))
+    }
+
     // MARK: Highlights
 
     public func highlights(articleID: String) async throws -> [HighlightDTO] {

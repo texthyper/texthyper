@@ -83,6 +83,10 @@ class HttpApiClient(
         send("POST", "articles/$id/reports", ApiJson.encodeToJsonElement(input))
     }
 
+    override suspend fun recordPromptEvent(event: PromptEvent) {
+        send("POST", "prompt_events", ApiJson.encodeToJsonElement(event))
+    }
+
     override suspend fun createHighlight(articleId: String, input: HighlightInput): HighlightDto =
         decode(send("POST", "articles/$articleId/highlights", ApiJson.encodeToJsonElement(input)))
 

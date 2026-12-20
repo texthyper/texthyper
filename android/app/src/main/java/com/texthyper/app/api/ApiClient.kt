@@ -23,6 +23,9 @@ interface ApiClient {
     suspend fun deleteArticle(id: String)
     suspend fun reportArticle(id: String, input: ArticleReportInput)
 
+    /** Counts what the What's New or review screen did. */
+    suspend fun recordPromptEvent(event: PromptEvent)
+
     suspend fun createHighlight(articleId: String, input: HighlightInput): HighlightDto
     suspend fun updateHighlight(id: String, input: HighlightInput): HighlightDto
     suspend fun deleteHighlight(id: String)

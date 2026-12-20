@@ -669,6 +669,40 @@ ALTER SEQUENCE public.oauth_applications_id_seq OWNED BY public.oauth_applicatio
 
 
 --
+-- Name: prompt_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.prompt_events (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    prompt character varying NOT NULL,
+    name character varying NOT NULL,
+    platform character varying NOT NULL,
+    app_version character varying,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: prompt_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.prompt_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: prompt_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.prompt_events_id_seq OWNED BY public.prompt_events.id;
+
+
+--
 -- Name: revisions; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -981,6 +1015,13 @@ ALTER TABLE ONLY public.oauth_applications ALTER COLUMN id SET DEFAULT nextval('
 
 
 --
+-- Name: prompt_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.prompt_events ALTER COLUMN id SET DEFAULT nextval('public.prompt_events_id_seq'::regclass);
+
+
+--
 -- Name: sessions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1157,6 +1198,14 @@ ALTER TABLE ONLY public.oauth_access_tokens
 
 ALTER TABLE ONLY public.oauth_applications
     ADD CONSTRAINT oauth_applications_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: prompt_events prompt_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.prompt_events
+    ADD CONSTRAINT prompt_events_pkey PRIMARY KEY (id);
 
 
 --
@@ -1502,6 +1551,20 @@ CREATE UNIQUE INDEX index_oauth_applications_on_uid ON public.oauth_applications
 
 
 --
+-- Name: index_prompt_events_on_prompt_and_name_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_prompt_events_on_prompt_and_name_and_created_at ON public.prompt_events USING btree (prompt, name, created_at);
+
+
+--
+-- Name: index_prompt_events_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_prompt_events_on_user_id ON public.prompt_events USING btree (user_id);
+
+
+--
 -- Name: index_sessions_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1562,6 +1625,14 @@ CREATE UNIQUE INDEX index_tags_on_user_id_lower_name ON public.tags USING btree 
 --
 
 CREATE UNIQUE INDEX index_users_on_email_address ON public.users USING btree (email_address);
+
+
+--
+-- Name: prompt_events fk_rails_021f675ad9; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.prompt_events
+    ADD CONSTRAINT fk_rails_021f675ad9 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -1779,6 +1850,7 @@ ALTER TABLE ONLY public.login_codes
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219180000'),
 ('20261212190000'),
 ('20261211130000'),
 ('20261207170000'),

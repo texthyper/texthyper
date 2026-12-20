@@ -5,6 +5,9 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("sawBetaWelcome") private var sawBetaWelcome = false
     @State private var showingBetaWelcome = false
+    @AppStorage("whatsNewSeenVersion") private var whatsNewSeenVersion: String?
+    @AppStorage("reviewRatedAt") private var reviewRatedAt: Double = 0
+    @State private var showingWhatsNew = false
 
     var body: some View {
         Group {
@@ -22,6 +25,44 @@ struct RootView: View {
             sawBetaWelcome = true
         } content: {
             BetaWelcomeView()
+        }
+        .task { showWhatsNewIfDue() }
+        .fullScreenCover(isPresented: $showingWhatsNew) {
+            WhatsNewView(
+                release: WhatsNew.release,
+                asksForReview: WhatsNew.asksForReview(lastRatedAt: reviewRatedAt > 0 ? Date(timeIntervalSince1970: reviewRatedAt) : nil),
+                record: record
+            )
+        }
+    }
+
+    /// At launch only, and only for someone already signed in: a new reader
+    /// has nothing to compare with, so their first launch counts as seen.
+    /// Never on the launch that shows the beta welcome.
+    private func showWhatsNewIfDue() {
+        let release = WhatsNew.release.version
+        #if DEBUG
+            // `--whats-new` shows it whatever the version (screenshots, trying it out).
+            if CommandLine.arguments.contains("--whats-new") {
+                showingWhatsNew = true
+                return
+            }
+        #endif
+        guard model.isSignedIn else {
+            whatsNewSeenVersion = release
+            return
+        }
+        guard !(model.isBeta && !sawBetaWelcome) else { return }
+        if WhatsNew.isDue(release: release, appVersion: WhatsNew.appVersion, seenVersion: whatsNewSeenVersion) {
+            whatsNewSeenVersion = release
+            showingWhatsNew = true
+        }
+    }
+
+    private func record(_ prompt: PromptEvent.Prompt, _ name: PromptEvent.Name) {
+        let client = model.client
+        Task {
+            try? await client.recordPromptEvent(PromptEvent(prompt: prompt, name: name, appVersion: WhatsNew.appVersion))
         }
     }
 }

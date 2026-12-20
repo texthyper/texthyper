@@ -1,6 +1,7 @@
 package com.texthyper.app
 
 import com.texthyper.app.api.ApiClient
+import com.texthyper.app.api.PromptEvent
 import com.texthyper.app.api.ApiError
 import com.texthyper.app.api.ArticleDto
 import com.texthyper.app.api.ArticlePatch
@@ -152,6 +153,11 @@ class FakeServer(private val pageSize: Int = 200) : ApiClient {
     override suspend fun reportArticle(id: String, input: ArticleReportInput) {
         check()
         calls += "report:$id"
+    }
+
+    override suspend fun recordPromptEvent(event: PromptEvent) {
+        check()
+        calls += "prompt:${event.prompt}:${event.name}"
     }
 
     override suspend fun createHighlight(articleId: String, input: HighlightInput): HighlightDto {

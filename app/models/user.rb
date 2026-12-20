@@ -15,6 +15,7 @@ class User < ApplicationRecord
   has_many :exports, dependent: :destroy
   has_many :imports, dependent: :destroy
   has_many :mcp_feedbacks, dependent: :delete_all
+  has_many :prompt_events, dependent: :delete_all
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
 

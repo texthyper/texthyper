@@ -5,17 +5,19 @@ import UIKit
 enum BetaFeedback {
     static let address = "hello@texthyper.com"
 
+    static let betaSubject = "Texthyper beta feedback"
+
     @MainActor
-    static var emailURL: URL {
-        emailURL(version: version, device: "\(deviceModel), \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+    static func emailURL(subject: String = betaSubject) -> URL {
+        emailURL(subject: subject, version: version, device: "\(deviceModel), \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
     }
 
-    static func emailURL(version: String, device: String) -> URL {
+    static func emailURL(subject: String = betaSubject, version: String, device: String) -> URL {
         var components = URLComponents()
         components.scheme = "mailto"
         components.path = address
         components.queryItems = [
-            URLQueryItem(name: "subject", value: "Texthyper beta feedback"),
+            URLQueryItem(name: "subject", value: subject),
             URLQueryItem(name: "body", value: "\n\n\nTexthyper \(version)\n\(device)"),
         ]
         return components.url!

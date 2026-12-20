@@ -138,6 +138,28 @@ data class SaveArticleInput(
     val archived: Boolean? = null,
 )
 
+/** What the What's New or review screen did, counted on the server. */
+@Serializable
+data class PromptEvent(
+    val prompt: Prompt,
+    val name: Name,
+    @SerialName("app_version") val appVersion: String? = null,
+) {
+    @Serializable
+    enum class Prompt {
+        @SerialName("whats_new") WhatsNew,
+        @SerialName("review") Review,
+    }
+
+    @Serializable
+    enum class Name {
+        @SerialName("shown") Shown,
+        @SerialName("requested") Requested,
+        @SerialName("rated") Rated,
+        @SerialName("feedback") Feedback,
+    }
+}
+
 /** A reader telling the server an article came out wrong, so its site's extraction can be fixed. */
 @Serializable
 data class ArticleReportInput(

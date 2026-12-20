@@ -55,6 +55,8 @@ public struct FixtureAPIClient: APIClient {
 
     public func reportArticle(id _: String, _: ArticleReportInput) async throws {}
 
+    public func recordPromptEvent(_: PromptEvent) async throws {}
+
     public func highlights(articleID: String) async throws -> [HighlightDTO] {
         await store.highlights(articleID: articleID)
     }

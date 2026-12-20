@@ -74,6 +74,8 @@ public protocol APIClient: Sendable {
     func updateArticle(id: String, _ patch: ArticlePatch) async throws -> ArticleDTO
     func deleteArticle(id: String) async throws
     func reportArticle(id: String, _ input: ArticleReportInput) async throws
+    /// Counts what the What's New or review screen did.
+    func recordPromptEvent(_ event: PromptEvent) async throws
 
     func highlights(articleID: String) async throws -> [HighlightDTO]
     func createHighlight(articleID: String, _ input: HighlightInput) async throws -> HighlightDTO

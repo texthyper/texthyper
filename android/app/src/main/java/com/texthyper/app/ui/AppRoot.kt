@@ -39,6 +39,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.texthyper.app.AppContainer
+import com.texthyper.app.BuildConfig
+import com.texthyper.app.api.PromptEvent
 import com.texthyper.app.data.Folder
 import com.texthyper.app.ui.library.ArchivedFromReader
 import com.texthyper.app.ui.library.LibraryPane
@@ -47,14 +49,31 @@ import com.texthyper.app.ui.library.SectionsDrawer
 import com.texthyper.app.ui.reader.ReaderScreen
 import com.texthyper.app.ui.settings.SettingsScreen
 import com.texthyper.app.ui.signin.SignInScreen
+import com.texthyper.app.ui.whatsnew.WhatsNew
+import com.texthyper.app.ui.whatsnew.WhatsNewScreen
 import kotlinx.coroutines.launch
 
 @Composable
-fun AppRoot(container: AppContainer) {
+fun AppRoot(container: AppContainer, showWhatsNew: Boolean = false) {
     val account by container.session.account.collectAsStateWithLifecycle()
     if (account == null) {
         SignInScreen(container)
         return
+    }
+
+    var showingWhatsNew by rememberSaveable { mutableStateOf(showWhatsNew) }
+    if (showingWhatsNew) {
+        WhatsNewScreen(
+            release = WhatsNew.release,
+            asksForReview = WhatsNew.asksForReview(container.whatsNew.reviewRatedAt),
+            store = container.whatsNew,
+            record = { prompt, name ->
+                container.scope.launch {
+                    runCatching { container.api.recordPromptEvent(PromptEvent(prompt, name, BuildConfig.VERSION_NAME)) }
+                }
+            },
+            onDismiss = { showingWhatsNew = false },
+        )
     }
 
     var sectionKey by rememberSaveable { mutableStateOf(Section.Home.key) }

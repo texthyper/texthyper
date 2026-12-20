@@ -497,6 +497,33 @@ public struct ArticleReportInput: Codable, Sendable, Equatable {
     }
 }
 
+/// What the What's New or review screen did, counted on the server.
+public struct PromptEvent: Codable, Sendable, Equatable {
+    public enum Prompt: String, Codable, Sendable {
+        case whatsNew = "whats_new"
+        case review
+    }
+
+    public enum Name: String, Codable, Sendable {
+        case shown, requested, rated, feedback
+    }
+
+    public var prompt: Prompt
+    public var name: Name
+    public var appVersion: String?
+
+    public init(prompt: Prompt, name: Name, appVersion: String? = nil) {
+        self.prompt = prompt
+        self.name = name
+        self.appVersion = appVersion
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case prompt, name
+        case appVersion = "app_version"
+    }
+}
+
 public struct TokenResponse: Codable, Sendable {
     public var token: String
 
