@@ -108,7 +108,7 @@ Rails.application.routes.draw do
     resources :setup_steps, only: :destroy
 
     resources :folders, only: %i[ show create update destroy ]
-    resources :tags, only: %i[ show destroy ], param: :name, constraints: { name: /[^\/]+/ }
+    resources :tags, only: %i[ show destroy ], param: :name, constraints: { name: /.+/ }
 
     namespace :settings do
       root to: "accounts#show"

@@ -63,6 +63,21 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a tag with a slash in its name has a working list" do
+    @article.taggings.create!(tag: users(:marc).tags.create!(name: "technology/ai"))
+
+    get root_path
+    assert_response :success
+    assert_select "a[href='#{tag_path("technology/ai")}']"
+
+    get tag_path("technology/ai")
+    assert_response :success
+    assert_select "h1", text: /#technology\/ai/
+
+    delete tag_path("technology/ai")
+    assert_redirected_to root_path
+  end
+
   test "show puts a YouTube video above its description, ready to play in place" do
     @article.update!(url: "https://youtu.be/3DUXXTvx3iI?si=abc")
     get article_path(@article)
