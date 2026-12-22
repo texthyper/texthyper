@@ -45,6 +45,47 @@ class OrganizingTest < ApplicationSystemTestCase
     assert @other.reload.archived?
   end
 
+  test "a folder is renamed and deleted from its right-click menu in the sidebar" do
+    find("#sidebar .nav-item", text: "Video").right_click
+    within("#menu_folder_#{folders(:video).id}:popover-open") { click_on "Rename folder" }
+    within "dialog[open]" do
+      find("input[name='folder[name]']").fill_in(with: "Watch later")
+      click_on "Rename"
+    end
+    assert_text "Folder renamed."
+    assert_equal root_path, page.current_path
+
+    find("#sidebar .nav-item", text: "Watch later").right_click
+    accept_confirm { within("#menu_folder_#{folders(:video).id}:popover-open") { click_on "Delete folder" } }
+    assert_text "Folder deleted."
+    assert_no_selector "#sidebar .nav-item", text: "Watch later"
+  end
+
+  test "a folder's own page has its menu in the header" do
+    find("#sidebar .nav-item", text: "Video").click
+    find("[aria-label='Folder options']").click
+    within("#folder_menu:popover-open") { click_on "Rename folder" }
+    within "dialog[open]" do
+      find("input[name='folder[name]']").fill_in(with: "Watch later")
+      click_on "Rename"
+    end
+    assert_text "Folder renamed."
+    assert_selector "h1", text: "Watch later"
+  end
+
+  test "a tag is deleted from its right-click menu, and from the header on its own page" do
+    find("#sidebar .nav-item", text: "management").right_click
+    accept_confirm { within("#menu_tag_#{tags(:management).id}:popover-open") { click_on "Delete tag" } }
+    assert_text "Tag deleted."
+    assert_no_selector "#sidebar .nav-item", text: "management"
+
+    find("#sidebar .nav-item", text: "longreads").click
+    find("[aria-label='Tag options']").click
+    accept_confirm { within("#tag_menu:popover-open") { click_on "Delete tag" } }
+    assert_no_selector "#sidebar .nav-item", text: "longreads"
+    assert_equal root_path, page.current_path
+  end
+
   test "dragging articles onto a sidebar folder" do
     grip(@article).drag_to find("#sidebar .nav-item", text: "Video")
     assert_selector "#article_#{@article.id}", text: "Video"

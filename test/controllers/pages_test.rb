@@ -388,10 +388,21 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_nil articles(:emerson).reload.folder
   end
 
+  test "changing a folder from another page returns to that page" do
+    patch folder_path(folders(:video)), params: { folder: { name: "Watch" }, return_to: liked_path }
+    assert_redirected_to liked_path
+
+    delete folder_path(folders(:video)), params: { return_to: "https://example.com/" }
+    assert_redirected_to root_path
+  end
+
   test "deleting a tag" do
     delete tag_path("management")
     assert_redirected_to root_path
     assert_nil @user.tags.find_by(name: "management")
+
+    delete tag_path("longreads"), params: { return_to: liked_path }
+    assert_redirected_to liked_path
   end
 
   test "delete account needs the address typed back" do

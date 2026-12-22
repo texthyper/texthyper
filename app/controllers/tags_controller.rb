@@ -13,7 +13,7 @@ class TagsController < ApplicationController
 
   def destroy
     @tag.destroy
-    redirect_to root_path, notice: "Tag deleted.", status: :see_other
+    redirect_to return_path || root_path, notice: "Tag deleted.", status: :see_other
   end
 
   private

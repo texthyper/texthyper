@@ -28,7 +28,10 @@
       </button>
     </div>
     <% @sidebar_folders.each do |folder| %>
-      <%= render "shared/sidebar_link", path: folder_path(folder), icon: "folder", label: folder.name, count: folder.articles_count, active: controller_name == "folders" && @folder == folder, drop: { bulk_action: "move", folder_id: folder.id } %>
+      <div data-controller="context-menu" data-action="contextmenu->context-menu#open">
+        <%= render "shared/sidebar_link", path: folder_path(folder), icon: "folder", label: folder.name, count: folder.articles_count, active: controller_name == "folders" && @folder == folder, drop: { bulk_action: "move", folder_id: folder.id } %>
+        <%= render "folders/menu", folder: folder, id: dom_id(folder, :menu), return_to: (request.fullpath unless @folder == folder) %>
+      </div>
     <% end %>
     <%# Always there with no folders; otherwise it appears while articles are dragged, as a place to drop them. %>
     <button type="button" class="nav-item w-full text-muted <%= "drop-only" if @sidebar_folders.any? %>" data-controller="dialog drop" data-dialog-id-value="new_folder_dialog" data-drop-url-value="<%= bulk_path %>" data-drop-fields-value="<%= { bulk_action: "move" }.to_json %>" data-drop-prompt-value="Name the new folder:" data-action="dialog#open dragover->drop#over dragleave->drop#leave drop->drop#drop"><%= icon "plus" %> <%= @sidebar_folders.any? ? "New folder" : "Add a folder" %></button>
@@ -38,7 +41,10 @@
     <div class="mt-6 px-3 space-y-px">
       <div class="nav-label">Tags</div>
       <% @sidebar_tags.each do |tag| %>
-        <%= render "shared/sidebar_link", path: tag_path(tag.name), icon: "tag", label: tag.name, count: tag.articles_count, active: controller_name == "tags" && @tag == tag %>
+        <div data-controller="context-menu" data-action="contextmenu->context-menu#open">
+          <%= render "shared/sidebar_link", path: tag_path(tag.name), icon: "tag", label: tag.name, count: tag.articles_count, active: controller_name == "tags" && @tag == tag %>
+          <%= render "tags/menu", name: tag.name, id: dom_id(tag, :menu), return_to: (request.fullpath unless @tag == tag) %>
+        </div>
       <% end %>
     </div>
   <% end %>
@@ -69,4 +75,7 @@
     </div>
   <% end %>
 </dialog>
+<% @sidebar_folders.each do |folder| %>
+  <%= render "folders/rename_dialog", folder: folder, return_to: (request.fullpath unless @folder == folder) %>
+<% end %>
 <% end %>

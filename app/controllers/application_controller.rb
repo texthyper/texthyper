@@ -42,6 +42,11 @@ class ApplicationController < ActionController::Base
       render "articles/index", formats: params[:format] == "turbo_stream" ? :turbo_stream : :html
     end
 
+    # The page a folder or tag was changed from, by its menu in the sidebar.
+    def return_path
+      url_from(params[:return_to])
+    end
+
     # Sidebar counts and lists, needed by every page with the app shell.
     def load_sidebar
       @sidebar_counts = {

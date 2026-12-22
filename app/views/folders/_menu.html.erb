@@ -1,0 +1,6 @@
+<%# Opened by the header's "…" button and by right-clicking the folder in the
+    sidebar. Renaming happens in folders/_rename_dialog. %>
+<div id="<%= id %>" popover class="menu" data-controller="popover" data-context-menu-target="menu">
+  <button type="button" class="menu-item" data-controller="dialog" data-dialog-id-value="<%= dom_id(folder, :rename) %>" data-action="dialog#open"><%= icon "pencil" %> Rename folder</button>
+  <%= button_to folder_path(folder), method: :delete, params: { return_to: local_assigns[:return_to] }.compact, class: "menu-item text-red-600", form_class: "contents", data: { turbo_confirm: "Delete the folder #{folder.name}? Its articles stay in your library." } do %><%= icon "trash" %> Delete folder<% end %>
+</div>

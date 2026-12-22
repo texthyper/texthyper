@@ -1,0 +1,4 @@
+<%# Opened by the header's "…" button and by right-clicking the tag in the sidebar. %>
+<div id="<%= id %>" popover class="menu" data-controller="popover" data-context-menu-target="menu">
+  <%= button_to tag_path(name), method: :delete, params: { return_to: local_assigns[:return_to] }.compact, class: "menu-item text-red-600", form_class: "contents", data: { turbo_confirm: "Remove the tag #{name} from all articles?" } do %><%= icon "trash" %> Delete tag<% end %>
+</div>

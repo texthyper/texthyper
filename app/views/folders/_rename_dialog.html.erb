@@ -1,0 +1,11 @@
+<dialog id="<%= dom_id(folder, :rename) %>" class="dialog w-[22rem]" data-controller="modal" data-action="click->modal#backdrop">
+  <%= form_with model: folder, class: "p-5", data: { turbo: false } do |form| %>
+    <%= hidden_field_tag :return_to, return_to, id: nil if return_to %>
+    <h2 class="text-[18px] font-semibold tracking-[-0.02em] mb-3">Rename folder</h2>
+    <%= form.text_field :name, id: nil, required: true, autofocus: true, class: "field", maxlength: 100, aria: { label: "Folder name" } %>
+    <div class="mt-4 flex justify-end gap-2">
+      <button type="button" class="button-secondary" data-action="modal#close">Cancel</button>
+      <%= form.submit "Rename", class: "button-primary" %>
+    </div>
+  <% end %>
+</dialog>

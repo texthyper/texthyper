@@ -22,15 +22,15 @@ class FoldersController < ApplicationController
 
   def update
     if @folder.update(params.expect(folder: [ :name ]))
-      redirect_to folder_path(@folder), notice: "Folder renamed."
+      redirect_to return_path || folder_path(@folder), notice: "Folder renamed."
     else
-      redirect_to folder_path(@folder), alert: @folder.errors.full_messages.to_sentence
+      redirect_to return_path || folder_path(@folder), alert: @folder.errors.full_messages.to_sentence
     end
   end
 
   def destroy
     @folder.destroy
-    redirect_to root_path, notice: "Folder deleted. Its articles are back in Home.", status: :see_other
+    redirect_to return_path || root_path, notice: "Folder deleted. Its articles are back in Home.", status: :see_other
   end
 
   private

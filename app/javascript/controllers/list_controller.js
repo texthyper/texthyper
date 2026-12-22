@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { typing } from "controllers/shortcuts_controller"
 import { ARTICLES } from "controllers/drop_controller"
+import { afterRelease, openAt } from "controllers/context_menu_controller"
 
 // An article list: a keyboard cursor (↑ ↓ Enter), multi-select with
 // checkboxes or Shift+arrows and ⌘A, and single-letter actions that run
@@ -145,7 +146,7 @@ export default class extends Controller {
 
   // From the selection's context menu: the folder menu, where that one was.
   bulkMove() {
-    this.openAt(document.getElementById("bulk_move_menu"), ...this.menuPoint)
+    openAt(document.getElementById("bulk_move_menu"), ...this.menuPoint)
   }
 
   // Context menu: a row's own menu, or the selection's when the row is
@@ -158,27 +159,7 @@ export default class extends Controller {
     event.preventDefault()
     if (!several) this.activate(row)
     this.menuPoint = [event.clientX, event.clientY]
-    this.afterRelease(event, () => this.openAt(menu, ...this.menuPoint))
-  }
-
-  // macOS sends contextmenu on press. A popover opened then is dismissed
-  // by the release that follows, which counts as a click outside it, so
-  // wait for the button to come up first.
-  afterRelease(event, open) {
-    if (event.buttons === 0) return open()
-    const run = () => {
-      clearTimeout(fallback)
-      window.removeEventListener("pointerup", run, true)
-      setTimeout(open)
-    }
-    const fallback = setTimeout(run, 600)
-    window.addEventListener("pointerup", run, true)
-  }
-
-  openAt(menu, x, y) {
-    document.querySelectorAll("[popover]:popover-open").forEach((open) => open.hidePopover())
-    menu.dataset.popoverPoint = `${x},${y}`
-    menu.showPopover()
+    afterRelease(event, () => openAt(menu, ...this.menuPoint))
   }
 
   // Dragging a selected row takes the whole selection along.
