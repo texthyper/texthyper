@@ -259,7 +259,7 @@ struct SignInView: View {
 }
 
 /// Stays yellow while there is nothing to submit yet, as on the web.
-private struct FullColorButtonStyle: ButtonStyle {
+struct FullColorButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.98 : 1)

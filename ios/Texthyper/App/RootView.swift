@@ -8,6 +8,10 @@ struct RootView: View {
     @AppStorage("whatsNewSeenVersion") private var whatsNewSeenVersion: String?
     @AppStorage("reviewRatedAt") private var reviewRatedAt: Double = 0
     @State private var showingWhatsNew = false
+    #if DEBUG
+        /// `--how-to-save` opens the how-to straight away (screenshots, trying it out).
+        @State private var showingHowToSave = CommandLine.arguments.contains("--how-to-save")
+    #endif
 
     var body: some View {
         Group {
@@ -34,6 +38,9 @@ struct RootView: View {
                 record: record
             )
         }
+        #if DEBUG
+        .fullScreenCover(isPresented: $showingHowToSave) { HowToSaveView() }
+        #endif
     }
 
     /// At launch only, and only for someone already signed in: a new reader

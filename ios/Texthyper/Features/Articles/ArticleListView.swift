@@ -38,6 +38,7 @@ private struct ArticleList: View {
     @State private var multiSelection = Set<String>()
     @State private var sheet: ArticleSheet?
     @State private var libraryIsEmpty = false
+    @State private var showingHowToSave = false
 
     init(section: LibrarySection, sort: Binding<ArticleSort>, search: String, limit: Binding<Int>, selectedArticleID: Binding<String?>) {
         self.section = section
@@ -98,6 +99,8 @@ private struct ArticleList: View {
         .sheet(item: $sheet) { sheet in
             ArticleSheetView(sheet: sheet)
         }
+        // Not on the empty state: the first save removes that while the clip still floats.
+        .fullScreenCover(isPresented: $showingHowToSave) { HowToSaveView() }
         .onChange(of: isSelecting) { _, selecting in
             if !selecting { multiSelection.removeAll() }
         }
@@ -256,6 +259,10 @@ private struct ArticleList: View {
                         Text("Coming from Pocket, Instapaper, or another app? Bring your library with you.")
                     }
                 } actions: {
+                    Button("Show Me How") { showingHowToSave = true }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.inkFill)
+                        .accessibilityIdentifier("how-to-save")
                     if offersImport {
                         Link("Import Your Library", destination: model.settings.importURL)
                             .accessibilityIdentifier("import-library")
