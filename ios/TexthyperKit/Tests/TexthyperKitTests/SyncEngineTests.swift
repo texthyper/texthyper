@@ -6,6 +6,11 @@ import Testing
 /// End-to-end against the in-memory fixture server: local edits go up, server
 /// edits come down, and nothing is lost in between.
 struct SyncEngineTests {
+    @MainActor @Test func callsFromTheMainActorRunOffTheMainThread() async throws {
+        let engine = try SyncEngine(modelContainer: Store.inMemoryContainer(), storage: .temporary()) { FixtureAPIClient() }
+        #expect(await engine.isOnMainThread() == false)
+    }
+
     @Test func firstSyncPullsTheAccountAndDownloadsContent() async throws {
         let (engine, container, _) = try await makeEngine()
         let outcome = await engine.sync(contentLimit: 2)
@@ -141,4 +146,8 @@ struct SyncEngineTests {
         let engine = SyncEngine(modelContainer: container, storage: storage, inbox: inbox) { FixtureAPIClient(store: store) }
         return (engine, container, store)
     }
+}
+
+private extension SyncEngine {
+    func isOnMainThread() -> Bool { Thread.isMainThread }
 }

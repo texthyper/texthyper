@@ -68,7 +68,7 @@ enum LibrarySection: Hashable, Identifiable {
         case let .folder(id):
             return #Predicate { $0.folderID == id && !$0.archived }
         case let .tag(name):
-            return #Predicate { $0.tags.contains(name) }
+            return Article.tagged(name)
         }
     }
 }

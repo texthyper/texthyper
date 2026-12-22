@@ -40,7 +40,7 @@ public actor SyncEngine {
     public init(modelContainer: ModelContainer, storage: ArticleStorage, inbox: SavedInbox = SavedInbox(), makeClient: @escaping @Sendable () -> any APIClient) {
         let context = ModelContext(modelContainer)
         context.autosaveEnabled = false
-        modelExecutor = DefaultSerialModelExecutor(modelContext: context)
+        modelExecutor = QueueModelExecutor(modelContext: context)
         self.modelContainer = modelContainer
         self.storage = storage
         self.inbox = inbox
@@ -61,6 +61,7 @@ public actor SyncEngine {
 
         var outcome = SyncOutcome()
         do {
+            try indexTags()
             try mergeInbox()
             outcome.pushed = try await push()
             outcome.pulled = try await pull(progress: progress)
@@ -106,6 +107,19 @@ public actor SyncEngine {
         return try modelContext.fetchCount(FetchDescriptor<Article>(
             predicate: #Predicate { $0.status == "pending" && $0.updatedAt > recent }
         )) > 0
+    }
+
+    /// Fills `tagIndex` for articles stored before it existed. In batches, so
+    /// tags the user changes meanwhile aren't indexed from an old copy.
+    private func indexTags() throws {
+        var descriptor = FetchDescriptor<Article>(predicate: #Predicate { $0.tagIndex == nil })
+        descriptor.fetchLimit = 200
+        while case let articles = try modelContext.fetch(descriptor), !articles.isEmpty {
+            for article in articles {
+                article.tagIndex = Article.tagIndex(for: article.tags)
+            }
+            try modelContext.save()
+        }
     }
 
     // MARK: Push
@@ -290,5 +304,22 @@ public actor SyncEngine {
         try Store.reset(modelContext)
         storage.deleteAll()
         inbox.deleteAll()
+    }
+}
+
+/// Runs the engine on a queue of its own. SwiftData's default executor runs
+/// it on the thread that calls or resumes it: the main thread, for a call from
+/// the UI and for everything after a progress report.
+private final class QueueModelExecutor: SerialModelExecutor, @unchecked Sendable {
+    let modelContext: ModelContext
+    private let queue = DispatchQueue(label: "com.texthyper.sync", qos: .userInitiated)
+
+    init(modelContext: ModelContext) {
+        self.modelContext = modelContext
+    }
+
+    func enqueue(_ job: consuming ExecutorJob) {
+        let job = UnownedJob(job)
+        queue.async { job.runSynchronously(on: self.asUnownedSerialExecutor()) }
     }
 }

@@ -27,6 +27,10 @@ struct TexthyperApp: App {
             #endif
             // Crash and hang diagnostics from MetricKit, symbolicated by Sentry.
             options.enableMetricKit = true
+            // Sentry's own hang tracker takes an app launched for a background
+            // refresh to be in the foreground, and reports it as hanging for
+            // as long as the system suspends it. MetricKit reports real hangs.
+            options.enableAppHangTracking = false
             // Errors only; no performance tracing.
             options.tracesSampleRate = 0
         }

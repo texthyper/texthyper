@@ -16,7 +16,12 @@ public final class Article {
     public var liked: Bool
     public var archived: Bool
     public var folderID: String?
-    public var tags: [String]
+    /// Change it with `setTags`, which keeps `tagIndex` in step.
+    public private(set) var tags: [String]
+    /// The tags as text, one per line. The store keeps `tags` as encoded data,
+    /// and a predicate that looks inside that crashes. Nil until indexed
+    /// (`SyncEngine.indexTags`) for articles from before this existed.
+    var tagIndex: String?
     public var progressFraction: Double
     public var progressPosition: Int?
     public var highlightCount: Int
@@ -45,6 +50,7 @@ public final class Article {
         archived = dto.archived
         folderID = dto.folderID
         tags = dto.tags
+        tagIndex = Self.tagIndex(for: dto.tags)
         progressFraction = dto.progress?.fraction ?? 0
         progressPosition = dto.progress?.position
         highlightCount = dto.highlightCount ?? dto.highlights?.count ?? 0
@@ -75,6 +81,7 @@ public final class Article {
         archived = input.archived ?? false
         folderID = input.folderID
         tags = input.tags ?? []
+        tagIndex = Self.tagIndex(for: input.tags ?? [])
         progressFraction = 0
         progressPosition = nil
         highlightCount = 0
@@ -117,6 +124,23 @@ public final class Article {
         }
     }
 
+    /// Articles with this tag.
+    public static func tagged(_ name: String) -> Predicate<Article> {
+        let line = tagIndex(for: [name])
+        return #Predicate<Article> { article in
+            article.tagIndex.flatMap { $0.contains(line) } ?? false
+        }
+    }
+
+    static func tagIndex(for tags: [String]) -> String {
+        "\n" + tags.map { $0 + "\n" }.joined()
+    }
+
+    private func setTags(_ tags: [String]) {
+        self.tags = tags
+        tagIndex = Self.tagIndex(for: tags)
+    }
+
     public var isReady: Bool { status == "ready" }
     public var isPending: Bool { status == "pending" }
     public var isFailed: Bool { status == "failed" }
@@ -141,7 +165,7 @@ public final class Article {
         liked = dto.liked
         archived = dto.archived
         folderID = dto.folderID
-        tags = dto.tags
+        setTags(dto.tags)
         if let progress = dto.progress {
             progressFraction = progress.fraction
             progressPosition = progress.position
@@ -160,7 +184,7 @@ public final class Article {
         if let liked = patch.liked { self.liked = liked }
         if let archived = patch.archived { self.archived = archived }
         if let folderID = patch.folderID { self.folderID = folderID }
-        if let tags = patch.tags { self.tags = tags }
+        if let tags = patch.tags { setTags(tags) }
         if let progress = patch.progress {
             progressFraction = progress.fraction
             progressPosition = progress.position

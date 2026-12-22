@@ -20,6 +20,18 @@ final class ReadingFlowUITests: XCTestCase {
         snapshot("home")
     }
 
+    func testOpeningATagShowsItsArticles() {
+        XCTAssertTrue(app.staticTexts["Reading"].firstMatch.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+        let tag = app.staticTexts["reading"].firstMatch
+        XCTAssertTrue(tag.waitForExistence(timeout: 5))
+        tag.tap()
+        XCTAssertTrue(app.navigationBars["reading"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Reading"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["The Energies of Men"].exists)
+        snapshot("tag")
+    }
+
     func testHighlightTwoPassagesAndCommentOnOne() {
         let title = app.staticTexts["The Energies of Men"]
         XCTAssertTrue(title.waitForExistence(timeout: 10))
