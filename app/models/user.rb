@@ -1,5 +1,5 @@
 class User < ApplicationRecord
-  include AppPromo, ExtractionPacing, Founding, Onboarding, Preferences, Setup
+  include AppPromo, ExtractionPacing, Founding, Onboarding, Preferences, ReviewAsk, Setup
 
   has_one :login_code, dependent: :destroy
   has_many :sessions, dependent: :destroy

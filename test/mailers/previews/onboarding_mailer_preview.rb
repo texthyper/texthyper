@@ -15,4 +15,8 @@ class OnboardingMailerPreview < ActionMailer::Preview
   def late_code
     OnboardingMailer.with(user: User.first).late_code
   end
+
+  def review_ask
+    OnboardingMailer.with(user: User.first, wrote: true).review_ask
+  end
 end

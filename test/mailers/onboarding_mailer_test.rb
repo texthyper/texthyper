@@ -35,4 +35,29 @@ class OnboardingMailerTest < ActionMailer::TestCase
     assert_includes email.body.to_s, "https://app.texthyper.com\n"
     assert_includes email.body.to_s, "/unsubscribe?token="
   end
+
+  test "the review ask links one store plainly, and lists several" do
+    user = users(:marc)
+    user.api_tokens.update_all(last_used_at: Time.current)
+    email = OnboardingMailer.with(user: user).review_ask
+
+    assert_equal [ "hey@marckohlbrugge.com" ], email.reply_to
+    assert_includes email.body.to_s, "\n\nhttps://apps.apple.com/app/id6827296855?action=write-review\n\n"
+    assert_includes email.body.to_s, "/unsubscribe?token="
+
+    user.api_tokens.create!(device_name: "Chrome on Mac extension", platform: "extension", last_used_at: Time.current)
+    body = OnboardingMailer.with(user: user, wrote: true).review_ask.body.to_s
+    assert_includes body, "Thanks again for writing to me."
+    assert_includes body, "- App Store: https://apps.apple.com/app/id6827296855?action=write-review\n- Chrome Web Store: #{Rails.configuration.texthyper.chrome_web_store_url}/reviews\n"
+  end
+
+  test "the review ask links Google Play and the Firefox reviews page" do
+    user = users(:other)
+    user.api_tokens.create!(device_name: "Pixel", platform: "android", last_used_at: Time.current)
+    user.api_tokens.create!(device_name: "Firefox on Linux extension", platform: "extension", last_used_at: Time.current)
+    body = OnboardingMailer.with(user: user).review_ask.body.to_s
+
+    assert_includes body, "- Google Play: https://play.google.com/store/apps/details?id=com.texthyper.app\n"
+    assert_includes body, "- Firefox Add-ons: https://addons.mozilla.org/firefox/addon/texthyper/reviews/\n"
+  end
 end

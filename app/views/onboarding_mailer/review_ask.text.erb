@@ -1,0 +1,29 @@
+Hi,
+
+<% if @wrote -%>
+Marc here, from Texthyper. Thanks again for writing to me.
+<% else -%>
+Marc here, I'm the person building Texthyper.
+<% end -%>
+
+I'm trying something new: actually asking people for a review. It feels a little awkward, but Texthyper is free, so a review is the best way to support it, and it helps other readers find it.
+
+<% if @stores.one? -%>
+<%= review_url(@stores.first) %>
+
+<% else -%>
+You use it in more than one place, so here are the links. One is plenty:
+
+<% @stores.each do |store| -%>
+- <%= review_store_name(store) %>: <%= review_url(store) %>
+<% end -%>
+
+<% end -%>
+Just a star rating already helps, no need to write anything. And if something bugs you, reply and tell me. I read every one.
+
+No worries if not. Thanks either way!
+
+Marc
+
+--
+Rather not get these? <%= @unsubscribe_url %>

@@ -1,7 +1,7 @@
 # The emails after signup (User::Onboarding), written as plain text from
 # Marc, with replies going to his own inbox: texthyper.com receives no mail.
 class OnboardingMailer < ApplicationMailer
-  helper IphoneAppHelper
+  helper IphoneAppHelper, ReviewLinksHelper
 
   default from: "Marc Köhlbrugge <marc@texthyper.com>", reply_to: "hey@marckohlbrugge.com"
 
@@ -24,6 +24,14 @@ class OnboardingMailer < ApplicationMailer
   # import held up their login code on December 11 and 12, 2026.
   def late_code
     mail to: @user.email_address, subject: "Your Texthyper login code"
+  end
+
+  # A one-off (TXT-181): Marc asks people who keep using Texthyper to rate
+  # it, with a link for each store they got it from (User::ReviewAsk).
+  def review_ask
+    @wrote = params[:wrote]
+    @stores = @user.review_stores
+    mail to: @user.email_address, subject: "A small favor"
   end
 
   private
