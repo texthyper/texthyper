@@ -1,5 +1,7 @@
 Sentry.init do |config|
-  config.dsn = "https://3184a22127c049bc602c7946be7695c1@o4506794798546944.ingest.us.sentry.io/4512585235103744"
+  # The code is public: a copy on another host must not report its errors, and
+  # its users' data, to us. It can set SENTRY_DSN to use its own project.
+  config.dsn = "https://3184a22127c049bc602c7946be7695c1@o4506794798546944.ingest.us.sentry.io/4512585235103744" if ENV["HOST"] == "texthyper.com"
   config.enabled_environments = %w[production]
   config.breadcrumbs_logger = [ :active_support_logger, :http_logger ]
   config.send_default_pii = true

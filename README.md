@@ -163,6 +163,8 @@ are kept outside this repository. You need:
 - A way to send the login emails: `aws_ses` in the credentials, or change
   `config/environments/production.rb` to your own mail server.
 - `ALLOW_SIGNUPS=false` closes sign-up once your own account exists.
+- `SENTRY_DSN`, if you want errors reported to a Sentry project of your own.
+  Without it, none are reported.
 
 ## License
 
