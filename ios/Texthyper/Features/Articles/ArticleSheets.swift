@@ -113,6 +113,7 @@ struct TagEditorView: View {
     @Query(sort: \Tag.name) private var allTags: [Tag]
     @State private var selected: Set<String> = []
     @State private var newTag = ""
+    @State private var shared: Set<String> = []
 
     var body: some View {
         NavigationStack {
@@ -153,20 +154,21 @@ struct TagEditorView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         addTag()
+                        // Only what was ticked or unticked changes, so each
+                        // article keeps the tags the others don't have.
+                        let added = selected.subtracting(shared)
+                        let removed = shared.subtracting(selected)
                         for article in articles {
-                            model.setTags(article, selected.sorted())
+                            model.setTags(article, Set(article.tags).subtracting(removed).union(added).sorted())
                         }
                         dismiss()
                     }
                 }
             }
             .onAppear {
-                if articles.count == 1 {
-                    selected = Set(articles[0].tags)
-                } else {
-                    // Tags every selected article already has.
-                    selected = articles.map { Set($0.tags) }.reduce(nil) { acc, tags in acc.map { $0.intersection(tags) } ?? tags } ?? []
-                }
+                // Tags every selected article already has.
+                shared = articles.map { Set($0.tags) }.reduce(nil) { acc, tags in acc.map { $0.intersection(tags) } ?? tags } ?? []
+                selected = shared
             }
         }
         .presentationDetents([.medium, .large])

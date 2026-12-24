@@ -4,7 +4,8 @@ import TexthyperKit
 
 /// Every highlight in the account, newest first, grouped by article.
 struct NotesListView: View {
-    @Binding var selectedArticleID: String?
+    /// The article open beside the list, whose highlights are marked.
+    let selectedArticleID: String?
     @Query(sort: \Highlight.createdAt, order: .reverse) private var highlights: [Highlight]
     @Query(filter: #Predicate<Article> { $0.highlightCount > 0 }) private var articles: [Article]
     @Environment(AppModel.self) private var model
@@ -24,12 +25,19 @@ struct NotesListView: View {
     }
 
     var body: some View {
-        List(selection: $selectedArticleID) {
+        List {
             ForEach(groups, id: \.article.id) { group in
                 Section {
                     ForEach(group.highlights) { highlight in
-                        HighlightSummaryRow(highlight: highlight)
-                            .tag(group.article.id)
+                        Button {
+                            model.open(articleID: group.article.id, highlightID: highlight.id)
+                        } label: {
+                            HighlightSummaryRow(highlight: highlight)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(group.article.id == selectedArticleID ? Color(.systemFill) : nil)
                             .swipeActions {
                                 Button(role: .destructive) {
                                     model.delete(highlight)

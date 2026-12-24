@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 import TexthyperKit
 
@@ -7,6 +8,7 @@ struct SettingsView: View {
     @AppStorage("showSectionCounts") private var showCounts = true
     @AppStorage(ShareSettings.delayKey, store: AppGroup.defaults) private var shareDelay: ShareSettings.Delay = .normal
     @State private var confirmingSignOut = false
+    @Query private var unsynced: [PendingChange]
     @State private var storageSize: Int64 = 0
 
     var body: some View {
@@ -114,6 +116,10 @@ struct SettingsView: View {
                         await model.signOut()
                         dismiss()
                     }
+                }
+            } message: {
+                if !unsynced.isEmpty {
+                    Text(unsynced.count == 1 ? "1 change hasn't synced yet and will be lost." : "\(unsynced.count) changes haven't synced yet and will be lost.")
                 }
             }
             .task {

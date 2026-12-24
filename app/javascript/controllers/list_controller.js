@@ -93,11 +93,10 @@ export default class extends Controller {
   // row by clicking its menu item, so the two paths share one definition.
   act(key) {
     if (this.selected.length > 0) {
-      const bulk = { a: "archive", l: "like", d: "delete" }[key]
-      if (bulk === "delete" && !confirm("Delete the selected articles?")) return
-      if (bulk) return this.submitBulk(bulk)
       if (key === "t") return this.bulkTag()
       if (key === "m") return this.bulkBarTarget.querySelector("[popovertarget]")?.click()
+      // The bar's own button, so the key unarchives in Archive and unlikes in Liked as the button does.
+      this.bulkBarTarget.querySelector(`[data-key="${key}"]`)?.click()
       return
     }
     const row = this.activeRow

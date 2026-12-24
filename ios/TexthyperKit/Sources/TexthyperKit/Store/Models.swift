@@ -102,7 +102,7 @@ public final class Article {
 
     public var readingMinutes: Int? {
         guard let wordCount, wordCount > 0 else { return nil }
-        return max(1, Int((Double(wordCount) / 230).rounded()))
+        return max(1, Int((Double(wordCount) / 250).rounded(.up)))
     }
 
     public var minutesLeft: Int? {

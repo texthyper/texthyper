@@ -698,12 +698,31 @@ enum ReaderPage {
       post("selectionChanged", { hasSelection: Boolean(selection && !selection.isCollapsed && root.contains(selection.anchorNode)) });
     });
 
+    // The element a "#…" link points at; the id may be written with escapes.
+    function inPageTarget(anchor) {
+      const id = anchor.slice(1);
+      let decoded = id;
+      try { decoded = decodeURIComponent(id); } catch {}
+      return document.getElementById(decoded) ?? document.getElementById(id);
+    }
+
     document.addEventListener("click", (event) => {
       if (event.target?.closest?.(".th-highlight")) return;
       const link = event.target?.closest?.("a[href]");
       if (link) {
         event.preventDefault();
-        post("openLink", { url: link.href });
+        // A footnote, or any link to a place in this article, goes there;
+        // the address it resolves to is the page's own and opens nothing.
+        const anchor = link.getAttribute("href");
+        if (anchor.startsWith("#")) {
+          const target = inPageTarget(anchor);
+          // An empty anchor has no box of its own; its parent is on the same page.
+          const rect = target?.getClientRects()[0] ?? target?.parentElement?.getClientRects()[0];
+          if (!spread) target?.scrollIntoView({ block: "center", behavior: "smooth" });
+          else if (rect) showPage(pageAt(rect.left + 1));
+        } else {
+          post("openLink", { url: link.href });
+        }
       } else if (spread) {
         // The outer part of either page turns it; the middle is a plain tap.
         const box = document.body.getBoundingClientRect();

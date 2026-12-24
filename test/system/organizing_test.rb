@@ -45,6 +45,18 @@ class OrganizingTest < ApplicationSystemTestCase
     assert @other.reload.archived?
   end
 
+  test "the a key does what the bar's button says: it unarchives in Archive" do
+    archived = articles(:archived)
+    visit archive_path
+    select_row archived
+    assert_selector "#bulk_form [aria-label='Unarchive']"
+
+    find("body").send_keys("a")
+
+    assert_text "1 article moved to Home."
+    assert_not archived.reload.archived?
+  end
+
   test "a folder is renamed and deleted from its right-click menu in the sidebar" do
     find("#sidebar .nav-item", text: "Video").right_click
     within("#menu_folder_#{folders(:video).id}:popover-open") { click_on "Rename folder" }

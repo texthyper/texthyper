@@ -12,6 +12,7 @@ import com.texthyper.app.api.PositionSelector
 import com.texthyper.app.api.QuoteSelector
 import com.texthyper.app.api.SaveArticleInput
 import java.net.URI
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -65,7 +66,7 @@ data class Article(
 
     val readingMinutes: Int?
         get() = readingTime?.takeIf { it > 0 }
-            ?: wordCount?.takeIf { it > 0 }?.let { max(1, (it / 230.0).roundToInt()) }
+            ?: wordCount?.takeIf { it > 0 }?.let { max(1, ceil(it / 250.0).toInt()) }
 
     val minutesLeft: Int?
         get() {

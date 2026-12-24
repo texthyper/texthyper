@@ -5,8 +5,8 @@
   <%= form.hidden_field :folder_id, data: { list_target: "bulkFolder" } %>
   <%= form.hidden_field :name, data: { list_target: "bulkName" } %>
   <span class="font-medium tabular-nums mr-3" data-list-target="count">0 selected</span>
-  <button type="button" class="icon-button" aria-label="<%= archive.capitalize %>" data-tooltip="<%= archive.capitalize %> (a)" data-action="list#bulk" data-list-action-param="<%= archive %>"><%= icon archive == "archive" ? "archive" : "inbox" %></button>
-  <button type="button" class="icon-button" aria-label="<%= like.capitalize %>" data-tooltip="<%= like.capitalize %> (l)" data-action="list#bulk" data-list-action-param="<%= like %>"><%= icon "heart" %></button>
+  <button type="button" class="icon-button" aria-label="<%= archive.capitalize %>" data-key="a" data-tooltip="<%= archive.capitalize %> (a)" data-action="list#bulk" data-list-action-param="<%= archive %>"><%= icon archive == "archive" ? "archive" : "inbox" %></button>
+  <button type="button" class="icon-button" aria-label="<%= like.capitalize %>" data-key="l" data-tooltip="<%= like.capitalize %> (l)" data-action="list#bulk" data-list-action-param="<%= like %>"><%= icon "heart" %></button>
   <button type="button" class="icon-button" aria-label="Move to folder" data-tooltip="Move to folder (m)" popovertarget="bulk_move_menu"><%= icon "folder" %></button>
   <div id="bulk_move_menu" popover class="menu w-60" data-controller="popover" data-popover-placement-value="top-start">
     <div class="max-h-64 overflow-y-auto">
@@ -27,7 +27,7 @@
     <button type="button" class="icon-button" aria-label="Try again" data-tooltip="Try again" data-action="list#bulk" data-list-action-param="retry"><%= icon "refresh" %></button>
   <% end %>
   <button type="button" class="icon-button" aria-label="Download as one EPUB" data-tooltip="Download as one EPUB" data-action="list#bulk" data-list-action-param="epub"><%= icon "download" %></button>
-  <button type="button" class="icon-button" aria-label="Delete" data-tooltip="Delete (d)" data-action="list#bulk" data-list-action-param="delete" data-list-confirm-param="Delete the selected articles?"><%= icon "trash" %></button>
+  <button type="button" class="icon-button" aria-label="Delete" data-key="d" data-tooltip="Delete (d)" data-action="list#bulk" data-list-action-param="delete" data-list-confirm-param="Delete the selected articles?"><%= icon "trash" %></button>
   <span class="w-px h-5 bg-canvas/25 mx-1"></span>
   <button type="button" class="icon-button" data-action="list#clearSelection" aria-label="Clear selection" data-tooltip="Clear selection (Esc)"><%= icon "x" %></button>
 

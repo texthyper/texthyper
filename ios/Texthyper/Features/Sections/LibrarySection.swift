@@ -73,7 +73,8 @@ enum LibrarySection: Hashable, Identifiable {
     }
 }
 
-/// How many articles each section holds, counted in one pass on a background
+/// How many articles each section holds (Notes: how many highlights, as on
+/// the web), counted in one pass on a background
 /// context. Counting in the sidebar's body filtered the whole library on the
 /// main thread once per row, on every change to any article.
 struct LibraryCounts: Sendable {
@@ -95,7 +96,7 @@ struct LibraryCounts: Sendable {
                 if let folderID = article.folderID { sections.append(.folder(id: folderID)) }
                 sections += Set(article.tags).map { .tag(name: $0) }
                 for section in sections where section.contains(article) {
-                    result.counts[section, default: 0] += 1
+                    result.counts[section, default: 0] += section == .notes ? article.highlightCount : 1
                 }
             }
             return result

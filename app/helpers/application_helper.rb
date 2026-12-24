@@ -37,7 +37,7 @@ module ApplicationHelper
     {
       "Global" => [ [ "Command palette: search, save a link, jump anywhere", %w[⌘ K] ], [ "Command palette", %w[/] ], [ "Show keyboard shortcuts", %w[?] ] ],
       "Article list" => [ [ "Previous article", %w[↑] ], [ "Next article", %w[↓] ], [ "Open article", %w[Enter] ], [ "Select all articles", %w[⌘ A] ], [ "Extend selection up", %w[Shift ↑] ], [ "Extend selection down", %w[Shift ↓] ], [ "Archive", %w[a] ], [ "Toggle like", %w[l] ], [ "Move to folder", %w[m] ], [ "Tag", %w[t] ], [ "Edit", %w[e] ], [ "Delete", %w[d] ] ],
-      "Reader" => [ [ "Back to the list", %w[Esc] ], [ "Like", %w[l] ], [ "Archive", %w[a] ], [ "Tags", %w[t] ], [ "Move to folder", %w[m] ], [ "Edit article", %w[e] ], [ "Delete", %w[d] ], [ "Notes panel", %w[n] ], [ "Highlight selection", %w[h] ], [ "Copy link", %w[⌘ C] ] ]
+      "Reader" => [ [ "Back to the list", %w[Esc] ], [ "Like", %w[l] ], [ "Archive", %w[a] ], [ "Tags", %w[t] ], [ "Move to folder", %w[m] ], [ "Edit article", %w[e] ], [ "Delete", %w[d] ], [ "Notes panel", %w[n] ], [ "Highlight selection", %w[h] ] ]
     }
   end
 

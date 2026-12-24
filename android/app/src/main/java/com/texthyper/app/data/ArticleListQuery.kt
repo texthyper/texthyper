@@ -26,7 +26,7 @@ object ArticleListQuery {
 
     // Article.readingMinutes, in SQL.
     private const val MINUTES =
-        "CASE WHEN readingTime > 0 THEN readingTime WHEN wordCount > 0 THEN MAX(1, CAST(ROUND(wordCount / 230.0) AS INTEGER)) END"
+        "CASE WHEN readingTime > 0 THEN readingTime WHEN wordCount > 0 THEN (wordCount + 249) / 250 END"
 
     /**
      * [foundOnServer] are the articles the server's search found in the

@@ -2,6 +2,7 @@ package com.texthyper.app.ui.library
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -213,6 +214,13 @@ fun LibraryPane(
         selecting = false
         selection = emptySet()
     }
+
+    // Back ends the search or the selection before it leaves the app.
+    BackHandler(enabled = searching && !selecting) {
+        searching = false
+        query = ""
+    }
+    BackHandler(enabled = selecting, onBack = ::endSelection)
 
     Scaffold(
         modifier = modifier,

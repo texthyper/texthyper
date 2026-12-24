@@ -91,7 +91,7 @@ struct MainSplitView: View {
             Group {
                 if let section {
                     if section == .notes {
-                        NotesListView(selectedArticleID: $selectedArticleID)
+                        NotesListView(selectedArticleID: selectedArticleID)
                     } else {
                         ArticleListView(section: section, selectedArticleID: $selectedArticleID)
                             .id(section)

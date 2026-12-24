@@ -245,7 +245,18 @@ object ReaderPage {
           const link = event.target?.closest?.("a[href]");
           if (link && !onHighlight) {
             event.preventDefault();
-            post("openLink", { url: link.href });
+            // A footnote, or any link to a place in this article, goes there;
+            // the address it resolves to is the page's own and opens nothing.
+            const anchor = link.getAttribute("href");
+            if (anchor.startsWith("#")) {
+              // The id may be written with escapes.
+              const id = anchor.slice(1);
+              let decoded = id;
+              try { decoded = decodeURIComponent(id); } catch {}
+              (document.getElementById(decoded) ?? document.getElementById(id))?.scrollIntoView({ block: "center", behavior: "smooth" });
+            } else {
+              post("openLink", { url: link.href });
+            }
           }
           const paragraph = reader.doubleTap(onHighlight || link ? {} : event);
           if (paragraph) post("paragraphDoubleTapped", paragraph);
