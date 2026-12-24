@@ -88,6 +88,17 @@ class HttpApiClientTest {
     }
 
     @Test
+    fun searchAsksTheServerForWordsStartingWithTheLastOne() = runTest {
+        server.enqueue(MockResponse.Builder().body("""{ "articles": [{ "id": 7, "url": "https://example.com/a", "snippet": "<mark>Walk</mark>ing" }], "next_cursor": null }""").build())
+        assertEquals(listOf("7"), client.search("on walk").map { it.id })
+        val request = server.takeRequest()
+        assertEquals("/api/v1/search", request.url.encodedPath)
+        assertEquals("on walk", request.url.queryParameter("q"))
+        assertEquals("true", request.url.queryParameter("prefix"))
+        assertEquals("200", request.url.queryParameter("limit"))
+    }
+
+    @Test
     fun errorsMapToTransientOrPermanent() = runTest {
         server.enqueue(MockResponse.Builder().code(422).body("""{ "errors": ["Url is not a valid URL"] }""").build())
         try {

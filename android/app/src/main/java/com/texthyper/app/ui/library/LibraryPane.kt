@@ -95,7 +95,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.texthyper.app.data.ArticleListQuery
 import com.texthyper.app.data.SyncProgress
 import com.texthyper.app.data.SyncState
+import java.io.IOException
 import java.text.NumberFormat
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -145,10 +147,35 @@ fun LibraryPane(
     var articles by remember(section.key) { mutableStateOf<List<Article>?>(null) }
     val listState = remember(section.key, sort, query) { LazyListState() }
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(section.key, sort, query, limit) {
+    // What the server's full-text search found for the query: the phone holds titles
+    // and excerpts, not the article text. Empty when offline, and the search is then
+    // the local one alone. The last answer stays while the next one is on its way,
+    // so the list doesn't empty and refill at every letter, but only while the text
+    // is the same search being typed: an answer to other words would show articles
+    // that don't match.
+    var foundOnServer by remember { mutableStateOf(emptyList<String>()) }
+    var foundFor by remember { mutableStateOf("") }
+    LaunchedEffect(query) {
+        val term = query.trim()
+        val continues = term.isNotEmpty() && foundFor.isNotEmpty() &&
+            (term.startsWith(foundFor, ignoreCase = true) || foundFor.startsWith(term, ignoreCase = true))
+        if (!continues) foundOnServer = emptyList()
+        if (term.isEmpty()) return@LaunchedEffect
+        delay(300)
+        foundOnServer = try {
+            container.api.search(term).map { it.id }
+        } catch (_: ApiError) {
+            emptyList()
+        } catch (_: IOException) {
+            // The connection dropped while the answer was being read.
+            emptyList()
+        }
+        foundFor = term
+    }
+    LaunchedEffect(section.key, sort, query, limit, foundOnServer) {
         val filter = section.filter ?: return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            dao.observeArticles(ArticleListQuery.build(filter, sort.order, query, limit)).collect { articles = it }
+            dao.observeArticles(ArticleListQuery.build(filter, sort.order, query, limit, foundOnServer)).collect { articles = it }
         }
     }
     val visible = articles.orEmpty()

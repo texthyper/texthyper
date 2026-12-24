@@ -122,7 +122,11 @@ public struct HTTPAPIClient: APIClient {
 
     public func search(_ query: String) async throws -> [ArticleDTO] {
         struct Response: Decodable { var articles: [ArticleDTO] }
-        let response: Response = try await send("GET", "search", query: [.init(name: "q", value: query)])
+        let response: Response = try await send("GET", "search", query: [
+            .init(name: "q", value: query),
+            .init(name: "prefix", value: "true"),
+            .init(name: "limit", value: "200"),
+        ])
         return response.articles
     }
 

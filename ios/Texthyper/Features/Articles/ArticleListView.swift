@@ -8,12 +8,38 @@ struct ArticleListView: View {
     @AppStorage("articleSort") private var sort: ArticleSort = .newest
     @State private var searchText = ""
     @State private var limit = ArticleList.pageSize
+    /// What the server's full-text search found for `searchText`: the store
+    /// holds titles and excerpts, not the article text. Empty when offline,
+    /// and the search is then the local one alone.
+    @State private var foundOnServer: [String] = []
+    @State private var foundFor = ""
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        ArticleList(section: section, sort: $sort, search: searchText, limit: $limit, selectedArticleID: $selectedArticleID)
+        ArticleList(section: section, sort: $sort, search: searchText, foundOnServer: foundOnServer, limit: $limit, selectedArticleID: $selectedArticleID)
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search")
             .onChange(of: searchText) { limit = ArticleList.pageSize }
             .onChange(of: sort) { limit = ArticleList.pageSize }
+            .task(id: searchText) { await searchServer() }
+    }
+
+    /// Keeps the last answer while the next one is on its way, so the list
+    /// doesn't empty and refill at every letter. Only while the text is the
+    /// same search being typed: an answer to other words would show articles
+    /// that don't match.
+    private func searchServer() async {
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        let continues = !query.isEmpty && !foundFor.isEmpty
+            && (query.localizedStandardRange(of: foundFor)?.lowerBound == query.startIndex
+                || foundFor.localizedStandardRange(of: query)?.lowerBound == foundFor.startIndex)
+        if !continues { foundOnServer = [] }
+        guard !query.isEmpty else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        let found = try? await model.client.search(query)
+        guard !Task.isCancelled else { return }
+        foundOnServer = found?.map(\.id) ?? []
+        foundFor = query
     }
 }
 
@@ -27,6 +53,7 @@ private struct ArticleList: View {
     let section: LibrarySection
     @Binding var sort: ArticleSort
     let search: String
+    let foundOnServer: [String]
     @Binding var limit: Int
     @Binding var selectedArticleID: String?
 
@@ -40,10 +67,11 @@ private struct ArticleList: View {
     @State private var libraryIsEmpty = false
     @State private var showingHowToSave = false
 
-    init(section: LibrarySection, sort: Binding<ArticleSort>, search: String, limit: Binding<Int>, selectedArticleID: Binding<String?>) {
+    init(section: LibrarySection, sort: Binding<ArticleSort>, search: String, foundOnServer: [String], limit: Binding<Int>, selectedArticleID: Binding<String?>) {
         self.section = section
         _sort = sort
         self.search = search
+        self.foundOnServer = foundOnServer
         _limit = limit
         _selectedArticleID = selectedArticleID
         let inSection = section.predicate
@@ -52,7 +80,7 @@ private struct ArticleList: View {
         if trimmed.isEmpty {
             descriptor = FetchDescriptor(predicate: inSection, sortBy: sort.wrappedValue.descriptors)
         } else {
-            let matching = Article.matching(trimmed)
+            let matching = Article.matching(trimmed, orIn: foundOnServer)
             descriptor = FetchDescriptor(
                 predicate: #Predicate { inSection.evaluate($0) && matching.evaluate($0) },
                 sortBy: sort.wrappedValue.descriptors

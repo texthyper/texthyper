@@ -100,6 +100,14 @@ class FakeServer(private val pageSize: Int = 200) : ApiClient {
         )
     }
 
+    override suspend fun search(query: String): List<ArticleDto> {
+        check()
+        calls += "search:$query"
+        return articles.values
+            .filter { it.title.orEmpty().contains(query, ignoreCase = true) || it.contentHtml.orEmpty().contains(query, ignoreCase = true) }
+            .map { it.copy(contentHtml = null) }
+    }
+
     override suspend fun article(id: String): ArticleDto {
         check()
         if (failArticles) throw ApiError.Unreachable("example.com")

@@ -28,7 +28,18 @@ object ArticleListQuery {
     private const val MINUTES =
         "CASE WHEN readingTime > 0 THEN readingTime WHEN wordCount > 0 THEN MAX(1, CAST(ROUND(wordCount / 230.0) AS INTEGER)) END"
 
-    fun build(filter: ArticleFilter, order: ArticleOrder, search: String, limit: Int): SupportSQLiteQuery {
+    /**
+     * [foundOnServer] are the articles the server's search found in the
+     * article text, which this database doesn't hold; they count as matches
+     * of [search] alongside the local ones.
+     */
+    fun build(
+        filter: ArticleFilter,
+        order: ArticleOrder,
+        search: String,
+        limit: Int,
+        foundOnServer: List<String> = emptyList(),
+    ): SupportSQLiteQuery {
         val where = ArrayList<String>()
         val args = ArrayList<Any>()
         when (filter) {
@@ -50,8 +61,14 @@ object ArticleListQuery {
         if (term.isNotEmpty()) {
             val patterns = caseVariants(term).map { "%" + escapeLike(it) + "%" }
             val columns = listOf("title", "url", "excerpt", "author", "siteName")
-            where += columns.joinToString(" OR ", "(", ")") { column -> patterns.joinToString(" OR ") { "$column LIKE ? ESCAPE '\\'" } }
+            val local = columns.joinToString(" OR ") { column -> patterns.joinToString(" OR ") { "$column LIKE ? ESCAPE '\\'" } }
             columns.forEach { _ -> args.addAll(patterns) }
+            if (foundOnServer.isEmpty()) {
+                where += "($local)"
+            } else {
+                where += "($local OR id IN (${foundOnServer.joinToString(",") { "?" }}))"
+                args.addAll(foundOnServer)
+            }
         }
         val orderBy = when (order) {
             ArticleOrder.Newest -> "savedAt DESC"

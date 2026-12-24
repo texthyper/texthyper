@@ -87,6 +87,8 @@ public protocol APIClient: Sendable {
     func tags() async throws -> [TagDTO]
 
     func sync(since cursor: String?) async throws -> SyncResponse
+    /// The server's full-text search, best matches first: up to 200, with
+    /// the last word matched from its start, for searching while typing.
     func search(_ query: String) async throws -> [ArticleDTO]
 
     /// Fetches a resource referenced from `content_html` (an archived image).

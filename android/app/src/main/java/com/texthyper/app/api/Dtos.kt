@@ -128,6 +128,10 @@ data class SyncResponse(
     val deletions: List<Tombstone> = emptyList(),
 )
 
+/** `GET /api/v1/search?q=<words>` */
+@Serializable
+data class SearchResponse(val articles: List<ArticleDto> = emptyList())
+
 @Serializable
 data class SaveArticleInput(
     val url: String,

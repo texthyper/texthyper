@@ -1051,6 +1051,14 @@ paths:
           in: query
           schema:
             type: string
+        - name: prefix
+          in: query
+          description: |
+            `true` also matches words that start with the last word of `q`,
+            for searching while the reader types. The articles then come
+            without a `snippet`.
+          schema:
+            type: boolean
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
       responses:

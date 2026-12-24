@@ -112,15 +112,18 @@ public final class Article {
     }
 
     /// Articles whose title, excerpt, author, site or address contain the
-    /// text (ignoring case and accents). A predicate, so a search runs in the
-    /// store and finds articles the list hasn't loaded yet.
-    public static func matching(_ text: String) -> Predicate<Article> {
+    /// text (ignoring case and accents), and the articles in `ids`: what the
+    /// server's search found in the article text, which the store doesn't
+    /// hold. A predicate, so a search runs in the store and finds articles
+    /// the list hasn't loaded yet.
+    public static func matching(_ text: String, orIn ids: [String] = []) -> Predicate<Article> {
         #Predicate<Article> { article in
             article.title.localizedStandardContains(text)
                 || article.url.localizedStandardContains(text)
                 || (article.excerpt.flatMap { $0.localizedStandardContains(text) } ?? false)
                 || (article.author.flatMap { $0.localizedStandardContains(text) } ?? false)
                 || (article.siteName.flatMap { $0.localizedStandardContains(text) } ?? false)
+                || ids.contains(article.id)
         }
     }
 

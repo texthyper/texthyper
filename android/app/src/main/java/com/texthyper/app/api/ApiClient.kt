@@ -17,6 +17,12 @@ interface ApiClient {
     suspend fun deleteAccount(code: String)
 
     suspend fun sync(since: Long?): SyncResponse
+
+    /**
+     * The server's full-text search, best matches first: up to 200, with the
+     * last word matched from its start, for searching while typing.
+     */
+    suspend fun search(query: String): List<ArticleDto>
     suspend fun article(id: String): ArticleDto
     suspend fun saveArticle(input: SaveArticleInput): ArticleDto
     suspend fun updateArticle(id: String, patch: ArticlePatch): ArticleDto

@@ -11,6 +11,13 @@ class Api::V1::SearchAndMeTest < ActionDispatch::IntegrationTest
     assert_nil body["next_cursor"]
   end
 
+  test "search as you type matches the start of the last word" do
+    assert_empty api_get(api_v1_search_path, q: "sentim")["articles"]
+    found = api_get(api_v1_search_path, q: "sentim", prefix: "true")["articles"]
+    assert_equal [ articles(:emerson).id ], found.map { |a| a["id"] }
+    assert_nil found.first["snippet"]
+  end
+
   test "empty search" do
     assert_empty api_get(api_v1_search_path, q: "")["articles"]
   end

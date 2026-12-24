@@ -1,5 +1,6 @@
 package com.texthyper.app.data
 
+import com.texthyper.app.FakeServer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -34,7 +35,8 @@ class ArticleListQueryTest : DatabaseTest() {
         order: ArticleOrder = ArticleOrder.Newest,
         search: String = "",
         limit: Int = ArticleListQuery.PAGE,
-    ) = dao.observeArticles(ArticleListQuery.build(filter, order, search, limit)).first().map { it.id }
+        foundOnServer: List<String> = emptyList(),
+    ) = dao.observeArticles(ArticleListQuery.build(filter, order, search, limit, foundOnServer)).first().map { it.id }
 
     @Test
     fun eachSectionListsItsOwnArticles() = runTest {
@@ -73,6 +75,25 @@ class ArticleListQueryTest : DatabaseTest() {
 
         assertEquals(listOf("walker", "b", "a"), ids(search = " walk "))
         assertEquals(listOf("d"), ids(search = "50%"))
+    }
+
+    @Test
+    fun aWordFromTheArticleTextIsFoundThroughTheServer() = runTest {
+        val server = FakeServer()
+        val reading = server.addArticle("Reading", html = "<p>Homer and Aeschylus in the Greek.</p>")
+        val other = server.addArticle("Sounds", html = "<p>The whistle of the locomotive.</p>")
+        listOf(reading, other).forEach { add(it.id, title = it.title.orEmpty()) }
+        add("filed", title = "On Aeschylus", folderId = "f1")
+        add("archived", archived = true)
+
+        // The text isn't on the phone: the local search alone finds nothing.
+        assertEquals(emptyList<String>(), ids(search = "aeschylus"))
+
+        val found = server.search("aeschylus").map { it.id }
+        assertEquals(listOf(reading.id), ids(search = "aeschylus", foundOnServer = found))
+        // Local matches stay, and the section still applies.
+        assertEquals(listOf(other.id, reading.id), ids(search = "sounds", foundOnServer = found))
+        assertEquals(listOf("filed"), ids(ArticleFilter.InFolder("f1"), search = "aeschylus", foundOnServer = found + "archived"))
     }
 
     @Test

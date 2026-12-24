@@ -67,6 +67,9 @@ class HttpApiClient(
     override suspend fun sync(since: Long?): SyncResponse =
         decode(send("GET", "sync", query = listOfNotNull(since?.let { "since" to it.toString() }, "limit" to "200")))
 
+    override suspend fun search(query: String): List<ArticleDto> =
+        decode<SearchResponse>(send("GET", "search", query = listOf("q" to query, "prefix" to "true", "limit" to "200"))).articles
+
     override suspend fun article(id: String): ArticleDto = decode(send("GET", "articles/$id"))
 
     override suspend fun saveArticle(input: SaveArticleInput): ArticleDto =
