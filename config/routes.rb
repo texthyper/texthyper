@@ -1,4 +1,10 @@
 Rails.application.routes.draw do
+  # Active Storage lets any visitor upload files. The app only stores files
+  # itself, so these come before the engine's own routes and answer 404.
+  not_found = ->(_env) { [ 404, {}, [] ] }
+  post "rails/active_storage/direct_uploads", to: not_found
+  put "rails/active_storage/disk/:encoded_token", to: not_found
+
   # Two hosts: the marketing page on the apex (texthyper.com) and the app on
   # app.texthyper.com (app.localhost in development). www and the old
   # texthyper.marc.io 308 to the apex with path and method intact. The

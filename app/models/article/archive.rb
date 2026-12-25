@@ -4,6 +4,8 @@
 module Article::Archive
   extend ActiveSupport::Concern
 
+  MAX_PASSAGE_LENGTH = 5_000
+
   included do
     has_one_attached :lead_image
     has_one_attached :favicon
@@ -58,8 +60,10 @@ module Article::Archive
   end
 
   # Selectors for a passage quoted from the article (an imported highlight,
-  # a Kindle clipping), or nil when the passage is not in the text.
+  # a Kindle clipping), or nil when the passage is not in the text or too
+  # long to search for: the time grows with the length of both.
   def locate(passage)
+    return nil if passage.to_s.length > MAX_PASSAGE_LENGTH
     text = normalized_text
     needle = passage.to_s.gsub(/\s+/, " ").strip
     return nil if needle.blank? || text.blank?
@@ -70,6 +74,8 @@ module Article::Archive
       quote: { "exact" => text[start...finish], "prefix" => text[[ start - 32, 0 ].max...start], "suffix" => text[finish, 32].to_s },
       position: { "start" => start, "end" => finish }
     }
+  rescue Regexp::TimeoutError
+    nil
   end
 
   # content_html with the archived image paths made absolute, for API

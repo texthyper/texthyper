@@ -5,7 +5,7 @@ class McpServer::CreateHighlight < McpServer::Tool
   input_schema(
     properties: {
       article_id: { type: "integer", description: "The article's id" },
-      quote: { type: "string", description: "The exact passage to highlight, a sentence or a few" },
+      quote: { type: "string", maxLength: Article::Archive::MAX_PASSAGE_LENGTH, description: "The exact passage to highlight, a sentence or a few" },
       comment: { type: "string", description: "A note to attach to the highlight" },
       color: { type: "string", enum: Highlight::COLORS, description: "Highlight color (default yellow)" }
     },

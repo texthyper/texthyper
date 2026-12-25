@@ -18,6 +18,10 @@ class EmailAddress
   # Real endings that are usually a clipped .com.
   CLIPPED_COM = %w[co cm om].freeze
 
+  # The longest address mail can go to (RFC 5321). The checks below get slow
+  # on long input, and anyone can post some.
+  MAX_LENGTH = 254
+
   attr_reader :address, :local, :domain
 
   def initialize(address)
@@ -26,12 +30,12 @@ class EmailAddress
   end
 
   def complete?
-    PublicSuffix.valid?(domain, default_rule: nil)
+    !too_long? && PublicSuffix.valid?(domain, default_rule: nil)
   end
 
   # The address with its domain corrected, or nil when it looks right.
   def suggestion
-    return if local.empty? || domain.empty? || DOMAINS.include?(domain)
+    return if too_long? || local.empty? || domain.empty? || DOMAINS.include?(domain)
 
     if corrected = known_completion || nearest_domain || completions.first
       "#{local}@#{corrected}"
@@ -39,6 +43,10 @@ class EmailAddress
   end
 
   private
+    def too_long?
+      address.length > MAX_LENGTH
+    end
+
     # What an incomplete domain was probably meant to be: acme.con → acme.com,
     # gmail → gmail.com, pete.simplelogin → pete.simplelogin.com.
     def completions

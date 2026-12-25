@@ -19,9 +19,20 @@ class Webhooks::SesControllerTest < ActionDispatch::IntegrationTest
 
   test "a subscription confirmation is fetched" do
     stub = stub_request(:get, "https://sns.eu-west-1.amazonaws.com/confirm?Token=abc")
-    post webhooks_ses_notify_path, params: { Type: "SubscriptionConfirmation", SubscribeURL: "https://sns.eu-west-1.amazonaws.com/confirm?Token=abc" }.to_json, headers: { "Content-Type" => "text/plain" }
+    post webhooks_ses_notify_path, params: { Type: "SubscriptionConfirmation", TopicArn: Webhooks::SesController::TOPIC_ARN, SubscribeURL: "https://sns.eu-west-1.amazonaws.com/confirm?Token=abc" }.to_json, headers: { "Content-Type" => "text/plain" }
     assert_response :ok
     assert_requested stub
+  end
+
+  test "another account's topic can neither suppress an address nor subscribe" do
+    other_topic = "arn:aws:sns:eu-west-1:123456789012:ses-texthyper-events"
+    notify(bounce_event("Permanent", "victim@example.com"), topic: other_topic)
+    assert_response :forbidden
+    assert_not Suppression.suppressed?("victim@example.com")
+
+    post webhooks_ses_notify_path, params: { Type: "SubscriptionConfirmation", TopicArn: other_topic, SubscribeURL: "https://sns.eu-west-1.amazonaws.com/confirm?Token=abc" }.to_json, headers: { "Content-Type" => "text/plain" }
+    assert_response :forbidden
+    assert_not_requested :get, /sns/
   end
 
   test "suppressed addresses get no mail" do
@@ -30,8 +41,8 @@ class Webhooks::SesControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
-    def notify(event)
-      post webhooks_ses_notify_path, params: { Type: "Notification", Message: event.to_json }.to_json, headers: { "Content-Type" => "text/plain" }
+    def notify(event, topic: Webhooks::SesController::TOPIC_ARN)
+      post webhooks_ses_notify_path, params: { Type: "Notification", TopicArn: topic, Message: event.to_json }.to_json, headers: { "Content-Type" => "text/plain" }
     end
 
     def bounce_event(type, email)

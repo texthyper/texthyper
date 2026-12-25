@@ -10,12 +10,20 @@ class Webhooks::SesController < ApplicationController
   # One verifier for the process so its signing-certificate cache is reused.
   SNS_MESSAGE_VERIFIER = Aws::SNS::MessageVerifier.new
 
+  # Any AWS account can have SNS sign a message, so only our own topic is
+  # trusted. A copy of the app on another host names its topic in SES_TOPIC_ARN.
+  TOPIC_ARN = ENV.fetch("SES_TOPIC_ARN", "arn:aws:sns:eu-west-1:331562260529:ses-texthyper-events")
+
   allow_unauthenticated_access
   skip_before_action :verify_authenticity_token
   before_action :verify_sns_signature
 
   def notify
     sns_message = JSON.parse(request.raw_post)
+    unless sns_message["TopicArn"] == TOPIC_ARN
+      Rails.logger.error("SNS message from another topic refused (SES_TOPIC_ARN names ours): #{sns_message["TopicArn"].inspect}")
+      return head :forbidden
+    end
 
     case sns_message["Type"]
     when "SubscriptionConfirmation"

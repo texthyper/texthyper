@@ -489,4 +489,20 @@ class ImportTest < ActiveSupport::TestCase
     located = article.locate("He said \"don't - ever\" again.")
     assert_equal "He said “don't — ever” again.", located[:quote]["exact"]
   end
+
+  test "locate doesn't search for a passage of any length" do
+    article = articles(:emerson)
+    article.update_columns(content_html: "<p>#{"a" * 6_000}</p>")
+    assert article.locate("a" * 5_000)
+    assert_nil article.locate("a" * 5_001)
+  end
+
+  test "locate gives up on a passage that takes too long to match" do
+    article = articles(:emerson)
+    article.update_columns(content_html: "<p>#{"a" * 200_000}</p>")
+    timeout, Regexp.timeout = Regexp.timeout, 0.05
+    assert_nil article.locate("a" * 4_999 + "b")
+  ensure
+    Regexp.timeout = timeout
+  end
 end

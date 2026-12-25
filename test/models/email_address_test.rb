@@ -30,4 +30,9 @@ class EmailAddressTest < ActiveSupport::TestCase
     assert_not EmailAddress.new("pat@alias.simplelogin").complete?
     assert_not EmailAddress.new("pat@acme.con").complete?
   end
+
+  test "an address too long to get mail is neither complete nor corrected" do
+    assert_not EmailAddress.new("pat@#{"a." * 200}com").complete?
+    assert_nil EmailAddress.new("#{"p" * 300}@gmai.com").suggestion
+  end
 end

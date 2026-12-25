@@ -161,7 +161,8 @@ are kept outside this repository. You need:
   `SOLID_QUEUE_IN_PUMA=true` to run the jobs inside the web process.
 - A volume at `/rails/storage` for the archived pages and images.
 - A way to send the login emails: `aws_ses` in the credentials, or change
-  `config/environments/production.rb` to your own mail server.
+  `config/environments/production.rb` to your own mail server. With SES, set
+  `SES_TOPIC_ARN` to the SNS topic that posts bounces to `/webhooks/ses/notify`.
 - `ALLOW_SIGNUPS=false` closes sign-up once your own account exists.
 - `SENTRY_DSN`, if you want errors reported to a Sentry project of your own.
   Without it, none are reported.
