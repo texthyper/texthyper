@@ -63,6 +63,22 @@ class Article::ExtractionTest < ActiveSupport::TestCase
     assert_not @article.lead_image.attached?
   end
 
+  test "an article deleted while an image downloads stops there and stores nothing more" do
+    stub_page("https://example.com/essay")
+    stub_image("https://example.com/images/figure.png", content_type: "image/png")
+    stub_image("https://example.com/favicon.ico")
+    stub_request(:get, "https://example.com/images/lead.gif").to_return do
+      Article.find(@article.id).destroy!
+      { status: 200, body: PIXEL_GIF, headers: { "Content-Type" => "image/gif" } }
+    end
+
+    assert_no_error_reported { extract(@article, extractor_result(favicon_url: "https://example.com/favicon.ico")) }
+
+    left = ActiveStorage::Attachment.where(record_type: "Article", record_id: @article.id)
+    assert_empty left.map { |attachment| [ attachment.name, attachment.blob.service.exist?(attachment.blob.key) ] }
+    assert_not_requested :get, "https://example.com/favicon.ico"
+  end
+
   test "a missing page comes from the Wayback Machine, with its lead image only" do
     @article.update!(saved_at: Time.utc(2012, 3, 4, 5, 6, 7))
     stub_page("https://example.com/essay", status: 404, body: "gone")

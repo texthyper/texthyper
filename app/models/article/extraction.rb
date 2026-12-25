@@ -13,6 +13,9 @@ class Article::Extraction
   # brings its lead image and nothing more.
   MAX_WAYBACK_IMAGES = 0
 
+  # The reader deleted the article while its extraction was running.
+  class Deleted < StandardError; end
+
   attr_reader :article, :extractor
 
   def initialize(article, extractor: Article::Extractor, wayback_only: false)
@@ -27,6 +30,8 @@ class Article::Extraction
     else
       store_page
     end
+    article
+  rescue Deleted
     article
   rescue Article::Fetcher::Error, Article::Extractor::Error => e
     fail_with(e.message)
@@ -187,6 +192,17 @@ class Article::Extraction
       raise Article::Fetcher::Error, e.message
     end
 
+    # Attaching to a deleted article records the image but never writes its
+    # file: Active Storage uploads after an update commits, and this one
+    # updates no row. The lock waits for a delete that hasn't committed yet
+    # (an account's is one long transaction) and holds off a new one.
+    def store_unless_deleted
+      Article.transaction do
+        raise Deleted unless Article.lock.where(id: article.id).pick(:id)
+        yield
+      end
+    end
+
     def archive_images(content)
       fragment = Nokogiri::HTML5.fragment(content)
       blobs = {}
@@ -206,10 +222,12 @@ class Article::Extraction
     def archive_image(url)
       return nil unless url.to_s.match?(%r{\Ahttps?://})
       tempfile, content_type = fetch_image(url)
-      blob = ActiveStorage::Blob.create_and_upload!(io: tempfile, filename: filename_for(url, "image"), content_type: content_type)
-      blob.analyze unless blob.analyzed?
-      article.images.attach(blob)
-      blob
+      store_unless_deleted do
+        blob = ActiveStorage::Blob.create_and_upload!(io: tempfile, filename: filename_for(url, "image"), content_type: content_type)
+        blob.analyze unless blob.analyzed?
+        article.images.attach(blob)
+        blob
+      end
     rescue Article::Fetcher::Error, URI::Error
       nil
     ensure
@@ -220,7 +238,9 @@ class Article::Extraction
       return if url.blank? || article.lead_image.attached?
       url = Article::Sanitizer.absolutize(url, URI.parse(article.url))
       tempfile, content_type = fetch_image(url)
-      article.lead_image.attach(io: tempfile, filename: filename_for(url, "lead"), content_type: content_type)
+      store_unless_deleted do
+        article.lead_image.attach(io: tempfile, filename: filename_for(url, "lead"), content_type: content_type)
+      end
     rescue Article::Fetcher::Error, URI::Error
       nil
     ensure
@@ -238,7 +258,9 @@ class Article::Extraction
     def archive_favicon(url)
       return if url.blank? || article.favicon.attached? || from_wayback?
       tempfile, content_type = fetch_image(url)
-      article.favicon.attach(io: tempfile, filename: filename_for(url, "favicon"), content_type: content_type)
+      store_unless_deleted do
+        article.favicon.attach(io: tempfile, filename: filename_for(url, "favicon"), content_type: content_type)
+      end
     rescue Article::Fetcher::Error, URI::Error
       nil
     ensure
