@@ -8,7 +8,7 @@ export default class extends Controller {
 
   tag(event) {
     this.tagFormTarget.action = event.params.url
-    this.renderTags(JSON.parse(event.params.tags || "[]"))
+    this.renderTags(event.params.tags)
     this.tagInputTarget.value = ""
     this.show(this.tagFormTarget)
   }
@@ -16,7 +16,9 @@ export default class extends Controller {
   async removeTag(event) {
     const chip = event.currentTarget.closest("[data-tag-url]")
     const response = await request(chip.dataset.tagUrl, { method: "DELETE", accept: "text/vnd.turbo-stream.html" })
-    if (response.ok) chip.remove()
+    if (!response.ok) return
+    this.dispatch("untagged", { target: chip.closest("dialog") })
+    chip.remove()
   }
 
   move(event) {

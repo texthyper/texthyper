@@ -1,6 +1,6 @@
 <%# Shared by every article menu (list rows and the reader): one dialog
     each for tags, moving, editing and reporting, pointed at an article by JS. %>
-<dialog id="tag_dialog" class="dialog w-[24rem]" data-controller="modal" data-action="click->modal#backdrop" data-modal-reload-value="<%= local_assigns[:reload] || false %>">
+<dialog id="tag_dialog" class="dialog w-[24rem]" data-controller="modal" data-action="click->modal#backdrop article-actions:untagged->modal#changed close->modal#closed" data-modal-reload-value="<%= local_assigns[:reload] || false %>">
   <%= form_with url: "#", class: "p-5", data: { article_actions_target: "tagForm", action: "turbo:submit-end->modal#submitted" } do |form| %>
     <h2 class="text-[18px] font-semibold tracking-[-0.02em] mb-3">Tags</h2>
     <div class="flex flex-wrap gap-1.5 mb-3 empty:hidden" data-article-actions-target="tagList"></div>

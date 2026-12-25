@@ -20,10 +20,24 @@ export default class extends Controller {
     if (event.target === this.element) this.close()
   }
 
+  // A change saved while the dialog stays open: the page reloads once it closes.
+  changed() {
+    this.stale = true
+  }
+
+  closed() {
+    if (this.stale) this.reload()
+  }
+
   submitted(event) {
     if (!event.detail.success) return
     this.close()
     event.target.reset?.()
+    this.reload()
+  }
+
+  reload() {
+    this.stale = false
     if (this.reloadValue) Turbo.visit(window.location.href, { action: "replace" })
   }
 }

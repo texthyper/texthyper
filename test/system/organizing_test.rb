@@ -98,6 +98,41 @@ class OrganizingTest < ApplicationSystemTestCase
     assert_equal root_path, page.current_path
   end
 
+  test "tagging an article from its menu in the list" do
+    untagged = articles(:archived)
+    visit archive_path
+    row(untagged).right_click
+    within("#menu_article_#{untagged.id}:popover-open") { click_on "Tags" }
+    within "#tag_dialog[open]" do
+      fill_in placeholder: "Add a tag", with: "essays"
+      click_on "Add"
+    end
+    assert_no_selector "#tag_dialog[open]"
+    assert_selector "#article_#{untagged.id}", text: "#essays"
+    assert_equal [ "essays" ], untagged.reload.tags.map(&:name)
+  end
+
+  test "tagging and untagging an article in the reader" do
+    visit article_path(@article)
+    find("#toolbar_article_#{@article.id} [aria-label='Tags']").click
+    within "#tag_dialog[open]" do
+      assert_text "#management"
+      find("[aria-label='Remove longreads']").click
+      assert_no_text "#longreads"
+      click_on "Done"
+    end
+    assert_no_link "#longreads"
+    assert_link "#management"
+
+    find("#toolbar_article_#{@article.id} [aria-label='Tags']").click
+    within "#tag_dialog[open]" do
+      fill_in placeholder: "Add a tag", with: "essays"
+      click_on "Add"
+    end
+    assert_link "#essays"
+    assert_equal %w[ essays management ], @article.reload.tags.map(&:name).sort
+  end
+
   test "dragging articles onto a sidebar folder" do
     grip(@article).drag_to find("#sidebar .nav-item", text: "Video")
     assert_selector "#article_#{@article.id}", text: "Video"
