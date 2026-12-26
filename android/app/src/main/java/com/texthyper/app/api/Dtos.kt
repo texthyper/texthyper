@@ -28,6 +28,7 @@ data class ArticleDto(
     @SerialName("reading_time") val readingTime: Int? = null,
     val status: String = "ready",
     @SerialName("error_message") val errorMessage: String? = null,
+    @SerialName("failure_reason") val failureReason: String? = null,
     val liked: Boolean = false,
     val archived: Boolean = false,
     @SerialName("folder_id") @Serializable(FlexibleIdSerializer::class) val folderId: String? = null,

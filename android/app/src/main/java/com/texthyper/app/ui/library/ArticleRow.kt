@@ -121,7 +121,7 @@ private val Article.isInProgress get() = progressFraction > 0.02 && progressFrac
 
 private fun length(article: Article): String? = when {
     article.isPending -> "Saving…"
-    article.isFailed -> "Couldn't fetch"
+    article.isFailed -> article.failureReason ?: "Couldn't save"
     else -> article.readingMinutes?.let { if (article.isInProgress) "${article.minutesLeft} of $it min left" else "$it min" }
 }
 

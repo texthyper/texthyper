@@ -15,6 +15,8 @@ public struct ArticleDTO: Codable, Sendable, Equatable, Identifiable {
     public var publishedAt: Date?
     public var wordCount: Int?
     public var status: String
+    /// Why a failed save failed, in the server's words for a reader.
+    public var failureReason: String?
     public var liked: Bool
     public var archived: Bool
     public var folderID: String?
@@ -67,6 +69,7 @@ public struct ArticleDTO: Codable, Sendable, Equatable, Identifiable {
         case publishedAt = "published_at"
         case wordCount = "word_count"
         case folderID = "folder_id"
+        case failureReason = "failure_reason"
         case highlightCount = "highlights_count"
         case contentHTML = "content_html"
         case contentVersion = "content_version"
@@ -105,6 +108,7 @@ public struct ArticleDTO: Codable, Sendable, Equatable, Identifiable {
         publishedAt = try c.decodeIfPresent(Date.self, forKey: .publishedAt)
         wordCount = try c.decodeIfPresent(Int.self, forKey: .wordCount)
         status = try c.decodeIfPresent(String.self, forKey: .status) ?? "ready"
+        failureReason = try c.decodeIfPresent(String.self, forKey: .failureReason)
         liked = try c.decodeIfPresent(Bool.self, forKey: .liked) ?? false
         archived = try c.decodeIfPresent(Bool.self, forKey: .archived) ?? false
         folderID = try c.decodeIfPresent(FlexibleID.self, forKey: .folderID)?.value

@@ -19,6 +19,12 @@ class Api::V1::ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_nil body["next_cursor"]
   end
 
+  test "says why a failed save failed, in words for a reader" do
+    by_id = api_get(api_v1_articles_path(state: "all"))["articles"].index_by { |article| article["id"] }
+    assert_equal "Page no longer exists", by_id[articles(:failed).id]["failure_reason"]
+    assert_nil by_id[articles(:emerson).id]["failure_reason"]
+  end
+
   test "filters by state, folder and tag" do
     assert_equal [ articles(:archived).id ], api_get(api_v1_articles_path, state: "archived")["articles"].map { |a| a["id"] }
     assert_equal [ articles(:stevenson).id, articles(:archived).id ].sort, api_get(api_v1_articles_path, state: "liked")["articles"].map { |a| a["id"] }.sort

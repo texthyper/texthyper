@@ -13,6 +13,8 @@ public final class Article {
     public var publishedAt: Date?
     public var wordCount: Int?
     public var status: String
+    /// Why a failed save failed, in the server's words for a reader.
+    public var failureReason: String?
     public var liked: Bool
     public var archived: Bool
     public var folderID: String?
@@ -46,6 +48,7 @@ public final class Article {
         publishedAt = dto.publishedAt
         wordCount = dto.wordCount
         status = dto.status
+        failureReason = dto.failureReason
         liked = dto.liked
         archived = dto.archived
         folderID = dto.folderID
@@ -165,6 +168,7 @@ public final class Article {
         publishedAt = dto.publishedAt
         wordCount = dto.wordCount
         status = dto.status
+        failureReason = dto.failureReason
         liked = dto.liked
         archived = dto.archived
         folderID = dto.folderID

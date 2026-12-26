@@ -34,7 +34,7 @@ interface LibraryDao {
     suspend fun articles(ids: Collection<String>): List<Article>
 
     @Query(
-        "SELECT COALESCE(SUM(archived = 0 AND folderId IS NULL), 0) AS home, COALESCE(SUM(liked), 0) AS liked, " +
+        "SELECT COALESCE(SUM(archived = 0), 0) AS home, COALESCE(SUM(liked), 0) AS liked, " +
             "COALESCE(SUM(archived), 0) AS archive FROM articles",
     )
     fun observeSectionCounts(): Flow<SectionCounts>
@@ -42,7 +42,7 @@ interface LibraryDao {
     @Query("SELECT NOT EXISTS (SELECT 1 FROM articles)")
     fun observeLibraryEmpty(): Flow<Boolean>
 
-    @Query("SELECT folderId AS id, COUNT(*) AS count FROM articles WHERE archived = 0 AND folderId IS NOT NULL GROUP BY folderId")
+    @Query("SELECT folderId AS id, COUNT(*) AS count FROM articles WHERE folderId IS NOT NULL GROUP BY folderId")
     fun observeFolderCounts(): Flow<List<FolderCount>>
 
     /** The stored tag lists of tagged articles, as JSON; tallied by [libraryCounts]. */

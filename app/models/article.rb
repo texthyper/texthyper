@@ -201,7 +201,7 @@ class Article < ApplicationRecord
     json = {
       id:, url:, title:, author:, site_name:, domain:, excerpt:, word_count:, reading_time:,
       lead_image_url: lead_image_url_for(options[:host]), favicon_url: favicon_url_for(options[:host]),
-      status:, error_message:, liked:, liked_at:, archived:, archived_at:, folder_id:,
+      status:, error_message:, failure_reason: (failure_reason if failed?), liked:, liked_at:, archived:, archived_at:, folder_id:,
       tags: tag_names, highlights_count:, progress:, saved_at:, published_at:,
       revision:, created_at:, updated_at:
     }

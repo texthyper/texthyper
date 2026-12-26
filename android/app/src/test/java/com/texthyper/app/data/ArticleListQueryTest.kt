@@ -46,10 +46,10 @@ class ArticleListQueryTest : DatabaseTest() {
         add("filed", folderId = "f1")
         add("filed-archived", folderId = "f1", archived = true)
 
-        assertEquals(listOf("liked", "home"), ids(ArticleFilter.Home))
+        assertEquals(listOf("filed", "liked", "home"), ids(ArticleFilter.Home))
         assertEquals(listOf("archived", "liked"), ids(ArticleFilter.Liked))
         assertEquals(listOf("filed-archived", "archived"), ids(ArticleFilter.Archive))
-        assertEquals(listOf("filed"), ids(ArticleFilter.InFolder("f1")))
+        assertEquals(listOf("filed-archived", "filed"), ids(ArticleFilter.InFolder("f1")))
     }
 
     @Test
@@ -86,14 +86,14 @@ class ArticleListQueryTest : DatabaseTest() {
         add("filed", title = "On Aeschylus", folderId = "f1")
         add("archived", archived = true)
 
-        // The text isn't on the phone: the local search alone finds nothing.
-        assertEquals(emptyList<String>(), ids(search = "aeschylus"))
+        // The text isn't on the phone: the local search alone finds only the title.
+        assertEquals(listOf("filed"), ids(search = "aeschylus"))
 
         val found = server.search("aeschylus").map { it.id }
-        assertEquals(listOf(reading.id), ids(search = "aeschylus", foundOnServer = found))
-        // Local matches stay, and the section still applies.
+                // Local matches stay, and the section still applies.
         assertEquals(listOf(other.id, reading.id), ids(search = "sounds", foundOnServer = found))
         assertEquals(listOf("filed"), ids(ArticleFilter.InFolder("f1"), search = "aeschylus", foundOnServer = found + "archived"))
+        assertEquals(listOf("filed", reading.id), ids(search = "aeschylus", foundOnServer = found))
     }
 
     @Test
@@ -135,7 +135,7 @@ class ArticleListQueryTest : DatabaseTest() {
         dao.upsert(note("n2", "home", comment = null))
 
         val counts = dao.libraryCounts().first()
-        assertEquals(LibraryCounts(home = 2, liked = 2, archive = 2, notes = 1, folders = mapOf("f1" to 1), tags = mapOf("design" to 2, "essays" to 1)), counts)
+        assertEquals(LibraryCounts(home = 3, liked = 2, archive = 2, notes = 1, folders = mapOf("f1" to 2), tags = mapOf("design" to 2, "essays" to 1)), counts)
     }
 
     @Test

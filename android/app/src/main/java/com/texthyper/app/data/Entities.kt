@@ -34,6 +34,8 @@ data class Article(
     val readingTime: Int? = null,
     val status: String = "ready",
     val errorMessage: String? = null,
+    /** Why a failed save failed, in the server's words for a reader. */
+    val failureReason: String? = null,
     val liked: Boolean = false,
     val archived: Boolean = false,
     val folderId: String? = null,
@@ -88,6 +90,7 @@ data class Article(
         readingTime = dto.readingTime,
         status = dto.status,
         errorMessage = dto.errorMessage,
+        failureReason = dto.failureReason,
         liked = dto.liked,
         archived = dto.archived,
         folderId = dto.folderId,

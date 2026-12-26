@@ -1314,6 +1314,7 @@ components:
         - favicon_url
         - status
         - error_message
+        - failure_reason
         - liked
         - liked_at
         - archived
@@ -1370,6 +1371,12 @@ components:
             When it failed, `error_message` says why.
         error_message:
           type: [string, "null"]
+        failure_reason:
+          type: [string, "null"]
+          description: |
+            Why a failed save failed, in words to show a reader: "Page no longer
+            exists", "Site blocked us", "Site unreachable" or "Couldn't save".
+            Null unless `status` is `failed`.
         liked:
           type: boolean
         liked_at:

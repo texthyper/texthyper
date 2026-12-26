@@ -321,9 +321,9 @@ struct ReaderView: View {
             PendingArticleView(article: article)
         } else if article.isFailed {
             ContentUnavailableView {
-                Label("Couldn't extract this page", systemImage: "exclamationmark.triangle")
+                Label(article.failureReason ?? "Couldn't save this page", systemImage: "exclamationmark.triangle")
             } description: {
-                Text("The server could not find an article at this address.")
+                Text("Texthyper couldn't save the text of this page.")
             } actions: {
                 if let url = URL(string: article.url) {
                     Button("Open Original") { openURL(url) }

@@ -206,11 +206,13 @@ private struct ArticleList: View {
         if isSelecting {
             ToolbarItemGroup(placement: .bottomBar) {
                 let selected = visibleArticles.filter { multiSelection.contains($0.id) }
+                // A folder or tag lists archived articles too: when only those are picked, the button unarchives.
+                let unarchives = !selected.isEmpty && selected.allSatisfy(\.archived)
                 Button {
-                    model.patch(selected, ArticlePatch(archived: !(section == .archive)))
+                    model.patch(selected, ArticlePatch(archived: !unarchives))
                     isSelecting = false
                 } label: {
-                    Label(section == .archive ? "Unarchive" : "Archive", systemImage: "archivebox")
+                    Label(unarchives ? "Unarchive" : "Archive", systemImage: "archivebox")
                 }
                 .disabled(selected.isEmpty)
                 Spacer()

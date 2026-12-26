@@ -5,7 +5,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
 import com.texthyper.app.api.ApiJson
 import kotlinx.serialization.builtins.serializer
 
-/** Which articles a list shows. Home is unread and not filed; folders hold unarchived articles, as on the web. */
+/** Which articles a list shows. Home is everything unarchived, filed or not; a folder lists its archived articles too, as on the web. */
 sealed interface ArticleFilter {
     data object Home : ArticleFilter
     data object Liked : ArticleFilter
@@ -43,11 +43,11 @@ object ArticleListQuery {
         val where = ArrayList<String>()
         val args = ArrayList<Any>()
         when (filter) {
-            ArticleFilter.Home -> where += "archived = 0 AND folderId IS NULL"
+            ArticleFilter.Home -> where += "archived = 0"
             ArticleFilter.Liked -> where += "liked = 1"
             ArticleFilter.Archive -> where += "archived = 1"
             is ArticleFilter.InFolder -> {
-                where += "folderId = ? AND archived = 0"
+                where += "folderId = ?"
                 args += filter.id
             }
             is ArticleFilter.Tagged -> {

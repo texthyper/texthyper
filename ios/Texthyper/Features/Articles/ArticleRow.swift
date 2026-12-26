@@ -83,7 +83,7 @@ struct ArticleRow: View {
         if article.isPending {
             return Text("Downloading…")
         } else if article.isFailed {
-            return Text("Couldn't extract").foregroundStyle(.red)
+            return Text(article.failureReason ?? "Couldn't save").foregroundStyle(.red)
         }
         let length = article.readingMinutes.map { Text(isInProgress ? "\(article.minutesLeft ?? $0) of \($0) min left" : "\($0) min") }
         guard !article.hasContent else { return length }

@@ -50,7 +50,7 @@ enum LibrarySection: Hashable, Identifiable {
         case .liked: article.liked
         case .archive: article.archived
         case .notes: article.highlightCount > 0
-        case let .folder(id): article.folderID == id && !article.archived
+        case let .folder(id): article.folderID == id
         case let .tag(name): article.tags.contains(name)
         }
     }
@@ -66,7 +66,7 @@ enum LibrarySection: Hashable, Identifiable {
         case .notes:
             return #Predicate { $0.highlightCount > 0 }
         case let .folder(id):
-            return #Predicate { $0.folderID == id && !$0.archived }
+            return #Predicate { $0.folderID == id }
         case let .tag(name):
             return Article.tagged(name)
         }

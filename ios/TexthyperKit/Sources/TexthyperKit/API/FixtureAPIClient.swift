@@ -351,7 +351,7 @@ public actor FixtureStore {
     func folders() -> [FolderDTO] {
         foldersByID.values.sorted { ($0.position ?? 0, $0.name) < ($1.position ?? 0, $1.name) }.map { folder in
             var f = folder
-            f.articleCount = articles.values.filter { $0.folderID == folder.id && !$0.archived }.count
+            f.articleCount = articles.values.filter { $0.folderID == folder.id }.count
             return f
         }
     }
