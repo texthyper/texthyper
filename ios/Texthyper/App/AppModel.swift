@@ -76,6 +76,7 @@ final class AppModel {
                 try? Store.reset(ModelContext(container))
                 ArticleStorage().deleteAll()
                 SavedInbox().deleteAll()
+                UserDefaults.standard.removeObject(forKey: "reader.listBeside")
             }
             if let index = arguments.firstIndex(of: "--fixtures") {
                 settings.mode = .fixtures

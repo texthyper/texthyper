@@ -17,6 +17,9 @@ struct MainSplitView: View {
     @State private var openedAt: (articleID: String, highlightID: String)?
     @State private var columnVisibility: NavigationSplitViewVisibility = .doubleColumn
     @State private var compactColumn: NavigationSplitViewColumn = .content
+    /// The list was brought back beside an open article, so the next one
+    /// opens with it there too. Until then the reader has the window.
+    @AppStorage("reader.listBeside") private var listBeside = false
     @State private var pagesFillWindow = false
     /// What the home indicator takes of the window.
     @State private var homeIndicatorInset: CGFloat = 0
@@ -111,6 +114,18 @@ struct MainSplitView: View {
                         closeArchived(selectedArticleID)
                     }
                         .id(selectedArticleID)
+                        .toolbar {
+                            if isPad, sizeClass == .regular, columnVisibility != .detailOnly {
+                                ToolbarItem(placement: .topBarLeading) {
+                                    Button {
+                                        if !twoPagesWanted { listBeside = false }
+                                        withAnimation { columnVisibility = .detailOnly }
+                                    } label: {
+                                        Label("Hide List", systemImage: "arrow.up.left.and.arrow.down.right")
+                                    }
+                                }
+                            }
+                        }
                 } else {
                     ContentUnavailableView("Select an article", systemImage: "doc.text")
                 }
@@ -125,11 +140,29 @@ struct MainSplitView: View {
         }
         .onChange(of: selectedArticleID) { _, id in
             if id != openedAt?.articleID { openedAt = nil }
-            giveReaderTheWindow()
+            if id == nil {
+                showList()
+            } else if twoPagesWanted || oneColumnTakesWindow {
+                giveReaderTheWindow()
+            }
         }
-        .onChange(of: readerSettings.twoPages) { _, _ in giveReaderTheWindow() }
-        // Unfolded, or turned to landscape, with an article open.
-        .onChange(of: readerSettings.twoPagesAvailable) { _, _ in giveReaderTheWindow() }
+        .onChange(of: twoPagesWanted) { _, wanted in
+            if wanted {
+                giveReaderTheWindow()
+            } else if listBeside {
+                showList()
+            }
+        }
+        // Unfolded, or a window made wider, with an article open. Going back
+        // to the notes keeps the article selected, so ask which column shows.
+        .onChange(of: sizeClass) { _, _ in
+            if twoPagesWanted || (oneColumnTakesWindow && compactColumn == .detail) { giveReaderTheWindow() }
+        }
+        .onChange(of: columnVisibility) { _, visibility in
+            // Two pages always take the window, so showing the list over them says nothing.
+            guard isPad, visibility != .detailOnly, selectedArticleID != nil, sizeClass == .regular, !twoPagesWanted else { return }
+            listBeside = true
+        }
     }
 
     /// Two pages have the whole window to themselves.
@@ -159,12 +192,23 @@ struct MainSplitView: View {
         withAnimation { archivedID = nil }
     }
 
-    /// Two pages want the whole window, one either side of the iPhone Duo's
-    /// fold, so the list steps aside when an article opens. The sidebar
-    /// button brings it back.
+    private var twoPagesWanted: Bool { readerSettings.twoPages && readerSettings.twoPagesAvailable }
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    private var oneColumnTakesWindow: Bool { isPad && !listBeside }
+
+    /// The list steps aside when an article opens, and the sidebar button
+    /// brings it back. Two pages always want the whole window, one either
+    /// side of the iPhone Duo's fold; one column on an iPad keeps the list
+    /// beside it once it was brought back (`listBeside`). A compact window shows one
+    /// column at a time and has no list to hide.
     private func giveReaderTheWindow() {
-        guard selectedArticleID != nil, readerSettings.twoPages, readerSettings.twoPagesAvailable else { return }
+        guard selectedArticleID != nil, sizeClass == .regular else { return }
         withAnimation { columnVisibility = .detailOnly }
+    }
+
+    private func showList() {
+        guard columnVisibility == .detailOnly else { return }
+        withAnimation { columnVisibility = .doubleColumn }
     }
 }
 
