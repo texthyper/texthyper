@@ -44,10 +44,12 @@ class SetupStepsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#setup_app", count: 0
   end
 
-  test "an empty library can save its first article from Home" do
+  test "Home offers to save a first article above the starter articles, until one is saved" do
+    @user.add_starter_articles
     get root_path, headers: { "User-Agent" => chrome }
     assert_select "#first_article form[action='#{articles_path}'] input[name='article[url]']"
     assert_select "#empty_list", count: 0
+    assert_select "#articles", /Welcome to Texthyper/
 
     assert_difference -> { @user.articles.count } do
       post articles_path, params: { article: { url: "https://example.com/essay" } }

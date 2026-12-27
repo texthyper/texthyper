@@ -13,8 +13,8 @@ import kotlinx.serialization.builtins.serializer
 
 @Database(
     entities = [Article::class, Highlight::class, Folder::class, Tag::class, PendingChange::class, SyncState::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(Converters::class)
 abstract class TexthyperDatabase : RoomDatabase() {

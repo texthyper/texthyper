@@ -39,10 +39,10 @@ module User::Onboarding
     end
   end
 
-  # How to save for an empty library, reading tips for one nobody has
-  # read from yet, nothing for a reader.
+  # How to save for someone who hasn't yet, reading tips for a library nobody
+  # has read from, nothing for a reader. Starter articles count for neither.
   def onboarding_nudge
-    if articles.none?
+    if articles.saved_by_reader.none?
       :first_save
     elsif !reading?
       :reading_tips
@@ -55,6 +55,6 @@ module User::Onboarding
 
   private
     def reading?
-      articles.where(progress_fraction: 0.2..).or(articles.archived).exists?
+      articles.saved_by_reader.merge(Article.where(progress_fraction: 0.2..).or(Article.archived)).exists?
     end
 end

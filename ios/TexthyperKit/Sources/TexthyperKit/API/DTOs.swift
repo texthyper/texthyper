@@ -21,6 +21,8 @@ public struct ArticleDTO: Codable, Sendable, Equatable, Identifiable {
     public var archived: Bool
     public var folderID: String?
     public var tags: [String]
+    /// One of the articles every account starts with, not one someone saved.
+    public var starter: Bool
     public var progress: ProgressDTO?
     public var highlightCount: Int?
     public var contentHTML: String?
@@ -34,7 +36,7 @@ public struct ArticleDTO: Codable, Sendable, Equatable, Identifiable {
         id: String, url: String, title: String, author: String? = nil, siteName: String? = nil,
         excerpt: String? = nil, thumbnailURL: String? = nil, publishedAt: Date? = nil,
         wordCount: Int? = nil, status: String = "ready", liked: Bool = false, archived: Bool = false,
-        folderID: String? = nil, tags: [String] = [], progress: ProgressDTO? = nil,
+        folderID: String? = nil, tags: [String] = [], starter: Bool = false, progress: ProgressDTO? = nil,
         highlightCount: Int? = nil, contentHTML: String? = nil, contentVersion: String? = nil,
         highlights: [HighlightDTO]? = nil, savedAt: Date, createdAt: Date, updatedAt: Date
     ) {
@@ -52,6 +54,7 @@ public struct ArticleDTO: Codable, Sendable, Equatable, Identifiable {
         self.archived = archived
         self.folderID = folderID
         self.tags = tags
+        self.starter = starter
         self.progress = progress
         self.highlightCount = highlightCount
         self.contentHTML = contentHTML
@@ -63,7 +66,7 @@ public struct ArticleDTO: Codable, Sendable, Equatable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, url, title, author, excerpt, status, liked, archived, tags, progress, highlights
+        case id, url, title, author, excerpt, status, liked, archived, tags, starter, progress, highlights
         case siteName = "site_name"
         case thumbnailURL = "thumbnail_url"
         case publishedAt = "published_at"
@@ -113,6 +116,7 @@ public struct ArticleDTO: Codable, Sendable, Equatable, Identifiable {
         archived = try c.decodeIfPresent(Bool.self, forKey: .archived) ?? false
         folderID = try c.decodeIfPresent(FlexibleID.self, forKey: .folderID)?.value
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
+        starter = try c.decodeIfPresent(Bool.self, forKey: .starter) ?? false
         progress = try c.decodeIfPresent(ProgressDTO.self, forKey: .progress)
         highlightCount = try c.decodeIfPresent(Int.self, forKey: .highlightCount)
             ?? alternate.decodeIfPresent(Int.self, forKey: .highlightCount)

@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(ShareSettings.delayKey, store: AppGroup.defaults) private var shareDelay: ShareSettings.Delay = .normal
     @State private var confirmingSignOut = false
     @Query private var unsynced: [PendingChange]
+    @State private var showingHowToSave = false
     @State private var storageSize: Int64 = 0
 
     var body: some View {
@@ -82,6 +83,7 @@ struct SettingsView: View {
                 IntelligenceSection()
 
                 Section {
+                    Button("How to Save from Safari") { showingHowToSave = true }
                     Picker("Save Delay", selection: $shareDelay) {
                         ForEach(ShareSettings.Delay.allCases) { delay in
                             Text(delay.title).tag(delay)
@@ -110,6 +112,7 @@ struct SettingsView: View {
                     Button("Done") { dismiss() }
                 }
             }
+            .fullScreenCover(isPresented: $showingHowToSave) { HowToSaveView() }
             .confirmationDialog("Sign out and remove the offline copies from this device?", isPresented: $confirmingSignOut, titleVisibility: .visible) {
                 Button("Sign Out", role: .destructive) {
                     Task {

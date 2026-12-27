@@ -162,6 +162,8 @@ Rails.application.routes.draw do
     get "terms", to: "pages#terms"
     get "mcp", to: "pages#mcp", as: :mcp_docs
     get "help", to: "pages#help"
+    # The original of the welcome article (User::StarterArticles).
+    get "welcome", to: redirect("/help", status: 302)
     get "docs/api", to: "pages#api", as: :api_docs
     # The Chrome extension's options link here for Texthyper New Tab, so the
     # listing can change without a new extension release.

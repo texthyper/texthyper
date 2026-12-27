@@ -25,7 +25,10 @@ class Article::Extraction
   end
 
   def run
-    if (video_id = Article::YoutubeVideo.id_for(article.url))
+    if (content = User::StarterArticles.content_for(article))
+      article.set_content(content)
+      article.update!(status: "ready", error_message: nil)
+    elsif (video_id = Article::YoutubeVideo.id_for(article.url))
       store_video(video_id)
     else
       store_page

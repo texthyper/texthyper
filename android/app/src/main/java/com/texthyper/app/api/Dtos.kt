@@ -33,6 +33,8 @@ data class ArticleDto(
     val archived: Boolean = false,
     @SerialName("folder_id") @Serializable(FlexibleIdSerializer::class) val folderId: String? = null,
     val tags: List<String> = emptyList(),
+    /** One of the articles every account starts with, not one someone saved. */
+    val starter: Boolean = false,
     @SerialName("highlights_count") val highlightsCount: Int? = null,
     val progress: ProgressDto? = null,
     @SerialName("saved_at") @Serializable(InstantSerializer::class) val savedAt: Instant? = null,

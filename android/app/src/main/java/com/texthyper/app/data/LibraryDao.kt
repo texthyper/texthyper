@@ -39,8 +39,9 @@ interface LibraryDao {
     )
     fun observeSectionCounts(): Flow<SectionCounts>
 
-    @Query("SELECT NOT EXISTS (SELECT 1 FROM articles)")
-    fun observeLibraryEmpty(): Flow<Boolean>
+    /** Whether nothing was saved yet: starter articles come with the account. */
+    @Query("SELECT NOT EXISTS (SELECT 1 FROM articles WHERE NOT isStarter)")
+    fun observeNothingSaved(): Flow<Boolean>
 
     @Query("SELECT folderId AS id, COUNT(*) AS count FROM articles WHERE folderId IS NOT NULL GROUP BY folderId")
     fun observeFolderCounts(): Flow<List<FolderCount>>

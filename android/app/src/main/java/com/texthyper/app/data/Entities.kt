@@ -1,5 +1,6 @@
 package com.texthyper.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -52,6 +53,8 @@ data class Article(
     val createdAt: Long,
     val updatedAt: Long,
     val revision: Long = 0,
+    /** One of the articles every account starts with, not one someone saved. */
+    @ColumnInfo(defaultValue = "0") val isStarter: Boolean = false,
 ) {
     val isReady get() = status == "ready"
     val isPending get() = status == "pending"
@@ -104,6 +107,7 @@ data class Article(
         createdAt = dto.createdAt?.toEpochMilli() ?: createdAt,
         updatedAt = dto.updatedAt?.toEpochMilli() ?: updatedAt,
         revision = dto.revision,
+        isStarter = dto.starter,
     )
 
     fun applying(patch: ArticlePatch) = copy(

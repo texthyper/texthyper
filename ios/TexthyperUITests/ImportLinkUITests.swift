@@ -22,6 +22,16 @@ final class ImportLinkUITests: XCTestCase {
         attachScreenshot(of: app, named: "settings-import")
     }
 
+    func testStarterArticlesLeaveRoomForHowToSave() {
+        let app = launch(account: "starter")
+        XCTAssertTrue(app.staticTexts["Welcome to Texthyper"].waitForExistence(timeout: 10))
+        XCTAssertTrue(element("import-library", in: app).waitForExistence(timeout: 5))
+        attachScreenshot(of: app, named: "starter-home")
+
+        element("how-to-save", in: app).tap()
+        XCTAssertTrue(app.staticTexts["Save from Safari"].waitForExistence(timeout: 5))
+    }
+
     /// Reading everything on Home is not a reason to suggest an import.
     func testLibraryWithArticlesDoesNotOfferIt() {
         let app = launch(account: "account")

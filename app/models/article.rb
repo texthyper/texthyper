@@ -5,7 +5,7 @@ class Article < ApplicationRecord
   SAVED_VIA = %w[
     web bookmarklet ios ios_share android
     safari_extension chrome_extension firefox_extension edge_extension
-    raycast mcp import api
+    raycast mcp import api starter
   ].freeze
   SORTS = %w[newest oldest longest].freeze
   WORDS_PER_MINUTE = 250
@@ -37,6 +37,9 @@ class Article < ApplicationRecord
 
   before_validation :set_defaults, on: :create
 
+  # Not the ones every account starts with (User::StarterArticles). Articles
+  # from before saved_via was recorded have none.
+  scope :saved_by_reader, -> { where("articles.saved_via IS DISTINCT FROM 'starter'") }
   scope :unread, -> { where(archived: false) }
   scope :liked, -> { where(liked: true) }
   scope :archived, -> { where(archived: true) }
@@ -65,11 +68,12 @@ class Article < ApplicationRecord
   # which gets paywalled and logged-in pages right, and is the way out for
   # an article that failed because the site blocks the fetcher. via is one
   # of SAVED_VIA and says where the article was first saved from: saving it
-  # again from elsewhere doesn't change it.
+  # again from elsewhere doesn't change it, except for a starter article.
   def self.save_url(user, url:, via: nil, via_app: nil, html: nil, title: nil, folder: nil, tags: nil)
     normalized = normalize_url(url)
     article = user.articles.find_by(url: normalized)
     if article
+      article.update(saved_via: via, saved_via_app: via_app) if article.starter?
       article.update(folder: folder) if folder
       article.tag_names = tags if tags
       if html.present? && !article.ready?
@@ -131,6 +135,7 @@ class Article < ApplicationRecord
     retry_extraction
   end
 
+  def starter? = saved_via == "starter"
   def pending? = status == "pending"
   def ready? = status == "ready"
   def failed? = status == "failed"
@@ -202,7 +207,7 @@ class Article < ApplicationRecord
       id:, url:, title:, author:, site_name:, domain:, excerpt:, word_count:, reading_time:,
       lead_image_url: lead_image_url_for(options[:host]), favicon_url: favicon_url_for(options[:host]),
       status:, error_message:, failure_reason: (failure_reason if failed?), liked:, liked_at:, archived:, archived_at:, folder_id:,
-      tags: tag_names, highlights_count:, progress:, saved_at:, published_at:,
+      tags: tag_names, starter: starter?, highlights_count:, progress:, saved_at:, published_at:,
       revision:, created_at:, updated_at:
     }
     if options[:content]

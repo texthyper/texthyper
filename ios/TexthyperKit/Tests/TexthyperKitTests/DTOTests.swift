@@ -13,7 +13,7 @@ struct DTOTests {
           "lead_image_url": "https://texthyper.example/lead.jpg", "favicon_url": null,
           "status": "ready", "error_message": null, "liked": false, "liked_at": null,
           "archived": false, "archived_at": null, "folder_id": null, "tags": ["management"],
-          "highlights_count": 2,
+          "starter": true, "highlights_count": 2,
           "progress": { "fraction": 0.4, "position": 120, "updated_at": "2026-10-25T10:00:00.000Z" },
           "saved_at": "2026-10-24T09:12:00.000Z", "published_at": "2016-10-24T00:00:00.000Z", "revision": 10,
           "created_at": "2026-10-24T09:12:00.000Z", "updated_at": "2026-10-25T10:00:00.000Z"
@@ -27,6 +27,7 @@ struct DTOTests {
         #expect(article.progress?.updatedAt != nil)
         #expect(article.folderID == nil)
         #expect(article.tags == ["management"])
+        #expect(article.starter)
     }
 
     @Test func decodesSyncWithIntegerCursorAndTombstones() throws {

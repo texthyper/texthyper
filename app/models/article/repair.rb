@@ -9,7 +9,7 @@
 # again safe: an article already caught for that fix is skipped. refetch
 # drops the stored page first, for a fix in fetching; a page an app sent
 # (original_source "client") is kept, since the server may not be able to
-# fetch it. An article with an open reader report is left to the report,
+# fetch it, and so is a starter article's text (User::StarterArticles). An article with an open reader report is left to the report,
 # which thanks its reader.
 class Article::Repair < ApplicationRecord
   belongs_to :article
@@ -22,7 +22,7 @@ class Article::Repair < ApplicationRecord
       .where.not(id: where(fix: fix).select(:article_id))
       .find_each.map do |article|
         create!(fix: fix, article: article, user_id: article.user_id, prior_status: article.status, prior_content_digest: article.content_digest)
-        article.update!(original_html: nil, original_source: nil) if refetch && article.original_source != "client"
+        article.update!(original_html: nil, original_source: nil) if refetch && !article.original_source.in?(%w[ client starter ])
         article.retry_extraction(pace: :bulk)
         article
       end

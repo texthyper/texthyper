@@ -325,20 +325,34 @@ fun LibraryPane(
             },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
+            val nothingSaved by dao.observeNothingSaved().collectAsStateWithLifecycle(initialValue = false)
+            val account by container.session.account.collectAsStateWithLifecycle()
+            // Only once a sync has shown there are no saves, not while the library has yet to arrive.
+            val importUrl = account?.importUrl?.takeIf { nothingSaved && syncState?.lastSyncedAt != null && section == Section.Home && query.isBlank() }
+            var hidesSaveIntro by remember { mutableStateOf(container.preferences.hidesSaveIntro) }
+            val showsSaveIntro = importUrl != null && !hidesSaveIntro && !selecting
+            // It arrives after the articles, and the list would keep its place under it.
+            LaunchedEffect(showsSaveIntro) {
+                if (showsSaveIntro && listState.firstVisibleItemIndex <= 1) listState.scrollToItem(0)
+            }
             if (section == Section.Notes) {
                 NotesList(container, onOpen = onOpenArticle)
             } else if (articles != null && visible.isEmpty()) {
                 if (firstSync && query.isBlank()) {
                     FirstSync(pulling?.articles ?: 0)
                 } else {
-                    val libraryEmpty by dao.observeLibraryEmpty().collectAsStateWithLifecycle(initialValue = false)
-                    val importUrl = container.session.account.collectAsStateWithLifecycle().value?.importUrl
-                    // Only once a sync has shown the account itself is empty, not while its library has yet to arrive.
-                    val synced = syncState?.lastSyncedAt != null
-                    EmptyState(section, query, importUrl.takeIf { libraryEmpty && synced && section == Section.Home && query.isBlank() })
+                    EmptyState(section, query, importUrl)
                 }
             } else {
                 LazyColumn(Modifier.fillMaxSize().testTag("article-list"), state = listState) {
+                    if (showsSaveIntro && importUrl != null) {
+                        item(key = "save-intro") {
+                            SaveIntro(importUrl, onDismiss = {
+                                container.preferences.hidesSaveIntro = true
+                                hidesSaveIntro = true
+                            })
+                        }
+                    }
                     items(visible, key = { it.id }) { article ->
                         SwipeableRow(
                             article = article,
@@ -650,6 +664,36 @@ private fun EmptyState(section: Section, query: String, importUrl: String? = nul
                 onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(importUrl))) },
                 modifier = Modifier.padding(top = 20.dp).testTag("import-library"),
             ) { Text("Import your library") }
+        }
+    }
+}
+
+/** How to save the first article, above the ones the account came with. */
+@Composable
+private fun SaveIntro(importUrl: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("save-intro"),
+    ) {
+        Row(Modifier.padding(start = 16.dp, top = 4.dp, end = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 12.dp)) {
+                Text("Save your first article", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Open a page in your browser, tap Share and choose Texthyper.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                OutlinedButton(
+                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(importUrl))) },
+                    modifier = Modifier.padding(top = 12.dp).testTag("import-library"),
+                ) { Text("Import your library") }
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Outlined.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
+            }
         }
     }
 }

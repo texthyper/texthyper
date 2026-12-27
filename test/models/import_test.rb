@@ -431,6 +431,19 @@ class ImportTest < ActiveSupport::TestCase
     assert_equal "hi", highlight.comment
   end
 
+  test "importing a starter article makes it the reader's own, with the file's state" do
+    @user.add_starter_articles
+    reading = @user.articles.find_by!(title: "Reading")
+
+    import!("pocket", "title,url,time_added,tags,status\nReading,#{reading.url},1700000000,books,archive\n", "pocket.csv")
+
+    assert_equal "import", reading.reload.saved_via
+    assert reading.archived?
+    assert_equal [ "books" ], reading.tag_names
+    assert_equal Time.zone.at(1700000000), reading.saved_at
+    assert_operator reading.word_count, :>, 3_500
+  end
+
   test "writing entries creates articles, skips duplicates, queues extraction" do
     import = nil
     assert_enqueued_jobs 1, only: ArticleExtractionJob do

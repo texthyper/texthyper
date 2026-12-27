@@ -169,6 +169,11 @@ class AppPreferences(context: Context) {
         get() = prefs.getInt("share_dismiss_seconds", 3)
         set(value) = prefs.edit().putInt("share_dismiss_seconds", value).apply()
 
+    /** Whether the card on how to save, above the starter articles, was dismissed. */
+    var hidesSaveIntro: Boolean
+        get() = prefs.getBoolean("hides_save_intro", false)
+        set(value) = prefs.edit().putBoolean("hides_save_intro", value).apply()
+
     var sort: String
         get() = prefs.getString("sort", "newest") ?: "newest"
         set(value) = prefs.edit().putString("sort", value).apply()

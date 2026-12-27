@@ -21,7 +21,7 @@ class DtoTest {
               "lead_image_url": "https://texthyper.example/lead.jpg", "favicon_url": null,
               "status": "ready", "error_message": null, "liked": false, "liked_at": null,
               "archived": false, "archived_at": null, "folder_id": 7, "tags": ["management"],
-              "highlights_count": 2,
+              "starter": true, "highlights_count": 2,
               "progress": { "fraction": 0.4, "position": 120, "updated_at": "2026-10-25T10:00:00.000Z" },
               "saved_at": "2026-10-24T09:12:00.000Z", "published_at": "2016-10-24T00:00:00.000Z",
               "revision": 10, "created_at": "2026-10-24T09:12:00.000Z", "updated_at": "2026-10-25T10:00:00.000Z"
@@ -32,6 +32,7 @@ class DtoTest {
         assertEquals("7", article.folderId)
         assertEquals(44, article.readingTime)
         assertEquals("https://texthyper.example/lead.jpg", article.leadImageUrl)
+        assertTrue(article.starter)
         assertEquals(2, article.highlightsCount)
         assertEquals(120, article.progress?.position)
         assertEquals(Instant.parse("2026-10-24T09:12:00Z"), article.savedAt)

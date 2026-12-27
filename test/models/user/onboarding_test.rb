@@ -39,6 +39,17 @@ class User::OnboardingTest < ActiveSupport::TestCase
     assert_nil @new.onboarding_nudge
   end
 
+  test "starter articles count as neither a save nor reading" do
+    @new.add_starter_articles
+    assert_equal :first_save, @new.onboarding_nudge
+
+    @new.articles.update_all(progress_fraction: 1, archived: true)
+    assert_equal :first_save, @new.onboarding_nudge
+
+    @new.articles.create!(url: "https://example.com/a", title: "A")
+    assert_equal :reading_tips, @new.onboarding_nudge
+  end
+
   test "an address typed into the login form but never signed in gets nothing" do
     @new.sessions.delete_all
     travel 25.hours

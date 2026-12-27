@@ -13,6 +13,7 @@ import com.texthyper.app.api.SaveArticleInput
 import com.texthyper.app.api.SyncResponse
 import com.texthyper.app.api.Tombstone
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,6 +48,14 @@ class MergeTest : DatabaseTest() {
         apply(SyncResponse(cursor = 5, articles = listOf(article("1", title = "New", revision = 5))))
         apply(SyncResponse(cursor = 5, articles = listOf(article("1", title = "Old", revision = 3))))
         assertEquals("New", dao.article("1")?.title)
+    }
+
+    @Test
+    fun starterArticlesDoNotCountAsSaved() = runTest {
+        apply(SyncResponse(cursor = 1, articles = listOf(article("1").copy(starter = true))))
+        assertTrue(dao.observeNothingSaved().first())
+        apply(SyncResponse(cursor = 2, articles = listOf(article("2", revision = 2))))
+        assertFalse(dao.observeNothingSaved().first())
     }
 
     @Test

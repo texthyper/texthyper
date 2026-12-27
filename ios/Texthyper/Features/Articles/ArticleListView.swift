@@ -60,11 +60,13 @@ private struct ArticleList: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Query private var articles: [Article]
+    /// At most one: whether this account has saved anything itself.
+    @Query private var savedByReader: [Article]
+    @AppStorage("hidesSaveIntro") private var hidesSaveIntro = false
 
     @State private var isSelecting = false
     @State private var multiSelection = Set<String>()
     @State private var sheet: ArticleSheet?
-    @State private var libraryIsEmpty = false
     @State private var showingHowToSave = false
 
     init(section: LibrarySection, sort: Binding<ArticleSort>, search: String, foundOnServer: [String], limit: Binding<Int>, selectedArticleID: Binding<String?>) {
@@ -88,6 +90,9 @@ private struct ArticleList: View {
         }
         descriptor.fetchLimit = limit.wrappedValue
         _articles = Query(descriptor)
+        var saved = FetchDescriptor<Article>(predicate: #Predicate { !$0.isStarter })
+        saved.fetchLimit = 1
+        _savedByReader = Query(saved)
     }
 
     var body: some View {
@@ -101,6 +106,13 @@ private struct ArticleList: View {
                 .environment(\.editMode, .constant(.active))
             } else {
                 List(selection: $selectedArticleID) {
+                    if showsSaveIntro, !visible.isEmpty {
+                        SaveIntro(importURL: model.settings.importURL) {
+                            showingHowToSave = true
+                        } onDismiss: {
+                            withAnimation { hidesSaveIntro = true }
+                        }
+                    }
                     rows(visible)
                 }
                 // A light fill, under text that keeps its colours.
@@ -271,10 +283,15 @@ private struct ArticleList: View {
         }
     }
 
-    /// Only once a sync has shown the account itself is empty: before that,
-    /// an empty list may be a library that has not arrived (offline, a failed pull).
+    /// Only once a sync has shown the account has nothing but its starter
+    /// articles: before that, the library may not have arrived (offline, a failed pull).
     private var offersImport: Bool {
-        libraryIsEmpty && model.lastSyncedAt != nil
+        savedByReader.isEmpty && model.lastSyncedAt != nil
+    }
+
+    /// Above the starter articles, until the first save.
+    private var showsSaveIntro: Bool {
+        section == .home && search.isEmpty && offersImport && !hidesSaveIntro
     }
 
     private var sectionEmptyState: some View {
@@ -298,9 +315,6 @@ private struct ArticleList: View {
                             .accessibilityIdentifier("import-library")
                     }
                 }
-                .task(id: model.storeRevision) {
-                    libraryIsEmpty = (try? context.fetchCount(FetchDescriptor<Article>())) == 0
-                }
             case .liked:
                 ContentUnavailableView("No liked articles", systemImage: "heart", description: Text("Swipe right on an article to like it."))
             case .archive:
@@ -309,6 +323,56 @@ private struct ArticleList: View {
                 ContentUnavailableView("No articles", systemImage: section.systemImage)
             }
         }
+    }
+}
+
+/// How to save the first article, above the ones the account came with.
+private struct SaveIntro: View {
+    let importURL: URL
+    let onShow: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Save your first article")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Dismiss", systemImage: "xmark", action: onDismiss)
+                    .labelStyle(.iconOnly)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .buttonStyle(.borderless)
+            }
+            Text("Open a page in Safari, tap Share and choose Texthyper.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) { actions }
+                VStack(alignment: .leading, spacing: 12) { actions }
+            }
+            .padding(.top, 10)
+        }
+        .padding(16)
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 20))
+        .listRowSeparator(.hidden)
+        .selectionDisabled()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("save-intro")
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button("Show Me How", action: onShow)
+            .buttonStyle(.borderedProminent)
+            .tint(.inkFill)
+            .accessibilityIdentifier("how-to-save")
+        Link("Import Your Library", destination: importURL)
+            .font(.subheadline.weight(.medium))
+            .buttonStyle(.borderless)
+            .tint(.primary)
+            .accessibilityIdentifier("import-library")
     }
 }
 

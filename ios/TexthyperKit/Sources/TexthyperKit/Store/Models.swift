@@ -24,6 +24,8 @@ public final class Article {
     /// and a predicate that looks inside that crashes. Nil until indexed
     /// (`SyncEngine.indexTags`) for articles from before this existed.
     var tagIndex: String?
+    /// One of the articles every account starts with, not one someone saved.
+    public var isStarter: Bool = false
     public var progressFraction: Double
     public var progressPosition: Int?
     public var highlightCount: Int
@@ -54,6 +56,7 @@ public final class Article {
         folderID = dto.folderID
         tags = dto.tags
         tagIndex = Self.tagIndex(for: dto.tags)
+        isStarter = dto.starter
         progressFraction = dto.progress?.fraction ?? 0
         progressPosition = dto.progress?.position
         highlightCount = dto.highlightCount ?? dto.highlights?.count ?? 0
@@ -173,6 +176,7 @@ public final class Article {
         archived = dto.archived
         folderID = dto.folderID
         setTags(dto.tags)
+        isStarter = dto.starter
         if let progress = dto.progress {
             progressFraction = progress.fraction
             progressPosition = progress.position

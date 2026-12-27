@@ -1,13 +1,20 @@
 package com.texthyper.app.api
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -139,5 +146,32 @@ class HttpApiClientTest {
         } catch (e: ApiError) {
             assertEquals(ApiError.NotSignedIn, e)
         }
+    }
+
+    /** Android closes the app when a reply is read on the main thread, as pull to refresh did. */
+    @Test
+    fun repliesAreReadOffTheCallersThread() = runBlocking {
+        val readers = mutableSetOf<Thread>()
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            val response = chain.proceed(chain.request())
+            val source = object : ForwardingSource(response.body.source()) {
+                override fun read(sink: Buffer, byteCount: Long): Long {
+                    readers += Thread.currentThread()
+                    return super.read(sink, byteCount)
+                }
+            }
+            response.newBuilder().body(source.buffer().asResponseBody(response.body.contentType())).build()
+        }.build()
+        val client = HttpApiClient({ server.url("/").toString() }, { "token" }, http)
+
+        server.enqueue(MockResponse.Builder().body("""{"articles": [], "cursor": 1}""").build())
+        client.sync(null)
+        server.enqueue(MockResponse.Builder().body("image").build())
+        client.download(server.url("/image.png").toString())
+        server.enqueue(MockResponse.Builder().code(422).body("{}").build())
+        runCatching { client.sync(null) }
+
+        assertTrue(readers.isNotEmpty())
+        assertFalse(Thread.currentThread() in readers)
     }
 }

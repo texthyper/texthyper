@@ -40,7 +40,7 @@
   <%= render "articles/setup" if @list.home? %>
 
   <div id="articles" class="mt-2">
-    <% if @articles.empty? && !(@list.home? && current_user.articles.none?) %>
+    <% if @articles.empty? && !(@list.home? && current_user.articles.saved_by_reader.none?) %>
       <p class="empty-state" id="empty_list"><%= @list.empty_message %></p>
     <% end %>
     <%= render partial: "articles/article", collection: @articles %>

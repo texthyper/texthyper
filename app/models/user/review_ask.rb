@@ -62,11 +62,12 @@ module User::ReviewAsk
   end
 
   private
-    # An import saves and archives a whole library at once, so for imported
-    # articles only reading them counts. Articles from before saved_via was
-    # recorded (November 2026) may be imports too, and are treated the same.
+    # An import saves and archives a whole library at once, and starter
+    # articles come with the account, so for those only reading them counts.
+    # Articles from before saved_via was recorded (November 2026) may be
+    # imports too, and are treated the same.
     def active_times
-      articles.where.not(saved_via: "import").pluck(:created_at, :archived_at).flatten.compact +
+      articles.where.not(saved_via: %w[ import starter ]).pluck(:created_at, :archived_at).flatten.compact +
         articles.where.not(progress_updated_at: nil).pluck(:progress_updated_at) +
         highlights.pluck(:created_at)
     end

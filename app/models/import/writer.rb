@@ -33,24 +33,20 @@ class Import::Writer
     def find_or_create(entry)
       url = Article.normalize_url(entry.url)
       if (existing = user.articles.find_by(url: url))
+        return claim_starter(existing, entry) if existing.starter?
         restore_text(existing, entry)
         @skipped += 1
         return existing
       end
 
-      saved_at = entry.saved_at || Time.current
       article = user.articles.new(
         url: url, title: entry.title.to_s.truncate(500), author: entry.author, excerpt: entry.excerpt,
-        saved_at: saved_at, published_at: entry.published_at,
-        archived: entry.archived, archived_at: (saved_at if entry.archived),
-        liked: entry.liked, liked_at: (saved_at if entry.liked),
-        folder: folder_named(entry.folder), saved_via: "import"
+        published_at: entry.published_at, **state_of(entry)
       )
       if entry.content_html.present?
         article.original_html = wrap_document(entry)
         article.original_source = "import"
       end
-      article.progress_fraction = entry.progress.to_f.clamp(0.0, 1.0) if entry.progress
       unless article.save
         @report["errors"] << { "url" => entry.url.to_s.truncate(200), "message" => article.errors.full_messages.to_sentence } if @report["errors"].size < 50
         @skipped += 1
@@ -58,6 +54,25 @@ class Import::Writer
       end
       article.tag_names = entry.tags if entry.tags.any?
       article.extract_later(pace: :bulk)
+      @created += 1
+      article
+    end
+
+    def state_of(entry)
+      saved_at = entry.saved_at || Time.current
+      {
+        saved_at: saved_at, saved_via: "import", folder: folder_named(entry.folder),
+        archived: entry.archived, archived_at: (saved_at if entry.archived),
+        liked: entry.liked, liked_at: (saved_at if entry.liked),
+        progress_fraction: (entry.progress.to_f.clamp(0.0, 1.0) if entry.progress)
+      }.compact
+    end
+
+    # A starter article the account came with is theirs once they bring it
+    # along: it keeps its text and takes everything else from the file.
+    def claim_starter(article, entry)
+      article.update!(state_of(entry))
+      article.tag_names = entry.tags if entry.tags.any?
       @created += 1
       article
     end

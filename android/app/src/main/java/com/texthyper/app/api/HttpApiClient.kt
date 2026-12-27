@@ -109,7 +109,7 @@ class HttpApiClient(
     override suspend fun createFolder(name: String): FolderDto =
         decode(send("POST", "folders", buildJsonObject { put("name", name) }))
 
-    override suspend fun download(url: String): ByteArray {
+    override suspend fun download(url: String): ByteArray = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(url)
         // Archived images live on our server; others are public.
         val base = baseUrl()
@@ -117,18 +117,19 @@ class HttpApiClient(
         if (base != null && target != null && target.host == base.host) {
             token()?.let { builder.header("Authorization", "Bearer $it") }
         }
-        return execute(builder.build()).use { it.body.bytes() }
+        execute(builder.build()).use { it.body.bytes() }
     }
 
     // Plumbing
 
+    /** Off the caller's thread to the last byte: reading a reply on the main thread closes the app. */
     private suspend fun send(
         method: String,
         path: String,
         body: JsonElement? = null,
         query: List<Pair<String, String>> = emptyList(),
         authenticated: Boolean = true,
-    ): String {
+    ): String = withContext(Dispatchers.IO) {
         val base = baseUrl() ?: throw ApiError.InvalidServerUrl
         val url = base.newBuilder().addPathSegments("api/v1/$path").apply {
             query.forEach { (name, value) -> addQueryParameter(name, value) }
@@ -140,7 +141,7 @@ class HttpApiClient(
         }
         val requestBody = body?.toString()?.toRequestBody(jsonType)
         builder.method(method, requestBody ?: if (method == "POST" || method == "PATCH") "{}".toRequestBody(jsonType) else null)
-        return execute(builder.build()).use { it.body.string() }
+        execute(builder.build()).use { it.body.string() }
     }
 
     private fun baseUrl(): HttpUrl? = serverUrl()?.trim()?.trimEnd('/')?.toHttpUrlOrNull()
@@ -183,12 +184,10 @@ class HttpApiClient(
 private fun HttpUrl.displayHost(): String =
     if (port == HttpUrl.defaultPort(scheme)) host else "$host:$port"
 
-private suspend fun Call.await(): Response = withContext(Dispatchers.IO) {
-    suspendCancellableCoroutine { continuation ->
-        continuation.invokeOnCancellation { cancel() }
-        enqueue(object : Callback {
-            override fun onResponse(call: Call, response: Response) = continuation.resume(response) { _, value, _ -> value.close() }
-            override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
-        })
-    }
+private suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
+    continuation.invokeOnCancellation { cancel() }
+    enqueue(object : Callback {
+        override fun onResponse(call: Call, response: Response) = continuation.resume(response) { _, value, _ -> value.close() }
+        override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
+    })
 }
