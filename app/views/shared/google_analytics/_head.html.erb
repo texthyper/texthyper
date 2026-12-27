@@ -11,7 +11,10 @@
     host, and gtag.js would live on through a Turbo visit and report every
     page after it, so data-turbo-track makes going between a page with the
     tag and one without it a full page load. A referrer on the same host
-    could be a reader page, so only its origin is sent. %>
+    could be a reader page, so only its origin is sent.
+
+    These are set before gtag('js'): on newer properties gtag.js sends the
+    page view as soon as it loads and ignores them in the config call. %>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -29,10 +32,11 @@
     gtag('consent', 'update', {
       'analytics_storage': 'granted'
     });
-    gtag('js', new Date());
-    gtag('config', '<%= google_analytics_id %>', {
+    gtag('set', {
       transport_url: '<%= google_analytics_base_url %>',
       page_referrer: document.referrer.startsWith(location.origin + '/') ? location.origin + '/' : document.referrer
     });
+    gtag('js', new Date());
+    gtag('config', '<%= google_analytics_id %>');
   </script>
 <% end %>
