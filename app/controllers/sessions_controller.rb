@@ -41,6 +41,7 @@ class SessionsController < ApplicationController
       user = User.new(email_address: @email_address)
       if user.save
         user.send_login_email(welcome: true)
+        flash[:signed_up] = true
         sent_code(user)
       else
         @alert = user.errors.full_messages.to_sentence

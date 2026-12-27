@@ -10,6 +10,8 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
+    <%# No Google Analytics here: most of these pages have a token in their
+        address. The two that don't, sessions/new and login_codes/new, add it. %>
     <%= yield :head %>
   </head>
 

@@ -1,4 +1,8 @@
 <% content_for :title, "Log in or sign up" %>
+<%# Not with an email address in the page's address, nor when a flash message
+    brought the visitor here: the full page load the tag asks for after a
+    Turbo visit would lose the message. %>
+<% content_for :head, render("shared/google_analytics/head") if params[:email].blank? && flash.none? %>
 <% content_for :beside, render("sessions/passage", draw: true) %>
 <h1 class="display-title text-[3.5rem] sm:text-[4.25rem]">Your library of good ideas.</h1>
 <p class="mt-5 mb-7 text-[17px] font-medium leading-normal text-ink-soft text-pretty"><%= User.signups_allowed? ? "Log in or sign up" : "Log in" %> with your email. We'll send you a code, no password needed.</p>

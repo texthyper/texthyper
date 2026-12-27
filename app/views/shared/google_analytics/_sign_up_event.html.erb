@@ -1,0 +1,9 @@
+<%# The sign_up conversion, on the code page right after the form made the
+    account (SessionsController#create): the page after it is the reader,
+    which has no tag. Not cached by Turbo, so Back doesn't send it again. %>
+<% if flash[:signed_up] %>
+  <meta name="turbo-cache-control" content="no-cache">
+  <script>
+    gtag("event", "sign_up", { method: "email" });
+  </script>
+<% end %>

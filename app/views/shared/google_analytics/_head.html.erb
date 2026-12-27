@@ -1,0 +1,38 @@
+<%# GA4 through gtag.js, served first-party through Cloudflare's Google tag
+    gateway. gtag.js sends its hits straight to Google unless transport_url
+    points them back through the gateway. Only analytics is granted: the ad
+    consents stay denied, unlike on our other sites, because the privacy
+    policy says we don't show ads. gtag() is always defined, so a page can
+    send events without checking for it; with no measurement id the events
+    only collect in dataLayer.
+
+    Only for marketing and public pages, never the reader: its titles and
+    addresses are what someone reads. The login pages share the reader's
+    host, and gtag.js would live on through a Turbo visit and report every
+    page after it, so data-turbo-track makes going between a page with the
+    tag and one without it a full page load. A referrer on the same host
+    could be a reader page, so only its origin is sent. %>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+</script>
+
+<% if google_analytics_id %>
+  <script async src="<%= google_analytics_base_url %>/gtag/js?id=<%= google_analytics_id %>" data-turbo-track="reload"></script>
+  <script>
+    gtag('consent', 'default', {
+      'ad_storage': 'denied',
+      'ad_user_data': 'denied',
+      'ad_personalization': 'denied',
+      'analytics_storage': 'denied'
+    });
+    gtag('consent', 'update', {
+      'analytics_storage': 'granted'
+    });
+    gtag('js', new Date());
+    gtag('config', '<%= google_analytics_id %>', {
+      transport_url: '<%= google_analytics_base_url %>',
+      page_referrer: document.referrer.startsWith(location.origin + '/') ? location.origin + '/' : document.referrer
+    });
+  </script>
+<% end %>

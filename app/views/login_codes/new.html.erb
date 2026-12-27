@@ -1,4 +1,8 @@
 <% content_for :title, "Check your email" %>
+<% content_for :head do %>
+  <%= render "shared/google_analytics/head" %>
+  <%= render "shared/google_analytics/sign_up_event" %>
+<% end %>
 <% content_for :beside, render("sessions/passage") %>
 <%# Read here and removed, so the layout doesn't also show it as a notice. %>
 <% resent = flash[:code_resent] %>
@@ -7,7 +11,9 @@
 <h1 class="display-title text-[3.5rem] sm:text-[4.25rem]">Check your email</h1>
 <p class="mt-5 mb-7 text-[17px] font-medium leading-normal text-ink-soft text-pretty"><%= resent ? "We sent a new code to" : "Enter the code we sent to" %> <span class="text-ink"><%= @email_address %></span>.</p>
 
-<%= form_with url: login_code_path, class: "space-y-3", data: { controller: "login-code", login_code_length_value: LoginCode::LENGTH } do |form| %>
+<%# Without Turbo: the reader has no Google Analytics tag, so Turbo would load
+    it twice, and the second time the welcome message is gone. %>
+<%= form_with url: login_code_path, class: "space-y-3", data: { turbo: false, controller: "login-code", action: "submit->login-code#submitting", login_code_length_value: LoginCode::LENGTH } do |form| %>
   <%# One real input over six drawn boxes, so autofill, paste and screen
       readers all see a single field (login_code_controller). No maxlength:
       the email shows "123-456", which must paste whole. %>

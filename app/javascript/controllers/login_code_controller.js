@@ -41,10 +41,14 @@ export default class extends Controller {
 
     if (digits.length === this.lengthValue && !this.submitted) {
       this.submitted = true
-      // Pass the button as submitter so Turbo disables it and shows its
-      // spinner; otherwise a click during the auto-submit double-posts.
-      this.element.requestSubmit(this.element.querySelector("button[type=submit]"))
+      this.element.requestSubmit()
     }
+  }
+
+  // The form posts without Turbo, which would disable the button itself; a
+  // click during the auto-submit would post the code twice.
+  submitting() {
+    this.element.querySelector("[type=submit]").disabled = true
   }
 
   // Clicks land on the overlay input; keep the active slot in sync when the

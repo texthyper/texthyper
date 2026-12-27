@@ -12,6 +12,7 @@
     <%= preload_link_tag "geist-latin.woff2", crossorigin: "anonymous" %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
+    <%= render "shared/google_analytics/head" %>
     <%= yield :head %>
   </head>
 

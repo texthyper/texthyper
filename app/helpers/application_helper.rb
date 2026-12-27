@@ -1,4 +1,16 @@
 module ApplicationHelper
+  # GA4 (shared/google_analytics) on the marketing and login pages. No id
+  # means no gtag.js, as in development and test.
+  def google_analytics_id
+    Rails.application.credentials.dig(:google_analytics, :measurement_id)
+  end
+
+  # The first-party path gtag.js loads from and sends its hits to, on the
+  # page's own host: the gateway answers on the apex and the app host alike.
+  def google_analytics_base_url
+    "https://#{request.host}/metrics"
+  end
+
   # The <html> attributes the themes and list density read (application.css).
   def appearance_attributes
     prefs = current_user&.effective_preferences || User::Preferences::DEFAULTS
