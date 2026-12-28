@@ -148,6 +148,14 @@ class HttpApiClientTest {
         }
     }
 
+    // A page can name any address as an image, the API's own included.
+    @Test
+    fun imageDownloadsCarryNoToken() = runTest {
+        server.enqueue(MockResponse.Builder().body("image").build())
+        assertEquals("image", client.download(server.url("/api/v1/sync").toString()).decodeToString())
+        assertNull(server.takeRequest().headers["Authorization"])
+    }
+
     /** Android closes the app when a reply is read on the main thread, as pull to refresh did. */
     @Test
     fun repliesAreReadOffTheCallersThread() = runBlocking {

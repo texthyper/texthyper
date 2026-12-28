@@ -19,7 +19,6 @@ object ReaderPage {
     fun baseUrl(articleId: String) = "$ORIGIN/articles/$articleId/"
 
     private val imageSource = Regex("""(<img\b[^>]*?\bsrc\s*=\s*)(["'])(https?://[^"']+)\2""", RegexOption.IGNORE_CASE)
-    private val srcset = Regex("""\s(srcset|sizes)\s*=\s*(["'])[^"']*\2""", RegexOption.IGNORE_CASE)
 
     fun html(article: Article, contentHtml: String, settings: JsonObject): String {
         val byline = buildList {
@@ -82,7 +81,7 @@ object ReaderPage {
      * addresses are recorded in [imageSources] for that.
      */
     fun rewriteImages(html: String): String =
-        imageSource.replace(srcset.replace(html, "")) { match ->
+        imageSource.replace(html) { match ->
             val (prefix, quote, url) = match.destructured
             "$prefix$quote${"images/" + ArticleStorage.fileName(url.replace("&amp;", "&"))}$quote"
         }

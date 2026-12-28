@@ -109,15 +109,10 @@ class HttpApiClient(
     override suspend fun createFolder(name: String): FolderDto =
         decode(send("POST", "folders", buildJsonObject { put("name", name) }))
 
+    // Without the token: the address comes from the article's page, and
+    // archived images are at public signed addresses.
     override suspend fun download(url: String): ByteArray = withContext(Dispatchers.IO) {
-        val builder = Request.Builder().url(url)
-        // Archived images live on our server; others are public.
-        val base = baseUrl()
-        val target = url.toHttpUrlOrNull()
-        if (base != null && target != null && target.host == base.host) {
-            token()?.let { builder.header("Authorization", "Bearer $it") }
-        }
-        execute(builder.build()).use { it.body.bytes() }
+        execute(Request.Builder().url(url).build()).use { it.body.bytes() }
     }
 
     // Plumbing

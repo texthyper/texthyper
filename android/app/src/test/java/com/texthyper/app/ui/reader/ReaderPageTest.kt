@@ -41,4 +41,11 @@ class ReaderPageTest {
         assertEquals("", ReaderPage.video(article("https://www.youtube.com/@mkbhd")))
         assertFalse(ReaderPage.html(article("https://example.com/post"), "<p>Text.</p>", JsonObject(emptyMap())).contains("th-video\""))
     }
+
+    // The server's sanitizer keeps titles, and text after a tag may hold quotes.
+    @Test
+    fun `text that looks like a srcset stays text`() {
+        val html = """<p><abbr title="x srcset=">Read"y" autofocus onfocus=run() z=</abbr></p>"""
+        assertEquals(html, ReaderPage.rewriteImages(html))
+    }
 }

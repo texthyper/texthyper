@@ -130,12 +130,10 @@ public struct HTTPAPIClient: APIClient {
         return response.articles
     }
 
+    /// Without the token: the address comes from the article's page, and
+    /// archived images are at public signed addresses.
     public func download(_ url: URL) async throws -> Data {
-        var request = URLRequest(url: url)
-        if let token = settings.token {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
-        let (data, response) = try await perform(request)
+        let (data, response) = try await perform(URLRequest(url: url))
         guard (200 ..< 300).contains(response.statusCode) else {
             throw APIError.server(status: response.statusCode, message: nil)
         }
