@@ -7,6 +7,10 @@
     {
       "fingerprint": "4a12e2aaf535267885822973939d7a3f082e9e67191738a7bf52c93c2bf9bc87",
       "note": "content_html is only ever written by Article::Extraction after Article::Sanitizer (allowlisted tags and attributes, scripts removed with their contents)."
+    },
+    {
+      "fingerprint": "47ea84a967f9625f4b7e4cf615e2639200b121733d3bb40aab30890f2838501a",
+      "note": "A stack's links come from config/stacks.yml, which only we write, not from user input."
     }
   ]
 }

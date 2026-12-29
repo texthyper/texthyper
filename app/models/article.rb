@@ -5,7 +5,7 @@ class Article < ApplicationRecord
   SAVED_VIA = %w[
     web bookmarklet ios ios_share android
     safari_extension chrome_extension firefox_extension edge_extension
-    raycast mcp import api starter shelf
+    raycast mcp import api starter stack
   ].freeze
   SORTS = %w[newest oldest longest].freeze
   WORDS_PER_MINUTE = 250

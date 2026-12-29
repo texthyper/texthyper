@@ -135,8 +135,8 @@ Rails.application.routes.draw do
     # The bookmarklet lands here with ?url=; the page is saved and the list shown.
     get "save", to: "saves#new"
 
-    # A shelf's "Add all" for someone who had to log in first.
-    get "@:username/shelves/:shelf_id/addition/new", to: "shelves/additions#new", as: :new_shelf_addition
+    # A stack's "Add all" for someone who had to log in first.
+    get "@:username/stacks/:stack_id/addition/new", to: "stacks/additions#new", as: :new_stack_addition
 
     # A short address for switchers from other apps, linked from the homepage.
     get "import", to: redirect("/settings/library#import"), as: :import
@@ -174,9 +174,11 @@ Rails.application.routes.draw do
     # listing can change without a new extension release.
     get "new-tab", to: redirect { Rails.configuration.texthyper.chrome_new_tab_url.presence || "/help" }, as: :new_tab_extension
     resources :alternatives, only: %i[ index show ]
+    # Where the first stack was for its first hours.
+    get "@tibo_maker/shelves/founder-essays", to: redirect("/@tibo_maker/stacks/founder-essays")
     scope "@:username" do
-      resources :shelves, only: :show do
-        resource :addition, only: :create, module: :shelves
+      resources :stacks, only: :show do
+        resource :addition, only: :create, module: :stacks
       end
     end
     resource :sitemap, only: :show, defaults: { format: "xml" }

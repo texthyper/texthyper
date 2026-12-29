@@ -1,8 +1,8 @@
 module Authentication
   extend ActiveSupport::Concern
 
-  # The one place a login email's link may lead (?then=): adding a shelf.
-  SHELF_ADDITION_PATH = %r{\A/@[A-Za-z0-9_]+/shelves/[a-z0-9-]+/addition/new(\?item=[a-z0-9-]+)?\z}
+  # The one place a login email's link may lead (?then=): adding a stack.
+  STACK_ADDITION_PATH = %r{\A/@[A-Za-z0-9_]+/stacks/[a-z0-9-]+/addition/new(\?item=[a-z0-9-]+)?\z}
 
   included do
     before_action :require_authentication

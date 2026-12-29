@@ -1,0 +1,108 @@
+# How a stack's books look, after each author's site: the title's font, then the
+# book's background, ink and band. The fonts are macOS's, so titles are images
+# (script/stack_images.mjs). author_font is set on the page itself.
+pmarchive:
+  font: '"Avenir Next", Avenir, "Helvetica Neue", Helvetica, Arial, sans-serif'
+  background: "#fff"
+  ink: "#3a3a3a"
+  band: "#e07a2f"
+paulgraham:
+  font: 'Verdana, Geneva, sans-serif'
+  weight: 700
+  scale: 0.82
+  background: "#fff"
+  ink: "#7a0e0e"
+  band: "#ff9922"
+andrewchen:
+  font: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  weight: 700
+  background: "#000"
+  ink: "#fff"
+  band: "#f5a623"
+andrewchen-substack:
+  font: 'system-ui, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif'
+  weight: 800
+  more: "letter-spacing:-.02em"
+  background: "#fff"
+  ink: "#111"
+  band: "#111"
+a16z:
+  font: 'Baskerville, "Baskerville Old Face", "Hoefler Text", Georgia, serif'
+  scale: 1.12
+  background: "#f3f0e7"
+  ink: "#1e1e1e"
+  band: "#1e1e1e"
+kk:
+  font: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  weight: 700
+  background: "#e2001a"
+  ink: "#fff"
+  band: "#fff"
+samaltman:
+  font: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  author_font: 'Georgia, serif'
+  background: "#fff"
+  ink: "#2f6fb5"
+  band: "#2f6fb5"
+playbook:
+  font: '"Avenir Next Condensed", "Arial Narrow", sans-serif'
+  weight: 600
+  scale: 1.2
+  background: "#f26522"
+  ink: "#fff"
+  band: "#fff"
+stratechery:
+  font: '"Gill Sans", "Gill Sans MT", "Helvetica Neue", Helvetica, Arial, sans-serif'
+  weight: 300
+  scale: 1.1
+  background: "#fdf0dc"
+  ink: "#333"
+  band: "#ef8a17"
+eugenewei:
+  font: '"Avenir Next Condensed", "Arial Narrow", sans-serif'
+  weight: 600
+  scale: 1.15
+  background: "#fff"
+  ink: "#111"
+  band: "#111"
+naval:
+  font: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  weight: 700
+  author_font: 'Menlo, "Courier New", monospace'
+  background: "#fff"
+  ink: "#111"
+  band: "#e8323c"
+brianbalfour:
+  font: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  weight: 500
+  scale: 0.78
+  more: "text-transform:uppercase;letter-spacing:.06em"
+  background: "#fff"
+  ink: "#222"
+  band: "#9aa7b2"
+joelonsoftware:
+  font: '"Avenir Next Condensed", "Arial Narrow", sans-serif'
+  weight: 500
+  scale: 1.2
+  background: "#e4e4e4"
+  ink: "#333"
+  band: "#c0392b"
+abovethecrowd:
+  font: 'Georgia, "Times New Roman", serif'
+  background: "#fff"
+  ink: "#222"
+  band: "#8fb996"
+cdixon:
+  font: '"Iowan Old Style", Palatino, Georgia, serif'
+  weight: 700
+  more: "letter-spacing:-.01em"
+  background: "#fbfaf6"
+  ink: "#111"
+  band: "#111"
+firstround:
+  font: '"Helvetica Neue", Helvetica, Arial, sans-serif'
+  weight: 700
+  more: "letter-spacing:-.025em"
+  background: "#111"
+  ink: "#fff"
+  band: "#3ddc97"

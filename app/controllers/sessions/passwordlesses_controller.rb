@@ -29,7 +29,7 @@ class Sessions::PasswordlessesController < ApplicationController
     first_login = @user.sessions.none?
     start_new_session_for @user
     return_to = after_authentication_url
-    redirect_to params[:then].to_s[SHELF_ADDITION_PATH] || return_to, notice: (LoginCodesController::WELCOME if first_login)
+    redirect_to params[:then].to_s[STACK_ADDITION_PATH] || return_to, notice: (LoginCodesController::WELCOME if first_login)
   end
 
   private

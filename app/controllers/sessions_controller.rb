@@ -30,7 +30,7 @@ class SessionsController < ApplicationController
     user = User.find_by(email_address: @email_address)
 
     if user
-      user.send_login_email(return_to: shelf_addition_path)
+      user.send_login_email(return_to: stack_addition_path)
       sent_code(user)
     elsif !User.signups_allowed?
       @alert = "Sign-ups are closed on this instance."
@@ -40,7 +40,7 @@ class SessionsController < ApplicationController
     else
       user = User.new(email_address: @email_address)
       if user.save
-        user.send_login_email(welcome: true, return_to: shelf_addition_path)
+        user.send_login_email(welcome: true, return_to: stack_addition_path)
         flash[:signed_up] = true
         sent_code(user)
       else
@@ -58,9 +58,9 @@ class SessionsController < ApplicationController
   private
     # The email's link often opens in another browser than the one that asked
     # for it (X's in-app browser, then Safari), which knows nothing of the
-    # shelf the visitor was adding, so the link carries it.
-    def shelf_addition_path
-      session[:return_to_after_authenticating].to_s.delete_prefix(root_url.chomp("/"))[SHELF_ADDITION_PATH]
+    # stack the visitor was adding, so the link carries it.
+    def stack_addition_path
+      session[:return_to_after_authenticating].to_s.delete_prefix(root_url.chomp("/"))[STACK_ADDITION_PATH]
     end
 
     # The suggestion's button sends the address as typed with use_suggestion.

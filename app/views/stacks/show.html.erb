@@ -1,0 +1,67 @@
+<% content_for :title, @stack.title %>
+<% content_for :description, @stack.description %>
+<% content_for :og_image, "og-image-stack-#{@stack.slug}.png" %>
+<% content_for :og_image_alt, "#{@stack.title}, curated by #{@stack.curator.name}. Below, the articles as books on a shelf, seen from the side." %>
+<% all_saved = @saved.size == @stack.items.size %>
+
+<%# Without a session the forms lead to the login page on the app host, a
+    redirect Turbo can't follow. Add all never uses it, in case the session
+    ended since the page loaded. %>
+<main class="mx-auto max-w-6xl px-4 pt-10 pb-24 sm:px-6 sm:pt-16">
+  <div class="flex flex-col items-center text-center">
+    <h1 class="display-title max-w-[11em] text-[3.5rem] sm:text-[5.5rem]"><%= @stack.title %></h1>
+
+    <div class="mt-5 flex items-center gap-3 text-left text-[17px] leading-snug font-medium text-ink-soft">
+      <%= image_tag @stack.curator.avatar, alt: "", width: 44, height: 44, class: "size-11 shrink-0 rounded-full" %>
+      <p>
+        Curated by <%= link_to @stack.curator.profile_url, class: "text-ink underline underline-offset-3" do %><span class="font-semibold"><%= @stack.curator.name %></span> @<%= @stack.curator.handle %><% end %><br>
+        <%= link_to @stack.curator.source_url, class: "text-ink underline underline-offset-3" do %>See the original post on X <span aria-hidden="true">↗</span><% end %>
+      </p>
+    </div>
+
+    <p class="mt-6 max-w-[27em] section-text text-balance">
+      <% if all_saved %>
+        All <%= @stack.items.size %> are in your library.
+      <% elsif authenticated? %>
+        Add the whole stack to your library, or only the ones you want. The thicker the book, the longer the read.
+      <% else %>
+        Add the whole stack to Texthyper, a free read-it-later app, or only the ones you want. The thicker the book, the longer the read.
+      <% end %>
+    </p>
+
+    <div class="mt-7 flex flex-wrap items-center justify-center gap-3" data-controller="copy">
+      <% if all_saved %>
+        <%= link_to "Open your library", root_url(subdomain: "app"), class: "button-signup button-large" %>
+      <% else %>
+        <%= button_to "Add all #{@stack.items.size}", stack_addition_path(@stack.username, @stack), class: "button-signup button-large", form: { data: { turbo: false } } %>
+      <% end %>
+      <button type="button" class="button-outline button-large" data-action="copy#copy" data-copy-text-param="<%= stack_url(@stack.username, @stack) %>">Copy link</button>
+    </div>
+  </div>
+
+  <ol class="mx-auto mt-12 max-w-[860px] sm:mt-16">
+    <% @stack.items.each do |item| %>
+      <% left, right = @stack.insets(item) %>
+      <li class="stack-book" style="--book: <%= item.look["background"] %>; --book-ink: <%= item.look["ink"] %>; --book-band: <%= item.look["band"] %>; --thickness: <%= item.thickness %>px; --left: <%= left %>; --right: <%= right %>">
+        <%= link_to item.url, class: "flex min-w-0 flex-1 flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:py-1.5" do %>
+          <picture class="min-w-0">
+            <% width, height = @stack.title_image_size(item, wide: true) %>
+            <source media="(min-width: 40rem)" srcset="<%= image_path(@stack.title_image(item, wide: true)) %>" width="<%= width %>" height="<%= height %>">
+            <% width, height = @stack.title_image_size(item) %>
+            <%= image_tag @stack.title_image(item), alt: item.title, width:, height:, class: "h-auto max-w-full" %>
+          </picture>
+          <span class="text-[13px] leading-tight font-medium opacity-75 sm:text-[15px] sm:whitespace-nowrap" style="font-family: <%= item.look["author_font"] %>"><%= item.author %></span>
+        <% end %>
+        <%= turbo_frame_tag "add-#{item.slug}", class: "shrink-0" do %>
+          <% if item.in?(@saved) %>
+            <span class="stack-book-added">Added</span>
+          <% else %>
+            <%= button_to "Add", stack_addition_path(@stack.username, @stack), params: { item: item.slug }, class: "stack-book-add", aria: { label: "Add #{item.title}" }, form: { data: { turbo: authenticated?.present? } } %>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+
+  <p class="mx-auto mt-14 max-w-[860px] text-[14px] leading-normal text-muted text-pretty">Texthyper drew the books after each author's website. The authors didn't make or endorse them.</p>
+</main>

@@ -1,0 +1,3 @@
+<%= turbo_frame_tag "add-#{@items.first.slug}", class: "shrink-0" do %>
+  <%= link_to "Log in to add", login_first_url, class: "stack-book-add", data: { turbo: false } %>
+<% end %>
