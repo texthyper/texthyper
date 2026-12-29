@@ -48,6 +48,16 @@ class PagesTest < ActionDispatch::IntegrationTest
     assert_select "a[href='http://app.localhost/login']", text: "Log in"
   end
 
+  test "an address that isn't a valid URI gets the apex's own 404" do
+    host! "localhost"
+    # The test client can't parse these either, so the path goes in as Puma passes it.
+    [ "/blog/[year]/[slug]", "/_astro/[chunk-name]%2E[hash]%2Ejs", "/tags/[name]" ].each do |path|
+      get "/", env: { "PATH_INFO" => path }
+      assert_response :not_found
+      assert_select "h1", text: "This page doesn't exist."
+    end
+  end
+
   test "the privacy policy and terms are on the apex, linked from the footer and the login form" do
     sign_out
     host! "localhost"

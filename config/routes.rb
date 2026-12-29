@@ -154,6 +154,8 @@ Rails.application.routes.draw do
       return true if !route.app.respond_to?(:matches?) || route.app.matches?(app_request)
     end
     false
+  rescue URI::InvalidURIError # Scanners ask for paths like /blog/[slug].
+    false
   end
 
   root "pages#home", as: :landing
