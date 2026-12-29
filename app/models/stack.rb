@@ -21,7 +21,8 @@ class Stack
   end
 
   SITES = YAML.load_file(Rails.root.join("config/stack_sites.yml"))
-  TITLE_IMAGE_SCALE = 3
+  # The faces a title can be set in: .stack-face-* in the stylesheet.
+  FACES = %w[ sans sans-medium sans-bold sans-tight caps serif book book-bold ]
 
   attr_reader :slug, :title, :folder, :description, :curator, :items
 
@@ -57,15 +58,6 @@ class Stack
   def to_param = slug
 
   def username = curator.handle
-
-  def title_image(item, wide: false) = "stacks/#{slug}/#{item.slug}#{"-wide" if wide}.png"
-
-  # Width and height on the page, from the file's PNG header.
-  def title_image_size(item, wide: false)
-    @title_image_sizes ||= {}
-    @title_image_sizes[[ item, wide ]] ||=
-      Rails.root.join("app/assets/images", title_image(item, wide:)).binread(8, 16).unpack("N2").map { it / TITLE_IMAGE_SCALE }
-  end
 
   # How far a book sticks in from the pile's left and right edge, from 0 to 1:
   # uneven, but the same every time.

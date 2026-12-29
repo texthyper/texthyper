@@ -1,17 +1,14 @@
 require "test_helper"
 
 class StackTest < ActiveSupport::TestCase
-  test "every stack has the images its page shows, and URLs a saved article keeps" do
+  test "every stack has its images, a face for every book, and URLs a saved article keeps" do
     Stack.all.each do |stack|
       images = Rails.root.join("app/assets/images")
       assert_path_exists images.join(stack.curator.avatar)
       assert_path_exists Rails.public_path.join("og-image-stack-#{stack.slug}.png")
       stack.items.each do |item|
-        [ true, false ].each do |wide|
-          assert_path_exists images.join(stack.title_image(item, wide:))
-          assert stack.title_image_size(item, wide:).all?(&:positive?)
-        end
         assert_operator item.thickness, :>, 0
+        assert_includes Stack::FACES, item.look["face"]
         assert_equal item.url, Article.normalize_url(item.url)
       end
       assert_equal stack.items.size, stack.items.map(&:slug).uniq.size

@@ -294,6 +294,16 @@ html {
     background: var(--book-band);
     border-right: 1.5px solid var(--edge);
   }
+  /* A book's title, in one of a few faces that stand in for its site's own. */
+  .stack-title { @apply min-w-0 text-[17px] leading-[1.16] text-balance sm:max-w-[540px] sm:text-[22px]; }
+  .stack-face-sans { @apply font-normal; }
+  .stack-face-sans-medium { @apply font-semibold tracking-[-0.01em]; }
+  .stack-face-sans-bold { @apply font-bold tracking-[-0.01em]; }
+  .stack-face-sans-tight { @apply font-bold tracking-[-0.035em]; }
+  .stack-face-caps { @apply text-[0.86em] font-medium tracking-[0.06em] uppercase; }
+  .stack-face-serif { @apply text-[1.42em] leading-none font-normal; font-family: "Instrument Serif", Georgia, serif; }
+  .stack-face-book { @apply font-normal; font-family: "Literata", Georgia, serif; }
+  .stack-face-book-bold { @apply font-semibold tracking-[-0.01em]; font-family: "Literata", Georgia, serif; }
   .stack-book-add, .stack-book-added { @apply relative inline-flex h-8 items-center rounded-full px-3.5 text-[14px] font-semibold whitespace-nowrap; }
   .stack-book-add {
     box-shadow: inset 0 0 0 1.5px var(--book-ink);

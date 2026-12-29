@@ -44,12 +44,7 @@
       <% left, right = @stack.insets(item) %>
       <li class="stack-book" style="--book: <%= item.look["background"] %>; --book-ink: <%= item.look["ink"] %>; --book-band: <%= item.look["band"] %>; --thickness: <%= item.thickness %>px; --left: <%= left %>; --right: <%= right %>">
         <%= link_to item.url, class: "flex min-w-0 flex-1 flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:py-1.5" do %>
-          <picture class="min-w-0">
-            <% width, height = @stack.title_image_size(item, wide: true) %>
-            <source media="(min-width: 40rem)" srcset="<%= image_path(@stack.title_image(item, wide: true)) %>" width="<%= width %>" height="<%= height %>">
-            <% width, height = @stack.title_image_size(item) %>
-            <%= image_tag @stack.title_image(item), alt: item.title, width:, height:, class: "h-auto max-w-full" %>
-          </picture>
+          <span class="stack-title stack-face-<%= item.look["face"] %>"><%= item.title %></span>
           <span class="text-[13px] leading-tight font-medium opacity-75 sm:text-[15px] sm:whitespace-nowrap" style="font-family: <%= item.look["author_font"] %>"><%= item.author %></span>
         <% end %>
         <%= turbo_frame_tag "add-#{item.slug}", class: "shrink-0" do %>

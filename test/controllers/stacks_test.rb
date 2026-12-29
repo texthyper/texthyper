@@ -11,7 +11,8 @@ class StacksTest < ActionDispatch::IntegrationTest
     get "/@tibo_maker/stacks/founder-essays"
     assert_response :success
     assert_select "h1", text: @stack.title
-    assert_select "li img", count: 24
+    assert_select "li .stack-title", count: 24
+    assert_select "li .stack-face-serif", text: "The Struggle"
     assert_select "main form[data-turbo=false]", count: 25
     assert_select "a[href='https://x.com/tibo_maker']", text: "Tibo @tibo_maker"
     assert_select "a[href=?]", @stack.curator.source_url

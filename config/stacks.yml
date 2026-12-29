@@ -4,7 +4,7 @@
 # stack is added to, titles as published, URLs as the site
 # itself links them, the word count, which makes a book thick or thin), put the
 # curator's avatar in app/assets/images/stacks/curators, give each new site a
-# look in config/stack_sites.yml, then draw the titles and the share image:
+# look in config/stack_sites.yml, then draw the share image (needs Chrome):
 #
 #   ruby -ryaml -rjson -e 'puts %w[ stacks stack_sites ].to_h { [ it, YAML.load_file("config/#{it}.yml") ] }.to_json' | node script/stack_images.mjs <playwright package> <chrome>
 founder-essays:
