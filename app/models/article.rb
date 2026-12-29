@@ -5,7 +5,7 @@ class Article < ApplicationRecord
   SAVED_VIA = %w[
     web bookmarklet ios ios_share android
     safari_extension chrome_extension firefox_extension edge_extension
-    raycast mcp import api starter
+    raycast mcp import api starter shelf
   ].freeze
   SORTS = %w[newest oldest longest].freeze
   WORDS_PER_MINUTE = 250
@@ -69,7 +69,8 @@ class Article < ApplicationRecord
   # an article that failed because the site blocks the fetcher. via is one
   # of SAVED_VIA and says where the article was first saved from: saving it
   # again from elsewhere doesn't change it, except for a starter article.
-  def self.save_url(user, url:, via: nil, via_app: nil, html: nil, title: nil, folder: nil, tags: nil)
+  # pace is extract_later's: :bulk for many at once.
+  def self.save_url(user, url:, via: nil, via_app: nil, html: nil, title: nil, folder: nil, tags: nil, pace: :save)
     normalized = normalize_url(url)
     article = user.articles.find_by(url: normalized)
     if article
@@ -79,7 +80,7 @@ class Article < ApplicationRecord
       if html.present? && !article.ready?
         article.extract_from(html)
       elsif article.pending?
-        article.extract_later
+        article.extract_later(pace:)
       end
       return article
     end
@@ -89,7 +90,7 @@ class Article < ApplicationRecord
     article.original_source = html.present? ? "client" : "fetched"
     if article.save
       article.tag_names = tags if tags
-      article.extract_later
+      article.extract_later(pace:)
     end
     article
   end

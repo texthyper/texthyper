@@ -37,10 +37,11 @@ class User < ApplicationRecord
 
   # Sends a login email: the code and the link. A new account gets the
   # welcome version of it. The App Review account gets none (AppReview).
-  def send_login_email(welcome: false)
+  # return_to is where the link leads once logged in, Home without it.
+  def send_login_email(welcome: false, return_to: nil)
     return if AppReview.account?(self)
 
-    mailer = UserMailer.with(user: self)
+    mailer = UserMailer.with(user: self, return_to:)
     (welcome ? mailer.welcome : mailer.login_code).deliver_later
   end
 

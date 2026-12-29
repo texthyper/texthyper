@@ -28,7 +28,8 @@ class Sessions::PasswordlessesController < ApplicationController
   def update
     first_login = @user.sessions.none?
     start_new_session_for @user
-    redirect_to after_authentication_url, notice: (LoginCodesController::WELCOME if first_login)
+    return_to = after_authentication_url
+    redirect_to params[:then].to_s[SHELF_ADDITION_PATH] || return_to, notice: (LoginCodesController::WELCOME if first_login)
   end
 
   private
@@ -39,6 +40,6 @@ class Sessions::PasswordlessesController < ApplicationController
     end
 
     def human_challenge
-      { url: login_link_path, method: :patch, turnstile_action: "sign_in_link", fields: { sid: params[:sid].to_s } }
+      { url: login_link_path, method: :patch, turnstile_action: "sign_in_link", fields: { sid: params[:sid].to_s, then: params[:then].to_s } }
     end
 end

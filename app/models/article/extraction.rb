@@ -143,7 +143,7 @@ class Article::Extraction
     end
 
     def fetch_live
-      [ Article::Fetcher.fetch_page(article.url), "fetched" ]
+      [ Shelf.cache_page(article.url) { Article::Fetcher.fetch_page(article.url) }, "fetched" ]
     rescue Article::Fetcher::Error => error
       raise unless Article.failure_kind_for(error.message)
       fetch_from_wayback(error)

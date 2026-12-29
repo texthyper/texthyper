@@ -7,6 +7,9 @@ module Article::Archive
   MAX_PASSAGE_LENGTH = 5_000
 
   included do
+    # Dropping the stored page asks for a fresh one, not the shelf's copy.
+    after_update_commit(if: -> { saved_change_to_original_html_gz? && original_html_gz.nil? }) { Shelf.forget_page(url) }
+
     has_one_attached :lead_image
     has_one_attached :favicon
     has_many_attached :images

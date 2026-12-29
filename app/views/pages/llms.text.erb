@@ -20,6 +20,12 @@ AI assistants connect through Texthyper's MCP server at <%= mcp_url(subdomain: "
 - [<%= alternative.title %>](<%= alternative_url(alternative) %>): <%= alternative.description %>
 <% end -%>
 
+## Shelves
+
+<% Shelf.all.each do |shelf| -%>
+- [<%= shelf.title %>](<%= shelf_url(shelf.username, shelf) %>): <%= shelf.description %>
+<% end -%>
+
 ## Optional
 
 - [Privacy Policy](<%= privacy_url %>)

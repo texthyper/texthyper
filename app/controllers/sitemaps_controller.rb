@@ -4,5 +4,6 @@ class SitemapsController < ApplicationController
 
   def show
     @alternatives = Alternative.all
+    @shelves = Shelf.all
   end
 end

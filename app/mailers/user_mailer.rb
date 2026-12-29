@@ -24,7 +24,7 @@ class UserMailer < ApplicationMailer
     def login_email
       @user = params[:user]
       @code = LoginCode.generate_for(@user)
-      @url = login_link_url(sid: @user.generate_token_for(:sign_in))
+      @url = login_link_url(sid: @user.generate_token_for(:sign_in), then: params[:return_to])
 
       mail to: @user.email_address, subject: "#{@code} is your Texthyper code"
     end
