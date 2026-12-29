@@ -27,12 +27,21 @@ struct TexthyperApp: App {
             #endif
             // Crash and hang diagnostics from MetricKit, symbolicated by Sentry.
             options.enableMetricKit = true
-            // Sentry's own hang tracker takes an app launched for a background
-            // refresh to be in the foreground, and reports it as hanging for
-            // as long as the system suspends it. MetricKit reports real hangs.
-            options.enableAppHangTracking = false
             // Errors only; no performance tracing.
             options.tracesSampleRate = 0
+        }
+        // Hangs count only while the app is on screen. Sentry takes an app
+        // launched for a background refresh to be in the foreground, and
+        // reports it as hanging for as long as the system suspends it.
+        // MetricKit alone misses a frozen app that is force quit. Not from
+        // scenePhase: SwiftUI can't deliver it while the main thread is stuck.
+        SentrySDK.pauseAppHangTracking()
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
+            SentrySDK.resumeAppHangTracking()
+        }
+        center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: nil) { _ in
+            SentrySDK.pauseAppHangTracking()
         }
 
         let model = AppModel()
