@@ -49,12 +49,17 @@ function spine(it, index) {
   return `<li class="${long ? "long" : ""}" style='background:${background};color:${ink};height:${Math.round(height)}px;flex-grow:${Math.round(width)}'><i style="background:${band}"></i><div>${title(it, long ? .86 : 1)}<span style='font-family:${font}'>${escape(it.author)}</span></div></li>`
 }
 
+// An X post shows the whole share image, a DM only the middle of it, about
+// 3:2. The title and the curator stay inside that; the books may run off.
+const SAFE = 140
 const shareImage = (stack, avatar) => `<!DOCTYPE html><html lang="en"><style>${BASE}
 body{width:1200px;height:630px;overflow:hidden;position:relative;font-family:"Geist"}
-h1{position:absolute;left:56px;top:44px;margin:0;font:400 68px/.98 "Instrument Serif";letter-spacing:-.025em;white-space:nowrap}
-.who{position:absolute;right:56px;top:52px;margin:0;display:flex;align-items:center;gap:12px;font-weight:500;font-size:28px;line-height:1.5}
+header{position:absolute;inset:40px ${SAFE}px auto;display:flex;flex-direction:column;align-items:center;gap:22px}
+h1{margin:0;font:400 68px/.98 "Instrument Serif";letter-spacing:-.025em;white-space:nowrap}
+header div{display:flex;align-items:center;gap:36px}
+.who{margin:0;display:flex;align-items:center;gap:12px;font-weight:500;font-size:28px;line-height:1.5}
 .who img{width:42px;height:42px;border-radius:50%}
-.logo{position:absolute;right:65px;top:112px;font-weight:600;font-size:30px;letter-spacing:-.02em;line-height:1}
+.logo{position:relative;font-weight:600;font-size:30px;letter-spacing:-.02em;line-height:1}
 .logo svg{position:absolute;left:-.3em;top:-.08em;height:1.1em;width:calc(100% + .6em);fill:#fae179}
 .logo span{position:relative}
 ol{position:absolute;inset:auto 0 0;height:400px;margin:0;padding:0 20px;list-style:none;display:flex;align-items:flex-end;border-bottom:12px solid #111}
@@ -64,7 +69,7 @@ li div{flex:1;min-height:0;display:flex;align-items:center;justify-content:space
 li b{line-height:1.08}
 li:not(.long) b{white-space:nowrap}
 li span{font-weight:500;font-size:11.5px;line-height:1.2;white-space:nowrap;opacity:.72}
-</style><h1>${escape(stack.title)}</h1><p class="who"><img src="${avatar}">Curated by ${escape(stack.curator.name)}</p>${LOGO}
+</style><header><h1>${escape(stack.title)}</h1><div><p class="who"><img src="${avatar}">Curated by ${escape(stack.curator.name)}</p>${LOGO}</div></header>
 <ol>${stack.items.map(spine).join("")}</ol>`
 
 const browser = await chromium.launch({ executablePath: chrome })
@@ -85,6 +90,7 @@ for (const [ name, stack ] of Object.entries(stacks)) {
   await share.evaluate(() => document.fonts.ready)
   const unfit = await share.evaluate(() => [ ...document.querySelectorAll("li") ].filter((li) => li.scrollHeight > li.clientHeight + 1 || li.scrollWidth > li.clientWidth + 1).map((li) => li.innerText))
   if (unfit.length) console.warn(`Doesn't fit its spine: ${unfit.join(", ")}`)
+  if (await share.evaluate(() => document.querySelector("h1").scrollWidth > document.querySelector("header").clientWidth)) console.warn(`Title too wide for a DM: ${stack.title}`)
   await share.screenshot({ path: `${root}public/og-image-stack-${name}.png` })
 }
 await browser.close()
