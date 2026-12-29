@@ -37,7 +37,7 @@ class Stacks::AdditionsController < ApplicationController
       case added.size
       when 0 then @items.one? ? "That article was already in your library." : "All #{@items.size} were already in your library."
       when 1 then "Added #{added.first.display_title.truncate(60)} to your library."
-      else "Added #{added.size} articles to your library."
+      else "Added #{added.size} articles to your library, in the folder #{@stack.folder}."
       end
     end
 end

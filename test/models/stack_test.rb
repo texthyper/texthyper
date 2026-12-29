@@ -29,6 +29,22 @@ class StackTest < ActiveSupport::TestCase
     assert_equal [ [ "stack", "founder-essays" ] ], user.articles.distinct.pluck(:saved_via, :saved_via_app)
   end
 
+  test "a whole stack goes in a folder of its own, one article doesn't" do
+    user = User.create!(email_address: "stack@example.com")
+    stack = Stack.find("tibo_maker", "founder-essays")
+
+    stack.add_to(user, items: stack.items.first(1))
+    assert_empty user.folders
+
+    filed = Article.save_url(user, url: stack.items.second.url, folder: user.folders.create!(name: "Mine"))
+    stack.add_to(user)
+    assert_equal 22, stack.folder_of(user).articles.count
+    assert_equal "Mine", filed.reload.folder.name
+    assert_nil user.articles.find_by!(url: stack.items.first.url).folder
+
+    assert_no_difference(-> { user.folders.count }) { stack.add_to(user) }
+  end
+
   test "an article another request adds at the same moment is no error" do
     user = User.create!(email_address: "stack@example.com")
     stack = Stack.find("tibo_maker", "founder-essays")

@@ -40,7 +40,8 @@ class StacksTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to stack_path(@stack.username, @stack)
     follow_redirect!
-    assert_select "p", text: /All 24 are in your library/
+    assert_select "p", text: /All 24 are in your library, in the folder Founder essays/
+    assert_select "a[href=?]", folder_url(@user.folders.sole, host: "app.localhost"), text: "Open the folder"
     assert_select "form", count: 0
   end
 
@@ -65,7 +66,7 @@ class StacksTest < ActionDispatch::IntegrationTest
     assert_redirected_to "http://app.localhost/@tibo_maker/stacks/founder-essays/addition/new"
     assert_difference(-> { @user.articles.count }, 24) { follow_redirect! }
     assert_redirected_to "http://app.localhost/"
-    assert_equal "Added 24 articles to your library.", flash[:notice]
+    assert_equal "Added 24 articles to your library, in the folder Founder essays.", flash[:notice]
 
     get "http://app.localhost/@tibo_maker/stacks/founder-essays/addition/new"
     assert_equal "All 24 were already in your library.", flash[:notice]

@@ -23,7 +23,7 @@ class Stack
   SITES = YAML.load_file(Rails.root.join("config/stack_sites.yml"))
   TITLE_IMAGE_SCALE = 3
 
-  attr_reader :slug, :title, :description, :curator, :items
+  attr_reader :slug, :title, :folder, :description, :curator, :items
 
   def self.all
     @all ||= YAML.load_file(Rails.root.join("config/stacks.yml"))
@@ -48,8 +48,8 @@ class Stack
     all.find { |stack| stack.username == username && stack.slug == slug } or raise ActiveRecord::RecordNotFound
   end
 
-  def initialize(slug:, title:, description:, curator:, items:)
-    @slug, @title, @description = slug, title, description
+  def initialize(slug:, title:, folder:, description:, curator:, items:)
+    @slug, @title, @folder, @description = slug, title, folder, description
     @curator = Curator.new(**curator.symbolize_keys)
     @items = items.map { |item| Item.new(**item.symbolize_keys) }
   end
@@ -80,9 +80,20 @@ class Stack
 
   # Returns the articles the reader didn't have yet. Last one first, so Home,
   # newest first, shows them in the stack's order. A whole stack takes the
-  # pace of an import, so a popular one doesn't hold up everyone's saves.
+  # pace of an import, so a popular one doesn't hold up everyone's saves, and
+  # goes in a folder of its own, so it doesn't bury what the reader had. The
+  # articles they already had stay where they filed them.
   def add_to(user, items: self.items)
-    items.reverse.map { |item| save(item, user, pace: items.many? ? :bulk : :save) }.select(&:previously_new_record?)
+    added = items.reverse.map { |item| save(item, user, pace: items.many? ? :bulk : :save) }.select(&:previously_new_record?)
+    if items == self.items && added.any?
+      folder = folder_of(user) || user.folders.create!(name: self.folder)
+      added.each { |article| article.update!(folder:) }
+    end
+    added
+  end
+
+  def folder_of(user)
+    user&.folders&.find_by(name: folder)
   end
 
   def items_saved_by(user)

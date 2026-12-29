@@ -6,5 +6,6 @@ class StacksController < ApplicationController
   def show
     @stack = Stack.find(params[:username], params[:id])
     @saved = @stack.items_saved_by(authenticated? ? Current.user : nil)
+    @folder = @stack.folder_of(Current.user) if authenticated?
   end
 end

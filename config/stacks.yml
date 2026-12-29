@@ -1,6 +1,7 @@
 # The stacks at /@<curator's X username>/stacks/<slug>: a curated list of
 # articles, shown as a pile of books, that anyone can add to their library in
-# one click. To make one, add it here (titles as published, URLs as the site
+# one click. To make one, add it here (a short name for the folder the whole
+# stack is added to, titles as published, URLs as the site
 # itself links them, the word count, which makes a book thick or thin), put the
 # curator's avatar in app/assets/images/stacks/curators, give each new site a
 # look in config/stack_sites.yml, then draw the titles and the share image:
@@ -8,6 +9,7 @@
 #   ruby -ryaml -rjson -e 'puts %w[ stacks stack_sites ].to_h { [ it, YAML.load_file("config/#{it}.yml") ] }.to_json' | node script/stack_images.mjs <playwright package> <chrome>
 founder-essays:
   title: 24 essays by the best founders & VCs
+  folder: Founder essays
   description: Tibo's stack of 24 essays by Paul Graham, Marc Andreessen, Naval Ravikant and others. Add them all to your reading library in one click.
   curator:
     name: Tibo

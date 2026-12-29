@@ -21,7 +21,7 @@
 
     <p class="mt-6 max-w-[27em] section-text text-balance">
       <% if all_saved %>
-        All <%= @stack.items.size %> are in your library.
+        All <%= @stack.items.size %> are in your library<%= ", in the folder #{@folder.name}" if @folder %>.
       <% elsif authenticated? %>
         Add the whole stack to your library, or only the ones you want. The thicker the book, the longer the read.
       <% else %>
@@ -31,7 +31,7 @@
 
     <div class="mt-7 flex flex-wrap items-center justify-center gap-3" data-controller="copy">
       <% if all_saved %>
-        <%= link_to "Open your library", root_url(subdomain: "app"), class: "button-signup button-large" %>
+        <%= link_to @folder ? "Open the folder" : "Open your library", @folder ? folder_url(@folder, subdomain: "app") : root_url(subdomain: "app"), class: "button-signup button-large" %>
       <% else %>
         <%= button_to "Add all #{@stack.items.size}", stack_addition_path(@stack.username, @stack), class: "button-signup button-large", form: { data: { turbo: false } } %>
       <% end %>
