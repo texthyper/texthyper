@@ -101,6 +101,8 @@ TEST_RUNNER_TH_SERVER=http://localhost:3000 TEST_RUNNER_TH_EMAIL=me@example.com 
   xcodebuild -scheme TexthyperUITests -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 ```
 
+Run `ReadingFlowUITests` on an iOS 26 simulator as well as the newest one before a release: the app supports iOS 26, and SwiftUI behaves differently there. 1.3.2 and 1.3.3 froze on every article on iOS 26 and worked on iOS 27.
+
 The UI tests attach screenshots; export them with `xcrun xcresulttool export attachments --path <result bundle> --output-path <dir>`.
 
 ## Performance

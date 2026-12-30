@@ -16,7 +16,6 @@ struct ReaderView: View {
     @Environment(ReaderSettings.self) private var settings
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.openURL) private var openURL
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -314,7 +313,7 @@ struct ReaderView: View {
             } actions: {
                 Button("Try Again") { Task { await loadContent() } }
                 if let url = URL(string: article.url) {
-                    Button("Open Original") { openURL(url) }
+                    Button("Open Original") { UIApplication.shared.open(url) }
                 }
             }
         } else if article.isPending {
@@ -326,7 +325,7 @@ struct ReaderView: View {
                 Text("Texthyper couldn't save the text of this page.")
             } actions: {
                 if let url = URL(string: article.url) {
-                    Button("Open Original") { openURL(url) }
+                    Button("Open Original") { UIApplication.shared.open(url) }
                 }
             }
         } else {
@@ -569,7 +568,10 @@ struct ReaderView: View {
             if url == ReaderPage.askURL {
                 showingAsk = true
             } else {
-                openURL(url)
+                // Not the openURL environment value: on iOS 26 it changes each
+                // time the reader is drawn, and reading it here drew the
+                // reader again, forever.
+                UIApplication.shared.open(url)
             }
         }
         controller.onHighlightTapped = { id, rect in
