@@ -358,7 +358,8 @@ html {
   /* A text field that sits in a menu row: "New folder…". */
   .menu-input { @apply flex-1 min-w-0 bg-transparent outline-none placeholder:text-muted; }
 
-  /* Tooltips: data-tooltip on a button, above it unless data-tooltip-side="bottom". */
+  /* Tooltips: data-tooltip on a button, above it unless data-tooltip-side="bottom",
+     centered unless data-tooltip-align="end" (its right edge on the button's). */
   @media (hover: hover) {
     [data-tooltip] { position: relative; }
     [data-tooltip]::after {
@@ -369,6 +370,8 @@ html {
     }
     [data-tooltip][data-tooltip-side="bottom"]::after { @apply bottom-auto top-full mb-0 mt-2; translate: -50% -2px; }
     [data-tooltip]:hover::after, [data-tooltip]:focus-visible::after { opacity: 1; translate: -50% 0; transition-delay: 300ms; }
+    [data-tooltip][data-tooltip-align="end"]::after { @apply left-auto right-0; translate: 0 2px; }
+    [data-tooltip][data-tooltip-align="end"]:hover::after, [data-tooltip][data-tooltip-align="end"]:focus-visible::after { translate: 0 0; }
     .bulk-bar [data-tooltip]::after { @apply mb-3; }
     [data-tooltip]:has(+ [popover]:popover-open)::after { opacity: 0; transition-delay: 0s; }
   }

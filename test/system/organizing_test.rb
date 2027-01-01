@@ -22,6 +22,15 @@ class OrganizingTest < ApplicationSystemTestCase
     assert_equal [ folder, folder ], [ @article.reload.folder, @other.reload.folder ]
   end
 
+  # An invisible tooltip still takes up room: one that reaches past the edge
+  # gives the sidebar a horizontal scrollbar where scrollbars always show.
+  test "the sidebar doesn't scroll sideways" do
+    find("#sidebar [aria-label='Add folder']", visible: :all).hover
+
+    client, scroll = evaluate_script("(s => [s.clientWidth, s.scrollWidth])(document.getElementById('sidebar'))")
+    assert_equal client, scroll
+  end
+
   test "right-click opens the row's menu, and the selection's for several rows" do
     row(@article).right_click
     assert_selector "#menu_article_#{@article.id}:popover-open"
